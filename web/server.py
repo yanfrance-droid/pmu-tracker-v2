@@ -5,11 +5,11 @@ import os
 import time
 from datetime import date
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from pmutracker import __version__, api, bilan, db, model, service
+from pmutracker import __version__, api, bilan, collector, db, model, nextcloud, service
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
@@ -66,6 +66,40 @@ def sante():
                    "statuts": {g: v.get("statut") for g, v in (m or {}).get("groupes", {}).items()}},
         "journal": err,
     }
+
+
+# ------------------------------------------------------------------ réglages : sauvegarde Nextcloud
+@app.get("/api/reglages/nextcloud")
+def get_nextcloud():
+    return nextcloud.public()
+
+
+@app.post("/api/reglages/nextcloud")
+def set_nextcloud(reglages: dict = Body(...)):
+    try:
+        return nextcloud.mettre_a_jour(reglages)
+    except (TypeError, ValueError) as e:
+        raise HTTPException(400, f"Réglage invalide : {e}")
+
+
+@app.post("/api/reglages/nextcloud/tester")
+def test_nextcloud():
+    try:
+        return {"ok": True, "message": nextcloud.tester()}
+    except nextcloud.NextcloudError as e:
+        return {"ok": False, "message": str(e)}
+
+
+@app.post("/api/reglages/nextcloud/maintenant")
+def nextcloud_maintenant():
+    try:
+        r = nextcloud.lire()
+        nom = nextcloud.envoyer(collector.backup(), r)
+        r["dernier_envoi"], r["dernier_resultat"] = int(time.time() * 1000), f"OK : {nom}"
+        nextcloud.ecrire(r)
+        return {"ok": True, "message": f"Sauvegarde envoyée : {nom}"}
+    except nextcloud.NextcloudError as e:
+        return {"ok": False, "message": str(e)}
 
 
 @app.get("/healthz")

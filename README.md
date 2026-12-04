@@ -14,7 +14,7 @@ qui tourne seule sur un serveur Docker.
 | **Courses** | Programme du jour (date, réunions), puis pour chaque course : cotes en direct, probabilité de victoire de chaque cheval, étiquettes **Sous-coté / Surcoté**, évolution de la cote, fiche détaillée (forme, musique décodée, jockey/driver et entraîneur sur 90 jours, alertes). |
 | **Ticket** | Composez votre pari avec le pouce (+ sur chaque cheval), choisissez le type (simple, couplé, trio, tiercé, quarté, quinté, multi, 2sur4…) et la mise : l'écran affiche les numéros en très gros, à montrer au comptoir du point PMU ou à recopier sur la fiche. Gardé sur le téléphone. |
 | **Bilan** | Le bilan **réel** : 3 minutes avant chaque départ, l'appli enregistre son choix (et celui du favori) **sans pouvoir le modifier ensuite**, puis le confronte à l'arrivée et aux rapports officiels. Taux de réussite, rendement, résultat en € pour 1 € par pari, intervalle de confiance. |
-| **Santé** | Le collecteur tourne-t-il ? Combien de courses en base ? Le modèle est-il adopté ou non ? Journal des erreurs. |
+| **Santé** | Le collecteur tourne-t-il ? Combien de courses en base ? Le modèle est-il adopté ou non ? Journal des erreurs. Réglage facultatif de la **sauvegarde quotidienne sur Nextcloud**. |
 
 ## Comment sont calculées les probabilités
 

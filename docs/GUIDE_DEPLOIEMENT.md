@@ -93,6 +93,18 @@ docker compose up -d
 Si la copie externe échoue (dossier absent, droits), l'onglet **Santé** l'affiche dans le journal.
 La sauvegarde Proxmox de la VM/LXC Docker (vzdump / PBS) reste la protection la plus complète (archive brute incluse).
 
+**Option Nextcloud (réglée dans l'appli, facultative) :** onglet **Santé → Sauvegarde quotidienne sur Nextcloud**.
+1. Dans Nextcloud : *Paramètres personnels → Sécurité → Créer un mot de passe d'application* (nom : « PMU Tracker »).
+2. Dans l'appli : adresse du Nextcloud, utilisateur, ce mot de passe d'application, dossier (`PMU-Tracker` par défaut),
+   nombre de copies gardées (30). **Tester**, cocher **Activer**, **Enregistrer**.
+3. Chaque nuit à 03:00 la base est compressée et envoyée ; les plus anciennes au-delà du nombre choisi sont supprimées.
+   **Sauvegarder maintenant** fait un envoi immédiat. Le résultat du dernier envoi s'affiche sous le formulaire ; un échec
+   apparaît aussi dans le journal de l'onglet Santé.
+
+Le mot de passe est stocké dans `/data/reglages.json` (hors base), n'est jamais renvoyé par l'appli, et il est effacé si
+l'adresse ou l'utilisateur change (il ne peut pas être envoyé vers un autre serveur). Un mot de passe d'application se
+révoque à tout moment depuis Nextcloud sans toucher à votre mot de passe principal.
+
 **À la demande :** `./backup.sh` → `sauvegardes/pmu_AAAAMMJJ_HHMM.tar.gz`.
 
 **Restaurer une sauvegarde quotidienne :**

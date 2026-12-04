@@ -22,7 +22,7 @@ import time
 import traceback
 from datetime import date, datetime, timedelta
 
-from . import api, backfill, db, ingest, model, service
+from . import api, backfill, db, ingest, model, nextcloud, service
 from .config import BACKUP_DIR, DB_PATH, FREEZE_MINUTES, RAW_DIR, SNAPSHOT_MINUTES
 
 log = logging.getLogger("collecteur")
@@ -136,7 +136,14 @@ def backup() -> str:
 
 
 def nightly() -> None:
-    backup()
+    dest = backup()
+    try:
+        if nextcloud.sauvegarde_quotidienne(dest):
+            with db.session() as con:
+                db.log_sante(con, "INFO", "sauvegarde", "Sauvegarde envoyée sur Nextcloud")
+    except nextcloud.NextcloudError as e:
+        with db.session() as con:
+            db.log_sante(con, "ERREUR", "sauvegarde", f"Nextcloud : {e}")
     for i in range(1, 8):
         d = date.today() - timedelta(days=i)
         backfill.fetch_day(d, refresh_programme=not api.has_raw(RAW_DIR, d, "programme") or i <= 2)

@@ -262,7 +262,63 @@ async function renderSante() {
     </div>
     <div class="card"><b>Journal</b><table>${(s.journal || []).map((j) =>
       `<tr><td>${new Date(j.ts).toLocaleString("fr-FR")}</td><td>${esc(j.niveau)}</td><td>${esc(j.message)}</td></tr>`).join("") || "<tr><td>Rien à signaler</td></tr>"}</table></div>
+    <div class="card" id="nc"></div>
     <p class="muted">Version ${esc(s.version)}</p>`;
+  renderNextcloud();
+}
+
+// ---------------------------------------------------------------- réglages : sauvegarde Nextcloud
+async function renderNextcloud() {
+  let r;
+  try { r = await getJSON("/api/reglages/nextcloud"); } catch (e) { return; }
+  const ok = r.dernier_resultat && r.dernier_resultat.startsWith("OK");
+  $("#nc").innerHTML = `
+    <b>Sauvegarde quotidienne sur Nextcloud</b>
+    <div class="muted">Facultatif. Chaque nuit à 3 h, la base est compressée et envoyée dans votre Nextcloud
+      (${esc(r.garder)} dernières copies gardées). Utilisez un <i>mot de passe d'application</i> Nextcloud
+      (Paramètres → Sécurité), pas votre mot de passe principal.</div>
+    <label class="row" style="margin:10px 0"><input type="checkbox" id="nc-actif" ${r.actif ? "checked" : ""}
+      style="width:24px;height:24px"> Activer la sauvegarde quotidienne</label>
+    <input id="nc-url" placeholder="Adresse : https://cloud.exemple.fr" value="${esc(r.url)}" autocomplete="off">
+    <input id="nc-user" placeholder="Utilisateur Nextcloud" value="${esc(r.utilisateur)}" autocomplete="off" style="margin-top:8px">
+    <input id="nc-pass" type="password" placeholder="${r.mot_de_passe_enregistre ? "Mot de passe d'application enregistré (laisser vide)" : "Mot de passe d'application"}"
+      autocomplete="new-password" style="margin-top:8px">
+    <div class="grid3" style="grid-template-columns:2fr 1fr;margin-top:8px">
+      <input id="nc-dossier" placeholder="Dossier" value="${esc(r.dossier)}">
+      <input id="nc-garder" type="number" min="1" max="365" value="${esc(r.garder)}" title="Copies gardées">
+    </div>
+    <button class="btn" id="nc-save">Enregistrer</button>
+    <div class="grid3" style="grid-template-columns:1fr 1fr">
+      <button class="btn ghost" id="nc-test">Tester</button>
+      <button class="btn ghost" id="nc-now">Sauvegarder maintenant</button>
+    </div>
+    <div id="nc-msg" class="muted" style="margin-top:8px">${r.dernier_envoi
+      ? `Dernier envoi : ${new Date(r.dernier_envoi).toLocaleString("fr-FR")} — <span class="${ok ? "pos" : "neg"}">${esc(r.dernier_resultat)}</span>`
+      : "Aucun envoi pour l’instant."}</div>`;
+  const msg = (t, good) => ($("#nc-msg").innerHTML = `<span class="${good ? "pos" : "neg"}">${esc(t)}</span>`);
+  const post = async (url, body) => {
+    const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.detail || "Erreur " + resp.status);
+    return data;
+  };
+  const save = () => post("/api/reglages/nextcloud", {
+    actif: $("#nc-actif").checked, url: $("#nc-url").value, utilisateur: $("#nc-user").value,
+    mot_de_passe: $("#nc-pass").value, dossier: $("#nc-dossier").value, garder: +$("#nc-garder").value || 30,
+  });
+  $("#nc-save").onclick = async () => {
+    try { const r2 = await save(); $("#nc-pass").value = "";
+      msg(r2.actif && !r2.mot_de_passe_enregistre ? "Enregistré, mais le mot de passe d’application manque." : "Réglages enregistrés.", r2.mot_de_passe_enregistre || !r2.actif);
+    } catch (e) { msg(e.message, false); }
+  };
+  for (const [id, url, wait] of [["#nc-test", "/api/reglages/nextcloud/tester", "Test en cours…"],
+                                 ["#nc-now", "/api/reglages/nextcloud/maintenant", "Envoi en cours…"]]) {
+    $(id).onclick = async () => {
+      msg(wait, true);
+      try { await save(); $("#nc-pass").value = ""; const r3 = await post(url); msg(r3.message, r3.ok); }
+      catch (e) { msg(e.message, false); }
+    };
+  }
 }
 
 // ---------------------------------------------------------------- navigation
