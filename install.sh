@@ -32,6 +32,11 @@ fi
 PORT=$(grep -E '^PMU_PORT=' .env | cut -d= -f2)
 PORT=${PORT:-8502}
 
+# dossier de sauvegarde quotidienne hors volume, accessible en écriture par le conteneur (uid 1000)
+SAUV=$(grep -E '^PMU_SAUVEGARDE_DOSSIER=' .env | cut -d= -f2)
+SAUV=${SAUV:-./sauvegardes/quotidiennes}
+mkdir -p "$SAUV" && (chown 1000:1000 "$SAUV" 2>/dev/null || sudo chown 1000:1000 "$SAUV" 2>/dev/null || chmod 777 "$SAUV")
+
 vert "1/4 Construction de l'image…"
 docker compose build
 

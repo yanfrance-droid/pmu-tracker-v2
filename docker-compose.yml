@@ -30,6 +30,17 @@ services:
     <<: *commun
     container_name: pmu-collector
     command: ["python", "-m", "pmutracker.collector"]
+    environment:
+      TZ: Europe/Paris
+      PMU_DATA_DIR: /data
+      PMU_HISTORIQUE_JOURS: ${PMU_HISTORIQUE_JOURS:-365}
+      PMU_RATE_PER_SECOND: ${PMU_RATE_PER_SECOND:-6}
+      PMU_SAUVEGARDE_EXTERNE: /sauvegarde-externe
+      PMU_SAUVEGARDE_JOURS: ${PMU_SAUVEGARDE_JOURS:-30}
+    volumes:
+      - pmu_data:/data
+      # Copie quotidienne HORS du volume : dossier de l'hôte (idéalement un partage NAS ou un disque monté)
+      - ${PMU_SAUVEGARDE_DOSSIER:-./sauvegardes/quotidiennes}:/sauvegarde-externe
     healthcheck:
       test: ["CMD", "python", "-m", "pmutracker.healthcheck", "collector"]
       interval: 60s

@@ -77,15 +77,32 @@ sur la box). Tailscale ou un proxy authentifié uniquement.
 
 ## 5. Sauvegardes et restauration
 
-- Automatique : chaque nuit à 03:00, copie de la base dans le volume (`/data/backups`, 7 copies).
-- À la demande : `./backup.sh` → `sauvegardes/pmu_AAAAMMJJ_HHMM.tar.gz`.
-- Restaurer : arrêter (`docker compose down`), copier la base sauvegardée dans le volume :
-  ```bash
-  docker run --rm -v pmu_data:/data -v "$PWD/sauvegardes":/s --user 0 pmu-tracker:latest \
-    sh -c 'cd /tmp && tar xzf /s/<fichier>.tar.gz && cp pmu.db /data/pmu.db && chown 1000:1000 /data/pmu.db'
-  docker compose up -d
-  ```
-- Même en cas de perte totale, `./install.sh` sur une base vide retélécharge 12 mois d'historique.
+**Automatique, chaque nuit à 03:00 :**
+1. copie de la base dans le volume (`/data/backups`, 7 copies) : protège contre une erreur ou une base abîmée ;
+2. copie compressée **hors du volume**, dans `PMU_SAUVEGARDE_DOSSIER` (30 copies, ~5–15 Mo chacune) :
+   protège contre la perte du volume. Par défaut `./sauvegardes/quotidiennes` à côté de l'appli.
+
+**Pour être protégé d'une panne du disque**, faites pointer ce dossier vers un autre support, par exemple un
+partage NAS monté sur l'hôte Docker :
+```bash
+# exemple : partage NAS monté sur /mnt/nas
+mkdir -p /mnt/nas/pmu-tracker && sudo chown 1000:1000 /mnt/nas/pmu-tracker
+sed -i 's#^PMU_SAUVEGARDE_DOSSIER=.*#PMU_SAUVEGARDE_DOSSIER=/mnt/nas/pmu-tracker#' .env
+docker compose up -d
+```
+Si la copie externe échoue (dossier absent, droits), l'onglet **Santé** l'affiche dans le journal.
+La sauvegarde Proxmox de la VM/LXC Docker (vzdump / PBS) reste la protection la plus complète (archive brute incluse).
+
+**À la demande :** `./backup.sh` → `sauvegardes/pmu_AAAAMMJJ_HHMM.tar.gz`.
+
+**Restaurer une sauvegarde quotidienne :**
+```bash
+docker compose down
+gunzip -c sauvegardes/quotidiennes/pmu_AAAAMMJJ_0300.db.gz > /tmp/pmu.db
+docker run --rm -v pmu_data:/data -v /tmp:/r --user 0 pmu-tracker:latest   sh -c 'cp /r/pmu.db /data/pmu.db && rm -f /data/pmu.db-wal /data/pmu.db-shm && chown 1000:1000 /data/pmu.db'
+docker compose up -d
+```
+Au redémarrage, les jours manquants depuis la date de la sauvegarde sont retéléchargés automatiquement.
 
 ## 6. Réinstallation : que se passe-t-il ?
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+import gzip
 import shutil
 import sqlite3
 import threading
@@ -96,18 +97,41 @@ def tick_resultats(d: date) -> int:
     return n
 
 
+def _rotation(dossier: str, prefixe: str, garder: int) -> None:
+    olds = sorted(f for f in os.listdir(dossier) if f.startswith(prefixe))
+    for f in olds[:-garder]:
+        os.remove(os.path.join(dossier, f))
+
+
 def backup() -> str:
+    """Copie cohérente de la base (API de sauvegarde SQLite) dans data/backups (7 copies).
+    Si PMU_SAUVEGARDE_EXTERNE est défini (dossier monté vers un NAS, un disque USB…), une copie compressée
+    y est aussi déposée, avec les modèles, et PMU_SAUVEGARDE_JOURS copies sont gardées (30 par défaut)."""
     os.makedirs(BACKUP_DIR, exist_ok=True)
-    dest = os.path.join(BACKUP_DIR, f"pmu_{datetime.now():%Y%m%d_%H%M}.db")
+    stamp = f"{datetime.now():%Y%m%d_%H%M}"
+    dest = os.path.join(BACKUP_DIR, f"pmu_{stamp}.db")
     src = sqlite3.connect(DB_PATH)
     dst = sqlite3.connect(dest)
     with dst:
         src.backup(dst)
     src.close()
     dst.close()
-    olds = sorted(f for f in os.listdir(BACKUP_DIR) if f.startswith("pmu_") and f.endswith(".db"))
-    for f in olds[:-7]:
-        os.remove(os.path.join(BACKUP_DIR, f))
+    _rotation(BACKUP_DIR, "pmu_", 7)
+    externe = os.environ.get("PMU_SAUVEGARDE_EXTERNE")
+    if externe:
+        try:
+            os.makedirs(externe, exist_ok=True)
+            tmp = os.path.join(externe, f".pmu_{stamp}.db.gz.part")
+            with open(dest, "rb") as fi, gzip.open(tmp, "wb", compresslevel=6) as fo:
+                shutil.copyfileobj(fi, fo)
+            os.replace(tmp, os.path.join(externe, f"pmu_{stamp}.db.gz"))
+            modeles = os.path.join(os.path.dirname(DB_PATH), "models", "modele_actif.json")
+            if os.path.exists(modeles):
+                shutil.copy2(modeles, os.path.join(externe, "modele_actif.json"))
+            _rotation(externe, "pmu_", int(os.environ.get("PMU_SAUVEGARDE_JOURS", "30")))
+        except OSError as e:
+            with db.session() as con:
+                db.log_sante(con, "ERREUR", "sauvegarde", f"Copie externe impossible ({externe}) : {e}")
     return dest
 
 
