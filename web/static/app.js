@@ -124,6 +124,8 @@ async function renderCourse(refresh = false) {
       <div class="muted">${esc(c.heure)} · ${esc(c.discipline)} · ${c.distance} m${c.terrain ? " · Terrain : " + esc(c.terrain) : ""}
         ${c.depart_type ? " · " + esc(c.depart_type.toLowerCase()) : ""} · ${(c.allocation || 0).toLocaleString("fr-FR")} €</div>
       ${c.quinte ? '<div class="banner quinte" style="margin:8px 0 0">⭐ COURSE ÉVÉNEMENT DU QUINTÉ+ DE CE JOUR</div>' : ""}
+      ${c.difficulte ? `<div class="difficulte">${c.difficulte.voyant} <b>Degré de confiance : ${esc(c.difficulte.label)}</b>
+        <div class="muted">${esc(c.difficulte.commentaire)}</div></div>` : ""}
       ${c.potentiel ? `<div class="muted" style="margin-top:6px">Indicateur de potentiel de la course : ${c.potentiel.voyant}
         <b>${esc(c.potentiel.label.toUpperCase())}</b> (score ${c.potentiel.score}/100 · ${esc(c.potentiel.motifs)})</div>` : ""}
       <div style="margin-top:6px">
@@ -133,9 +135,11 @@ async function renderCourse(refresh = false) {
     </div>
     ${v.erreur ? `<div class="banner bad">${esc(v.erreur)}</div>` : ""}
     <div class="banner info" style="margin:0 0 10px">${esc(v.modele.message)}</div>
+    <button class="btn ghost" id="btn-sel" style="margin:0 0 10px">🎯 Sélections par pari</button><div id="sel"></div>
     ${v.partants.map((p) => horseCard(p, c, t)).join("")}
     <p class="muted">« Gagnant » : chance de victoire estimée ; « Placé » : chance de finir dans les places payées. « Sous-coté » : proba × cote ≥ 1,15 (le cheval rapporterait
       plus que son risque, d'après le modèle). Aucun pronostic n'est une garantie : jouez de façon responsable.</p>`;
+  if ($("#btn-sel")) $("#btn-sel").onclick = () => renderSelections(c);
   document.querySelectorAll("[data-h]").forEach((el) => (el.onclick = (e) => {
     if (e.target.closest(".add")) return;
     const n = +el.dataset.h; st.open.has(n) ? st.open.delete(n) : st.open.add(n); renderCourseCached();
@@ -173,6 +177,7 @@ function horseCard(p, c, t) {
       <div class="num">${p.num}</div>
       <div class="main">
         <div class="nom">${esc(p.nom)} ${p.non_partant ? '<span class="tag bad">Non partant</span>' : ""}</div>
+        ${p.role ? `<div class="role">${esc(p.role)}</div>` : ""}
         <div class="muted">${esc(p.jockey || "")}${p.ferrure ? " · " + esc(p.ferrure) : ""}${p.poids ? " · " + p.poids + " kg" : ""}${p.corde && c.groupe === "PLAT" ? " · corde " + p.corde : ""}</div>
         ${p.non_partant ? "" : `<div class="bar"><i style="width:${Math.min(100, (p.proba || 0) * 100 * 2)}%"></i></div>
         <div class="muted">Gagnant <b>${pct(p.proba)}</b> · Placé <b>${pct(p.p_place)}</b>${p.p_modele != null ? ` · marché ${pct(p.p_marche)}` : ""} ${value} ${evo} ${res}</div>`}
@@ -190,6 +195,33 @@ function horseCard(p, c, t) {
       <div class="muted">Entraîneur : ${esc(p.entraineur || "–")} · ${p.age || "?"} ans ${esc(p.sexe || "")}</div>
     </div>` : ""}
   </div>`;
+}
+
+// ---------------------------------------------------------------- sélections par pari (comme l'appli d'origine)
+async function renderSelections(c) {
+  const box = $("#sel");
+  box.innerHTML = '<div class="spinner"></div>';
+  let d;
+  try { d = await getJSON(`/api/course/${c.course_id}/selections`); } catch (e) { box.innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; return; }
+  $("#btn-sel").hidden = true;
+  box.innerHTML = d.selections.map((x, i) => `<div class="card selection">
+      <div style="font-weight:800">${esc(x.titre)}</div>
+      <div class="nums-mini">${x.nums.map((n, j) => `<span class="${x.champ_reduit && j < 2 ? "base" : ""}">${n}</span>`).join("")}</div>
+      ${x.champ_reduit ? `<div class="muted">Champ réduit : bases <b>${x.champ_reduit.bases.join(" - ")}</b> · associés
+        <b>${x.champ_reduit.associes.join(" - ")}</b> (${x.champ_reduit.combinaisons_champ_reduit} combinaisons)</div>` : ""}
+      ${x.aide ? `<div class="muted">${esc(x.aide)}</div>` : ""}
+      ${x.proba != null ? `<div class="muted">Chance d'obtenir un rapport : <b>${pct(x.proba)}</b>${x.detail.length > 1
+        ? " (" + x.detail.map((y) => esc(y.gain) + " " + pct(y.proba)).join(" · ") + ")" : ""}</div>` : ""}
+      ${x.type ? `<button class="btn" data-sel="${i}" style="min-height:44px;font-size:15px">→ Mettre dans mon ticket</button>` : ""}
+    </div>`).join("") + `<p class="muted">Classement d'après les ${esc(d.source)}. Seuls les paris proposés sur cette course sont listés.</p>`;
+  box.querySelectorAll("[data-sel]").forEach((b) => (b.onclick = () => {
+    const x = d.selections[+b.dataset.sel];
+    const t = tickets();
+    t[c.course_id] = { course_id: c.course_id, label: `R${c.reunion} C${c.course}`, hippo: c.hippodrome, libelle: c.libelle,
+      heure: c.heure, paris: c.paris_proposes || [], type: x.type, mise: (t[c.course_id] || {}).mise || 2, nums: x.nums.slice() };
+    saveTickets(t);
+    b.textContent = "✓ Dans le ticket"; b.disabled = true;
+  }));
 }
 
 // ---------------------------------------------------------------- écran : ticket

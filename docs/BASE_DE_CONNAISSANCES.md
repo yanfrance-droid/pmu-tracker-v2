@@ -144,7 +144,28 @@ Indicateur **informatif** (enjeux, lisibilité), pas une probabilité. Score sur
 **Heure de départ** : `heureDepart` (ms) affichée en heure française ; le `timezoneOffset` de l'API vaut toujours
 l'heure de Paris, y compris pour les réunions étrangères [OBS].
 
-## 10. Repères chiffrés (audit, 2 301 courses, août–déc. 2026)
+## 10. Rôles, degré de confiance et sélections (reprise de l'appli d'origine) [APPLI]
+
+Rôles (p = probabilité de victoire affichée) :
+
+| Rôle | Règle v2 |
+|---|---|
+| 🛡️ Base solide | p ≥ 23 % |
+| ⚡ Challenger | p ≥ 12 % |
+| 💣 Outsider spéculatif | p ≥ 5 %, cote ≥ 8,5 et (cote en baisse ≥ 10 %, avis positif ou chance placé ≥ 25 %) |
+| 📋 Chance régulière | p ≥ 5 % sinon |
+| 🎲 Coup de poker | p < 5 %, cote ≥ 18 et (D4 ou avis positif) |
+| 📉 Second choix | le reste |
+
+Degré de confiance (règle de l'origine) : ≥ 2 bases et favori ≤ 3,8 → 🟢 Élevé ; ≥ 1 base ou ≥ 3 challengers →
+🟡 Moyen ; sinon 🔴 Spéculatif. Seuils 23 % / 12 % choisis pour retrouver la répartition de l'origine
+(2 514 courses : 22 / 73 / 5 %, contre 24 / 71 / 5 % pour l'ancienne appli).
+
+Sélections (classement par probabilité, tailles de l'origine) : Quinté+ 8 (champ réduit : 2 bases + 5 associés,
+C(5,3) = 10 combinaisons), Tiercé 5, Quarté+ 6, Trio 4, 2 sur 4 3, couplé sécurité (2 premiers), couplé spéculatif
+(1er + 1er outsider à cote ≥ 7,5), simple base, simple placé outsider, Multi en 4 à 7, Super 4.
+
+## 11. Repères chiffrés (audit, 2 301 courses, août–déc. 2026)
 
 | Méthode | Gagnant | Placé | Rendement simple gagnant |
 |---|---|---|---|
@@ -153,7 +174,7 @@ l'heure de Paris, y compris pour les réunions étrangères [OBS].
 
 Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'eau, dans l'onglet **Bilan**.
 
-## 11. Glossaire
+## 12. Glossaire
 
 - **Favori** : cheval à la cote la plus basse.
 - **Cote de référence** : cote du matin ; **cote directe** : cote du moment.

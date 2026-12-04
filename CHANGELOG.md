@@ -3,6 +3,17 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.4] — 2026-12-05
+### Corrigé (régressions par rapport à l'appli d'origine)
+- **Degré de confiance 🟢 / 🟡 / 🔴** de chaque course (Élevé / Moyen / Spéculatif) avec son commentaire, même règle
+  que l'origine ; seuils recalibrés sur les probabilités v2 pour garder la même répartition (22 / 73 / 5 % contre 24 / 71 / 5 %).
+- **Rôles des chevaux** rétablis : 🛡️ Base solide, ⚡ Challenger, 💣 Outsider spéculatif, 📋 Chance régulière,
+  🎲 Coup de poker, 📉 Second choix.
+- **Sélections par pari** rétablies (mêmes tailles que l'origine) : Quinté+ 8 chevaux avec champ réduit (2 bases +
+  associés), Tiercé 5, Quarté+ 6, Trio 4, 2 sur 4 3, couplés sécurité / spéculatif / placé / ordre, simple base et
+  outsider, Multi en 4 à 7, Mini Multi, Super 4 ; « Sélection prioritaire » hors Quinté. Seulement les paris proposés
+  sur la course, avec la chance d'obtenir un rapport et un bouton « Mettre dans mon ticket ».
+
 ## [2.0.3] — 2026-12-05
 ### Corrigé (régression par rapport à l'appli d'origine)
 - **Pastilles de potentiel 🟢 / 🟠 / 🔴** rétablies sur chaque course, avec exactement la même formule et les mêmes

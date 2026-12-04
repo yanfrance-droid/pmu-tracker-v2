@@ -20,6 +20,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/service.py` | vues programme / course, ticket, pronostics figés |
 | `pmutracker/bilan.py` | bilan réel sur pronostics figés |
 | `pmutracker/collector.py` | collecteur 24 h/24 (cotes, résultats, nuit, lundi, amorçage) |
+| `pmutracker/strategies.py` | rôles des chevaux, degré de confiance 🟢/🟡/🔴, sélections par pari (fonctions de l'origine) |
 | `pmutracker/potentiel.py` | pastille de potentiel d'une course (formule de l'appli d'origine) |
 | `pmutracker/nextcloud.py` | sauvegarde Nextcloud facultative (WebDAV) |
 | `web/server.py`, `web/static/` | API FastAPI + appli mobile (PWA, sans framework) |
@@ -44,6 +45,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
    effacé si l'adresse ou l'utilisateur change. Aucune donnée (`data/`, `.env`) dans git.
 9. **Pas de régression par rapport à l'appli d'origine** (`../pmu_tracker`, en lecture seule) : programme et heures
    de départ, détection du Quinté+, pastilles de potentiel 🟢/🟠/🔴 (`pmutracker/potentiel.py`, formule identique),
+   degré de confiance 🟢/🟡/🔴, rôles et sélections par pari (`pmutracker/strategies.py`),
    musique, ferrure. Toute fonction visible de l'origine doit exister dans la v2 ou son retrait être décidé par l'utilisateur.
 10. **Nettoyage Docker** : jamais de `prune -a` ni de suppression de volume dans les scripts.
 

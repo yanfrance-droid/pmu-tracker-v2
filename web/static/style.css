@@ -87,3 +87,9 @@ td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: lef
 .quinte-du-jour { background: #fff1f2; border: 2px solid #e11d48; }
 @media (prefers-color-scheme: dark) { .quinte-du-jour { background: #3a1219; } }
 .course-item .voyant { font-size: 18px; margin-top: 4px; text-align: center; }
+.difficulte { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: var(--chip); }
+.horse .role { font-size: 12px; font-weight: 700; color: var(--brand2); }
+.nums-mini { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.nums-mini span { min-width: 36px; height: 36px; border-radius: 10px; background: var(--brand); color: #fff;
+  display: grid; place-items: center; font-weight: 800; }
+.nums-mini span.base { background: #b7791f; }

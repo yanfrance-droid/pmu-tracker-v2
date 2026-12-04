@@ -10,7 +10,7 @@ from typing import Optional
 
 import numpy as np
 
-from . import api, arrivees, db, ingest, model, parsing, potentiel
+from . import api, arrivees, db, ingest, model, parsing, potentiel, strategies
 from .config import RAW_DIR
 from .features import FeatureBuilder, build_state, musique_stats
 from .parsing import parse_musique
@@ -235,7 +235,7 @@ def course_view(cid: str, refresh: bool = False) -> dict:
         runners.append({
             "num": p["num"], "nom": p["nom"], "jockey": p["jockey"], "entraineur": p["entraineur"],
             "age": p["age"], "sexe": p["sexe"], "poids": p["poids"], "ferrure": p["ferrure"], "oeilleres": p["oeilleres"],
-            "corde": p["place_corde"], "distance": p["handicap_distance"], "musique": p["musique"],
+            "corde": p["place_corde"], "distance": p["handicap_distance"], "musique": p["musique"], "avis": p["avis"],
             "musique_decodee": decode_musique(p["musique"]),
             "non_partant": p["statut"] == "NON_PARTANT", "position": p["position"],
             "cote": cote, "cote_tabac": p["cote_finale_tabac"], "cote_reference": p["cote_reference"],
@@ -254,6 +254,10 @@ def course_view(cid: str, refresh: bool = False) -> dict:
     for r in runners:
         r.setdefault("p_place", None)
     runners.sort(key=lambda x: (x["non_partant"], -(x["proba"] or 0)))
+    classes = [r for r in runners if not r["non_partant"] and r["proba"]]
+    for r in runners:
+        r["role"] = strategies.role(r) if r in classes else None
+    difficulte = strategies.difficulte(classes) if len(classes) >= 2 else None
     return {
         "course": {**{k: c[k] for k in ("course_id", "jour", "reunion", "course", "hippodrome", "pays", "libelle", "distance",
                                          "corde", "depart_type", "allocation", "terrain", "categorie", "conditions", "depart_ts")},
@@ -263,7 +267,7 @@ def course_view(cid: str, refresh: bool = False) -> dict:
                    "paris": json.loads(c["paris"] or "[]"),
                    "paris_proposes": arrivees.paris_proposes(json.loads(c["paris"] or "[]")),
                    "places_payees": arrivees.nb_places_payees(sum(1 for r in runners if not r["non_partant"])),
-                   "potentiel": potentiel.evaluer(c)},
+                   "potentiel": potentiel.evaluer(c), "difficulte": difficulte},
         "partants": runners,
         "modele": {"statut": statut_modele, "version": (mod or {}).get("version"),
                    "message": _message_modele(statut_modele)},
@@ -272,6 +276,16 @@ def course_view(cid: str, refresh: bool = False) -> dict:
         "cotes_mises_a_jour": datetime.fromtimestamp(maj).strftime("%H:%M:%S") if maj else None,
         "erreur": erreur,
     }
+
+
+def selections_view(cid: str) -> dict:
+    """Sélections par type de pari (comme l'appli d'origine), sur les probabilités affichées."""
+    v = course_view(cid)
+    classes = [r for r in v["partants"] if not r["non_partant"] and r["proba"]]
+    sels = strategies.selections(classes, v["course"]["paris_proposes"], v["course"]["quinte"],
+                                 lambdas_pour(model.load(), v["course"]["groupe"]))
+    return {"course_id": cid, "difficulte": v["course"]["difficulte"], "selections": sels,
+            "source": "modèle" if v["modele"]["statut"] == "adopte" else "cotes du marché"}
 
 
 def lambdas_pour(mod: Optional[dict], groupe: str) -> list:

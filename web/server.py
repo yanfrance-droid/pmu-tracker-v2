@@ -36,6 +36,14 @@ def course(course_id: str, refresh: bool = False):
         raise HTTPException(404, "Course inconnue")
 
 
+@app.get("/api/course/{course_id}/selections")
+def course_selections(course_id: str):
+    try:
+        return service.selections_view(course_id)
+    except KeyError:
+        raise HTTPException(404, "Course inconnue")
+
+
 @app.post("/api/ticket/proba")
 def ticket_proba(t: dict = Body(...)):
     try:
