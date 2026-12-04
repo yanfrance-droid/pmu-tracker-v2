@@ -256,7 +256,7 @@ async function renderSante() {
     <div class="card"><b>Modèle ${esc(m.version || "")}</b>
       ${m.statut === "absent" ? '<div class="muted">Pas encore entraîné : les probabilités affichées sont celles du marché (cotes). Le collecteur l’entraîne automatiquement.</div>' : ""}
       ${Object.entries(g).map(([k, v]) => `<div style="margin-top:8px"><b>${esc(k)}</b> :
-        ${v.statut === "adopte" ? '<span class="tag good">Adopté</span>' : v.statut === "non_adopte" ? '<span class="tag bad">Non adopté (marché utilisé)</span>' : `<span class="tag">${esc(v.statut)}</span>`}
+        ${v.statut === "adopte" ? '<span class="tag good">Adopté</span>' : v.statut === "non_adopte" ? '<span class="tag bad">Non adopté (marché utilisé)</span>' : v.statut === "donnees_insuffisantes" ? '<span class="tag">Pas assez de courses (marché utilisé)</span>' : `<span class="tag">${esc(v.statut)}</span>`}
         ${v.gagnant_modele != null ? `<div class="muted">Test sur ${esc(v.test || v.courses + " courses")} : gagnant ${(v.gagnant_modele * 100).toFixed(1)} % (favori ${(v.gagnant_favori * 100).toFixed(1)} %),
           rendement ${roiTxt(v.roi_sg_modele?.roi)} (favori ${roiTxt(v.roi_sg_favori?.roi)})</div>` : ""}</div>`).join("")}
     </div>
