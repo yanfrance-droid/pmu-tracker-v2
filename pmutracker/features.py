@@ -25,7 +25,7 @@ FEATURES = [
     "mus_forme", "mus_victoire", "mus_incidents", "mus_vide",
     "car_victoire", "car_podium", "gains_course",
     "j_victoire_90j", "e_victoire_90j", "jh_deja",
-    "age", "poids", "recul", "corde", "d4", "d_partiel", "premier_d4", "avis_pos", "avis_neg", "oeilleres",
+    "age", "poids", "recul", "corde", "d4", "d_partiel", "premier_d4", "mouvement_cote", "avis_pos", "avis_neg", "oeilleres",
 ]
 
 DEFERRE_PARTIEL = {"DA", "DP", "PA-DP", "DA-PP"}
@@ -185,6 +185,9 @@ class FeatureBuilder:
             f["d_partiel"] = 1.0 if p.get("ferrure") in DEFERRE_PARTIEL else 0.0
             meme_disc = [r.ferrure for r in runs if r.groupe == course.get("groupe")]
             f["premier_d4"] = 1.0 if premier_d4(p.get("ferrure"), meme_disc) else 0.0
+            # cheval « joué » : cote actuelle plus basse que la cote de référence du matin (log, borné)
+            ref, now = p.get("cote_reference"), cotes.get(p["num"])
+            f["mouvement_cote"] = max(-2.0, min(2.0, math.log(ref / now))) if ref and now else 0.0
             f["avis_pos"] = 1.0 if (p.get("avis") or "") == "POSITIF" else 0.0
             f["avis_neg"] = 1.0 if (p.get("avis") or "") == "NEGATIF" else 0.0
             f["oeilleres"] = 1.0 if (p.get("oeilleres") or "SANS_OEILLERES") != "SANS_OEILLERES" else 0.0
