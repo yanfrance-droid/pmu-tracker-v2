@@ -87,7 +87,21 @@ sur la box). Tailscale ou un proxy authentifié uniquement.
   ```
 - Même en cas de perte totale, `./install.sh` sur une base vide retélécharge 12 mois d'historique.
 
-## 6. Dépannage
+## 6. Réinstallation : que se passe-t-il ?
+
+À chaque démarrage, le collecteur regarde les 365 derniers jours et ne télécharge **que les jours qui manquent**
+(ni dans l'archive brute, ni dans la base). L'appli reste utilisable pendant ce temps.
+
+| Situation | Ce qui est téléchargé | Durée |
+|---|---|---|
+| Mise à jour (`./update.sh`) ou réinstallation en gardant le volume `pmu_data` | rien (sauf les jours où le serveur était éteint) | immédiat |
+| Réinstallation avec `--seed` (copie du dossier `data/`) ou restauration d'une sauvegarde | seulement les jours postérieurs à la copie | quelques minutes |
+| Serveur neuf, sans rien | les 12 mois | ≈ 3 à 4 h, en arrière-plan |
+
+Ce qui ne se retélécharge **jamais** : les pronostics figés avant départ (onglet Bilan) et les instantanés de cotes.
+Ils ne vivent que dans `pmu.db` : c'est la partie à sauvegarder en priorité.
+
+## 7. Dépannage
 
 | Symptôme | Cause probable / action |
 |---|---|

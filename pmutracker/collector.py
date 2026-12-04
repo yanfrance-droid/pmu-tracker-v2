@@ -6,8 +6,9 @@ Toutes les minutes :
 - arrivées et rapports officiels récupérés après la course, puis chargés en base.
 Chaque nuit (03:00) : sauvegarde de la base, rattrapage des 7 derniers jours.
 Chaque lundi (04:30) : réentraînement et validation du modèle.
-Premier démarrage sur une base vide : l'historique (PMU_HISTORIQUE_JOURS, 365 par défaut) est téléchargé
-en arrière-plan, sans bloquer la surveillance des courses du jour, puis le modèle est entraîné.
+Au démarrage : les jours manquants de l'historique (PMU_HISTORIQUE_JOURS, 365 par défaut) sont téléchargés
+en arrière-plan, sans bloquer la surveillance des courses du jour, puis le modèle est réentraîné.
+Rien de ce qui est déjà archivé n'est retéléchargé.
 """
 from __future__ import annotations
 
@@ -130,22 +131,32 @@ def retrain() -> None:
         db.log_sante(con, "INFO", "modele", f"Réentraînement {rapport['version']} : {statuts}")
 
 
-def amorcage(jours: int) -> None:
-    """Télécharge l'historique manquant (du plus récent au plus ancien), puis entraîne le modèle."""
+def jours_manquants(jours: int) -> list[date]:
+    """Jours des `jours` derniers jours absents à la fois de l'archive et de la base (du plus récent au plus ancien)."""
+    with db.session() as con:
+        en_base = {r[0] for r in con.execute(
+            "SELECT DISTINCT jour FROM courses WHERE arrivee_definitive=1 AND jour >= ?",
+            ((date.today() - timedelta(days=jours)).isoformat(),))}
+    return [d for d in (date.today() - timedelta(days=i) for i in range(1, jours + 1))
+            if d.isoformat() not in en_base and not api.has_raw(RAW_DIR, d, "programme")]
+
+
+def amorcage(manquants: list[date]) -> None:
+    """Télécharge seulement les jours manquants, les charge en base, puis réentraîne le modèle."""
     try:
-        for i in range(1, jours + 1):
-            d = date.today() - timedelta(days=i)
+        for i, d in enumerate(manquants, 1):
             try:
                 backfill.fetch_day(d, workers=4)
                 with db.session() as con:
                     ingest.ingest_day(con, d)
-                    _meta_set(con, "amorcage_progression", f"{i}/{jours}")
+                    _meta_set(con, "amorcage_progression", f"{i}/{len(manquants)}")
             except api.PMUError as e:
                 log.warning("Amorçage %s : %s", d, e)
+        service.invalidate_state()
         retrain()
         with db.session() as con:
             _meta_set(con, "amorcage", "termine")
-            db.log_sante(con, "INFO", "amorcage", f"Historique de {jours} jours chargé, modèle entraîné")
+            db.log_sante(con, "INFO", "amorcage", f"{len(manquants)} jour(s) d'historique récupéré(s), modèle réentraîné")
     except Exception as e:
         log.error("Amorçage interrompu : %s", traceback.format_exc())
         with db.session() as con:
@@ -153,16 +164,16 @@ def amorcage(jours: int) -> None:
 
 
 def lancer_amorcage_si_besoin() -> None:
+    """Au démarrage : complète l'historique là où il a des trous (base vide, sauvegarde ancienne, serveur
+    resté éteint…). Ce qui est déjà archivé n'est jamais retéléchargé."""
     jours = int(os.environ.get("PMU_HISTORIQUE_JOURS", "365"))
-    with db.session() as con:
-        fait = _meta_get(con, "amorcage") == "termine"
-        nb = con.execute("SELECT COUNT(*) FROM courses WHERE arrivee_definitive=1").fetchone()[0]
-        if not fait and nb >= 2000:         # base déjà fournie (copie de data/) : rien à télécharger
+    manquants = jours_manquants(jours) if jours > 0 else []
+    if manquants:
+        log.info("Historique : %d jour(s) manquant(s) sur %d, téléchargement en arrière-plan", len(manquants), jours)
+        threading.Thread(target=amorcage, args=(manquants,), name="amorcage", daemon=True).start()
+    else:
+        with db.session() as con:
             _meta_set(con, "amorcage", "termine")
-            fait = True
-    if not fait and jours > 0:
-        log.info("Base vide ou incomplète : téléchargement de %d jours d'historique en arrière-plan", jours)
-        threading.Thread(target=amorcage, args=(jours,), name="amorcage", daemon=True).start()
 
 
 def run_forever() -> None:
@@ -192,7 +203,8 @@ def run_forever() -> None:
                     _meta_set(con, "retrain", today.isoformat())
                     con.commit()
                     retrain()
-                if not os.path.exists(os.path.join(os.path.dirname(DB_PATH), "models", "modele_actif.json")) and _meta_get(con, "retrain") is None                         and _meta_get(con, "amorcage") == "termine":
+                if not os.path.exists(os.path.join(os.path.dirname(DB_PATH), "models", "modele_actif.json")) and _meta_get(con, "retrain") is None \
+                        and _meta_get(con, "amorcage") == "termine":
                     _meta_set(con, "retrain", "initial")
                     con.commit()
                     retrain()
