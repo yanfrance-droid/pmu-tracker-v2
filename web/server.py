@@ -36,6 +36,16 @@ def course(course_id: str, refresh: bool = False):
         raise HTTPException(404, "Course inconnue")
 
 
+@app.post("/api/ticket/proba")
+def ticket_proba(t: dict = Body(...)):
+    try:
+        return service.ticket_proba(t["course_id"], t["type"], [int(n) for n in t.get("nums", [])])
+    except KeyError:
+        raise HTTPException(404, "Course inconnue")
+    except (TypeError, ValueError) as e:
+        raise HTTPException(400, str(e))
+
+
 @app.get("/api/bilan")
 def get_bilan(jours: int | None = None):
     return bilan.bilan(jours)

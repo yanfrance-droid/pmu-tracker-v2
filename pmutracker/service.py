@@ -8,7 +8,9 @@ import time
 from datetime import date, datetime
 from typing import Optional
 
-from . import api, db, ingest, model, parsing
+import numpy as np
+
+from . import api, arrivees, db, ingest, model, parsing
 from .config import RAW_DIR
 from .features import FeatureBuilder, build_state, musique_stats
 from .parsing import parse_musique
@@ -241,6 +243,15 @@ def course_view(cid: str, refresh: bool = False) -> dict:
             "esperance": round(pm * cote, 2) if pm is not None and cote else None,
             "explications": _explications(p, feats.get(p["num"], {}), fb, d) if p["statut"] != "NON_PARTANT" else None,
         })
+    # chances d'être placé (Harville escompté, λ calibrés sur nos arrivées)
+    actifs = [r for r in runners if not r["non_partant"] and r["proba"]]
+    if len(actifs) >= 2:
+        pv = np.array([r["proba"] for r in actifs])
+        pp = arrivees.probas_place(pv / pv.sum(), lambdas_pour(mod, c["groupe"]))
+        for r, x in zip(actifs, pp):
+            r["p_place"] = round(float(x), 4)
+    for r in runners:
+        r.setdefault("p_place", None)
     runners.sort(key=lambda x: (x["non_partant"], -(x["proba"] or 0)))
     return {
         "course": {**{k: c[k] for k in ("course_id", "jour", "reunion", "course", "hippodrome", "pays", "libelle", "distance",
@@ -248,7 +259,9 @@ def course_view(cid: str, refresh: bool = False) -> dict:
                    "discipline": parsing.DISCIPLINE_LABEL.get(c["discipline"], c["discipline"]), "groupe": c["groupe"],
                    "heure": time.strftime("%H:%M", time.localtime(c["depart_ts"] / 1000)) if c["depart_ts"] else None,
                    "terminee": terminee, "arrivee": json.loads(c["arrivee"] or "[]"), "quinte": bool(c["quinte"]),
-                   "paris": json.loads(c["paris"] or "[]")},
+                   "paris": json.loads(c["paris"] or "[]"),
+                   "paris_proposes": arrivees.paris_proposes(json.loads(c["paris"] or "[]")),
+                   "places_payees": arrivees.nb_places_payees(sum(1 for r in runners if not r["non_partant"]))},
         "partants": runners,
         "modele": {"statut": statut_modele, "version": (mod or {}).get("version"),
                    "message": _message_modele(statut_modele)},
@@ -257,6 +270,28 @@ def course_view(cid: str, refresh: bool = False) -> dict:
         "cotes_mises_a_jour": datetime.fromtimestamp(maj).strftime("%H:%M:%S") if maj else None,
         "erreur": erreur,
     }
+
+
+def lambdas_pour(mod: Optional[dict], groupe: str) -> list:
+    return (((mod or {}).get("arrivees") or {}).get(groupe) or {}).get("lambdas") or arrivees.LAMBDAS_DEFAUT
+
+
+def ticket_proba(cid: str, type_pari: str, nums: list[int]) -> dict:
+    """Chances de gain d'un ticket, à partir des probabilités affichées pour la course."""
+    if type_pari not in arrivees.TYPES:
+        raise ValueError(f"Type de pari inconnu : {type_pari}")
+    v = course_view(cid)
+    act = [r for r in v["partants"] if not r["non_partant"] and r["proba"]]
+    idx = {r["num"]: i for i, r in enumerate(act)}
+    manquants = [n for n in nums if n not in idx]
+    if manquants:
+        return {"proba": None, "message": f"Cheval(aux) non partant(s) ou sans cote : {', '.join(map(str, manquants))}"}
+    pv = np.array([r["proba"] for r in act])
+    res = arrivees.proba_ticket(pv / pv.sum(), [idx[n] for n in nums], type_pari,
+                                lambdas_pour(model.load(), v["course"]["groupe"]))
+    res["propose"] = (type_pari in v["course"]["paris_proposes"]) if v["course"]["paris_proposes"] else None
+    res["source"] = "modèle" if v["modele"]["statut"] == "adopte" else "cotes du marché"
+    return res
 
 
 def _message_modele(statut: str) -> str:

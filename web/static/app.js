@@ -3,7 +3,8 @@
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const pct = (p) => (p == null ? "–" : (p * 100).toFixed(p < 0.1 ? 1 : 0) + " %");
+const pct = (p) => (p == null ? "–" : p > 0 && p < 0.001 ? "< 0,1 %"
+  : (p * 100).toFixed(p < 0.01 ? 2 : p < 0.1 ? 1 : 0).replace(".", ",") + " %");
 const euros = (x) => (x == null ? "–" : (x >= 0 ? "+" : "") + x.toFixed(2) + " €");
 const roiTxt = (r) => (r == null ? "–" : `<span class="${r >= 0 ? "pos" : "neg"}">${r >= 0 ? "+" : ""}${(r * 100).toFixed(1)} %</span>`);
 const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -24,11 +25,28 @@ const loading = () => ($("#view").innerHTML = '<div class="spinner"></div>');
 const showError = (e) => ($("#view").innerHTML = `<div class="banner bad">${esc(e.message || e)}</div>`);
 
 // ---------------------------------------------------------------- ticket (localStorage)
-const TYPES = {
-  SG: ["Simple gagnant", 1, 1], SP: ["Simple placé", 1, 1], CG: ["Couplé gagnant", 2, 8], CP: ["Couplé placé", 2, 8],
-  CO: ["Couplé ordre", 2, 2], TRIO: ["Trio", 3, 8], DSQ: ["2 sur 4", 2, 8], TIERCE: ["Tiercé", 3, 8],
-  QUARTE: ["Quarté+", 4, 8], QUINTE: ["Quinté+", 5, 8], MULTI: ["Multi", 4, 7], SUPER4: ["Super 4", 4, 8],
+const TYPES = { // code PMU : [libellé, nb mini, nb maxi de chevaux]
+  SIMPLE_GAGNANT: ["Simple gagnant", 1, 1], SIMPLE_PLACE: ["Simple placé", 1, 1],
+  COUPLE_GAGNANT: ["Couplé gagnant", 2, 8], COUPLE_PLACE: ["Couplé placé", 2, 8], COUPLE_ORDRE: ["Couplé ordre", 2, 8],
+  DEUX_SUR_QUATRE: ["2 sur 4", 2, 8], TRIO: ["Trio", 3, 8], TRIO_ORDRE: ["Trio ordre", 3, 8], TIERCE: ["Tiercé", 3, 8],
+  QUARTE_PLUS: ["Quarté+", 4, 8], QUINTE_PLUS: ["Quinté+", 5, 8], MULTI: ["Multi", 4, 7], MINI_MULTI: ["Mini Multi", 4, 6],
+  SUPER_QUATRE: ["Super 4", 4, 8],
 };
+const ANCIENS = { SG: "SIMPLE_GAGNANT", SP: "SIMPLE_PLACE", CG: "COUPLE_GAGNANT", CP: "COUPLE_PLACE", CO: "COUPLE_ORDRE",
+  DSQ: "DEUX_SUR_QUATRE", QUARTE: "QUARTE_PLUS", QUINTE: "QUINTE_PLUS", SUPER4: "SUPER_QUATRE" };
+const typesDe = (t) => (t.paris && t.paris.length ? t.paris.filter((k) => TYPES[k]) : Object.keys(TYPES));
+
+// ---------------------------------------------------------------- aide à la mise (Kelly prudent)
+// Fraction de Kelly pour un simple gagnant : f = (p × cote − 1) / (cote − 1). On n'en joue que le quart,
+// plafonné à 2 % du budget, et seulement pour un cheval sous-coté selon un modèle ADOPTÉ.
+const budget = () => +localStorage.getItem("budget") || 0;
+function miseConseillee(p) {
+  if (!budget() || p.esperance == null || p.esperance < 1.15 || (p.p_modele || 0) < 0.05 || !p.cote || p.cote <= 1) return null;
+  const f = Math.min(0.02, 0.25 * (p.p_modele * p.cote - 1) / (p.cote - 1));
+  const m = Math.floor((f * budget()) * 2) / 2;          // arrondi à 0,50 € inférieur
+  return m >= 1 ? m : null;
+}
+
 const tickets = () => JSON.parse(localStorage.getItem("tickets") || "{}");
 function saveTickets(t) { localStorage.setItem("tickets", JSON.stringify(t)); updateBadge(); }
 function updateBadge() {
@@ -38,8 +56,10 @@ function updateBadge() {
 function toggleNum(course, num) {
   const t = tickets();
   const k = course.course_id;
+  const paris = course.paris_proposes || [];
   t[k] = t[k] || { course_id: k, label: `R${course.reunion} C${course.course}`, hippo: course.hippodrome,
-                   libelle: course.libelle, heure: course.heure, type: "SP", mise: 2, nums: [] };
+                   libelle: course.libelle, heure: course.heure, paris,
+                   type: paris.length && !paris.includes("SIMPLE_PLACE") ? paris[0] : "SIMPLE_PLACE", mise: 2, nums: [] };
   const i = t[k].nums.indexOf(num);
   if (i >= 0) t[k].nums.splice(i, 1); else t[k].nums.push(num);
   if (!t[k].nums.length) delete t[k];
@@ -115,7 +135,7 @@ async function renderCourse(refresh = false) {
     ${v.erreur ? `<div class="banner bad">${esc(v.erreur)}</div>` : ""}
     <div class="banner info" style="margin:0 0 10px">${esc(v.modele.message)}</div>
     ${v.partants.map((p) => horseCard(p, c, t)).join("")}
-    <p class="muted">« Proba » : chance de victoire estimée. « Sous-coté » : proba × cote ≥ 1,15 (le cheval rapporterait
+    <p class="muted">« Gagnant » : chance de victoire estimée ; « Placé » : chance de finir dans les places payées. « Sous-coté » : proba × cote ≥ 1,15 (le cheval rapporterait
       plus que son risque, d'après le modèle). Aucun pronostic n'est une garantie : jouez de façon responsable.</p>`;
   document.querySelectorAll("[data-h]").forEach((el) => (el.onclick = (e) => {
     if (e.target.closest(".add")) return;
@@ -156,7 +176,8 @@ function horseCard(p, c, t) {
         <div class="nom">${esc(p.nom)} ${p.non_partant ? '<span class="tag bad">Non partant</span>' : ""}</div>
         <div class="muted">${esc(p.jockey || "")}${p.ferrure ? " · " + esc(p.ferrure) : ""}${p.poids ? " · " + p.poids + " kg" : ""}${p.corde && c.groupe === "PLAT" ? " · corde " + p.corde : ""}</div>
         ${p.non_partant ? "" : `<div class="bar"><i style="width:${Math.min(100, (p.proba || 0) * 100 * 2)}%"></i></div>
-        <div class="muted">Proba <b>${pct(p.proba)}</b>${p.p_modele != null ? ` · marché ${pct(p.p_marche)}` : ""} ${value} ${evo} ${res}</div>`}
+        <div class="muted">Gagnant <b>${pct(p.proba)}</b> · Placé <b>${pct(p.p_place)}</b>${p.p_modele != null ? ` · marché ${pct(p.p_marche)}` : ""} ${value} ${evo} ${res}</div>
+        ${(() => { const m = miseConseillee(p); return m ? `<div class="muted">💶 Mise conseillée : <b>${m.toFixed(2).replace(".", ",")} €</b> en simple gagnant</div>` : ""; })()}`}
       </div>
       <div class="cote"><b>${p.cote ? p.cote.toFixed(1) : "–"}</b><span class="muted">${p.cote_tabac ? "tabac " + p.cote_tabac.toFixed(1) : ""}</span></div>
       ${p.non_partant ? "" : `<button class="add ${sel ? "on" : ""}" data-n="${p.num}" aria-label="Ajouter au ticket">${sel ? "✓" : "+"}</button>`}
@@ -176,35 +197,75 @@ function horseCard(p, c, t) {
 // ---------------------------------------------------------------- écran : ticket
 function renderTicket() {
   setHeader("Mon ticket", false);
-  const all = Object.values(tickets());
+  const t0 = tickets();
+  for (const t of Object.values(t0)) {               // tickets créés avec les anciens codes
+    if (ANCIENS[t.type]) t.type = ANCIENS[t.type];
+    if (!TYPES[t.type]) t.type = "SIMPLE_PLACE";
+  }
+  localStorage.setItem("tickets", JSON.stringify(t0));
+  const all = Object.values(t0);
+  const budgetCarte = `<div class="card"><b>Mon budget de jeu</b>
+    <div class="muted">Sert à calculer une mise conseillée (prudente : 2 % du budget au maximum) sur les chevaux
+      sous-cotés, quand le modèle est adopté. Laissez vide pour ne pas l'utiliser.</div>
+    <input type="number" min="0" step="10" id="budget" placeholder="ex. 200" value="${budget() || ""}" style="margin-top:8px"></div>`;
   if (!all.length) {
-    $("#view").innerHTML = '<div class="card muted">Aucun ticket. Ouvrez une course et touchez <b>+</b> à côté des chevaux à jouer.</div>';
+    $("#view").innerHTML = '<div class="card muted">Aucun ticket. Ouvrez une course et touchez <b>+</b> à côté des chevaux à jouer.</div>' + budgetCarte;
+    bindBudget();
     return;
   }
   $("#view").innerHTML = all.map((t) => {
     const [lib, min, max] = TYPES[t.type];
     const ok = t.nums.length >= min && t.nums.length <= max;
+    const types = typesDe(t);
+    const nonPropose = t.paris && t.paris.length && !t.paris.includes(t.type);
     return `<div class="card ticket" data-t="${esc(t.course_id)}">
       <div class="big">${esc(t.label)}</div>
       <div style="font-weight:700">${esc(t.hippo || "")} · ${esc(t.heure || "")}</div>
       <div class="muted">${esc(t.libelle || "")}</div>
-      <div style="margin-top:10px"><select data-type>${Object.entries(TYPES).map(([k, v]) =>
-        `<option value="${k}" ${k === t.type ? "selected" : ""}>${v[0]}</option>`).join("")}</select></div>
+      <div style="margin-top:10px"><select data-type>${types.concat(types.includes(t.type) ? [] : [t.type]).map((k) =>
+        `<option value="${k}" ${k === t.type ? "selected" : ""}>${TYPES[k][0]}</option>`).join("")}</select></div>
+      ${nonPropose ? `<div class="banner bad" style="margin:8px 0 0">Ce pari n'est pas proposé sur cette course.</div>` : ""}
       <div class="big" style="margin-top:12px;font-size:24px">${esc(lib.toUpperCase())}</div>
       <div class="nums">${t.nums.map((n) => `<span>${n}</span>`).join("")}</div>
-      ${ok ? "" : `<div class="banner warn" style="margin:0">Ce pari demande ${min === max ? min : min + " à " + max} cheval(aux).</div>`}
+      ${ok ? "" : `<div class="banner warn" style="margin:0">Ce pari se joue avec ${min === max ? min : min + " à " + max} cheval(aux).</div>`}
+      <div data-proba class="muted"></div>
       <label class="muted">Mise de base (€)</label><input type="number" min="0.5" step="0.5" value="${t.mise}" data-mise>
+      <div data-total class="muted" style="margin-top:4px"></div>
       <button class="btn ghost" data-open>Voir la course</button>
       <button class="btn ghost" data-del>Supprimer ce ticket</button>
     </div>`;
-  }).join("") + '<p class="muted">Affichez cet écran au comptoir ou recopiez-le sur votre fiche. Le ticket est gardé sur ce téléphone.</p>';
+  }).join("") + '<p class="muted">Affichez cet écran au comptoir ou recopiez-le sur votre fiche. Le ticket est gardé sur ce téléphone.</p>' + budgetCarte;
+  bindBudget();
   document.querySelectorAll("[data-t]").forEach((el) => {
     const id = el.dataset.t;
     el.querySelector("[data-type]").onchange = (e) => { const t = tickets(); t[id].type = e.target.value; saveTickets(t); renderTicket(); };
-    el.querySelector("[data-mise]").onchange = (e) => { const t = tickets(); t[id].mise = +e.target.value; saveTickets(t); };
+    el.querySelector("[data-mise]").onchange = (e) => { const t = tickets(); t[id].mise = +e.target.value; saveTickets(t); renderTicket(); };
     el.querySelector("[data-del]").onclick = () => { const t = tickets(); delete t[id]; saveTickets(t); renderTicket(); };
     el.querySelector("[data-open]").onclick = () => { selectTab("courses", false); openCourse(id); };
+    remplirProbaTicket(el, tickets()[id]);
   });
+}
+
+function bindBudget() {
+  const b = $("#budget");
+  if (b) b.onchange = () => { localStorage.setItem("budget", String(Math.max(0, +b.value || 0))); };
+}
+
+async function remplirProbaTicket(el, t) {
+  const [, min, max] = TYPES[t.type];
+  if (t.nums.length < min || t.nums.length > max) return;
+  try {
+    const r = await fetch("/api/ticket/proba", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ course_id: t.course_id, type: t.type, nums: t.nums }) });
+    const d = await r.json();
+    if (!r.ok || d.proba == null) { el.querySelector("[data-proba]").textContent = d.message || ""; return; }
+    el.querySelector("[data-proba]").innerHTML = `<div class="stat" style="margin:6px 0;text-align:left">
+        Chance d'obtenir un rapport : <b>${pct(d.proba)}</b>
+        ${d.detail.length > 1 ? `<ul style="margin:4px 0 0;padding-left:18px">${d.detail.map((x) => `<li>${esc(x.gain)} : ${pct(x.proba)}</li>`).join("")}</ul>` : ""}
+        <div class="muted">Estimation d'après les ${esc(d.source)}. Un rapport n'est pas toujours supérieur à la mise.</div></div>`;
+    el.querySelector("[data-total]").innerHTML = `${d.combinaisons} combinaison(s) × ${(+t.mise).toFixed(2).replace(".", ",")} €
+      = <b>${(d.combinaisons * t.mise).toFixed(2).replace(".", ",")} €</b>`;
+  } catch (e) { /* hors ligne : on affiche le ticket sans les chances */ }
 }
 
 // ---------------------------------------------------------------- écran : bilan

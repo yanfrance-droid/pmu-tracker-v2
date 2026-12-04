@@ -204,6 +204,8 @@ def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) ->
     if all_test:
         rapport["global"] = evaluate(all_test, all_probs)
     rapport["modeles"] = final
+    from . import arrivees
+    rapport["arrivees"] = arrivees.calibrer(con)
     rapport["version"] = time.strftime("%Y%m%d-%H%M")
     return rapport
 
