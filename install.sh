@@ -37,23 +37,26 @@ SAUV=$(grep -E '^PMU_SAUVEGARDE_DOSSIER=' .env | cut -d= -f2)
 SAUV=${SAUV:-./sauvegardes/quotidiennes}
 mkdir -p "$SAUV" && (chown 1000:1000 "$SAUV" 2>/dev/null || sudo chown 1000:1000 "$SAUV" 2>/dev/null || chmod 777 "$SAUV")
 
-vert "1/4 Construction de l'image…"
-docker compose build
+vert "1/5 Construction de l'image (image de base à jour, sans cache)…"
+docker compose build --pull --no-cache
 
 if [[ -n "$SEED" ]]; then
   [[ -f "$SEED/pmu.db" ]] || { rouge "$SEED/pmu.db introuvable"; exit 1; }
-  vert "2/4 Copie de la base existante dans le volume pmu_data…"
+  vert "2/5 Copie de la base existante dans le volume pmu_data…"
   docker volume create pmu_data >/dev/null
   docker run --rm -v pmu_data:/data -v "$(cd "$SEED" && pwd)":/seed:ro --user 0 pmu-tracker:latest \
     sh -c 'cp -a /seed/. /data/ && rm -f /data/*.log && chown -R 1000:1000 /data'
 else
-  vert "2/4 Pas de base fournie : le collecteur téléchargera l'historique tout seul (≈ 1 à 2 h, en arrière-plan)."
+  vert "2/5 Pas de base fournie : le collecteur téléchargera l'historique tout seul (≈ 1 à 2 h, en arrière-plan)."
 fi
 
-vert "3/4 Démarrage…"
-docker compose up -d
+vert "3/5 Démarrage…"
+docker compose up -d --remove-orphans
 
-vert "4/4 Vérification…"
+vert "4/5 Nettoyage…"
+./nettoyage.sh
+
+vert "5/5 Vérification…"
 for i in $(seq 1 30); do
   if curl -fsS "http://127.0.0.1:${PORT}/healthz" >/dev/null 2>&1; then
     IP=$(hostname -I 2>/dev/null | awk '{print $1}')

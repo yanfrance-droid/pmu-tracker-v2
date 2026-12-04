@@ -42,7 +42,9 @@ cd pmu-tracker
 Puis ouvrez `http://IP-DU-SERVEUR:8502`. Au premier démarrage sur une base vide, le collecteur télécharge
 12 mois d'historique en arrière-plan (environ 3 à 4 h) ; l'appli est utilisable pendant ce temps.
 
-Mise à jour : `./update.sh` — Sauvegarde à la demande : `./backup.sh`.
+Mise à jour : `./update.sh` (récupère la dernière version, reconstruit l'image, redémarre, puis **nettoie** :
+images orphelines et cache de construction supprimés, aucune ancienne image gardée ; vos données sont conservées).
+Sauvegarde à la demande : `./backup.sh`. Nettoyage seul : `./nettoyage.sh`.
 
 Guide complet (Proxmox, Portainer, accès depuis le téléphone, HTTPS, sécurité) : [docs/GUIDE_DEPLOIEMENT.md](docs/GUIDE_DEPLOIEMENT.md).
 

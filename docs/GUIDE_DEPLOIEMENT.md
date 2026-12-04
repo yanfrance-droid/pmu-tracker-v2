@@ -40,6 +40,16 @@ puis sur le serveur : `./install.sh --seed ~/pmu-seed`
 `PMU_PORT` (8502), `PMU_HISTORIQUE_JOURS` (365). Portainer construit l'image et démarre les deux services ;
 l'historique se télécharge tout seul. Pour mettre à jour : *Pull and redeploy*.
 
+### Mettre à jour
+
+```bash
+cd pmu-tracker && ./update.sh
+```
+Le script récupère la dernière version (et affiche ce qui change), reconstruit l'image à partir d'une image de base
+à jour **sans cache**, redémarre les deux services, puis lance `./nettoyage.sh` : l'ancienne image de l'appli et le
+cache de construction sont supprimés, **aucune image n'est gardée en stock**. Les données du volume `pmu_data` sont
+conservées. Le nettoyage n'utilise pas `prune -a` : les images de vos autres conteneurs ne sont jamais supprimées.
+
 ## 3. Vérifier
 
 - `http://192.168.0.59:8502` → programme du jour ;
