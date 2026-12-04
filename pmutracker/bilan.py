@@ -1,0 +1,80 @@
+"""Bilan honnête : prédictions figées AVANT le départ, confrontées aux arrivées et aux rapports officiels.
+
+Trois façons de jouer 1 € en simple sont comparées sur les mêmes courses :
+- « Modèle »  : le cheval de plus forte probabilité affichée ;
+- « Favori »  : la cote la plus basse au même instant (référence) ;
+- « Value »   : un cheval seulement quand probabilité × cote ≥ 1,15 (sinon on ne joue pas).
+"""
+from __future__ import annotations
+
+import json
+import math
+from datetime import date, timedelta
+from typing import Optional
+
+from . import db
+
+
+def _ic_roi(gains: list[float]) -> Optional[list[float]]:
+    n = len(gains)
+    if n < 2:
+        return None
+    m = sum(gains) / n
+    sd = math.sqrt(sum((g - m) ** 2 for g in gains) / (n - 1))
+    return [m - 1.96 * sd / math.sqrt(n), m + 1.96 * sd / math.sqrt(n)]
+
+
+def bilan(jours: Optional[int] = None) -> dict:
+    q = """SELECT p.*, c.arrivee, c.arrivee_definitive, c.jour, c.libelle, c.hippodrome, c.reunion, c.course
+           FROM predictions p JOIN courses c USING(course_id)"""
+    args: list = []
+    if jours:
+        q += " WHERE c.jour >= ?"
+        args.append((date.today() - timedelta(days=jours)).isoformat())
+    q += " ORDER BY c.jour DESC, c.depart_ts DESC"
+    with db.session() as con:
+        rows = [dict(r) for r in con.execute(q, args)]
+        div: dict = {}
+        for r in con.execute("SELECT course_id, type_pari, combinaison, dividende_1e FROM rapports "
+                             "WHERE type_pari IN ('SIMPLE_GAGNANT','SIMPLE_PLACE')"):
+            div.setdefault(r[0], {}).setdefault(r[1], {})[r[2]] = r[3]
+    strategies = {k: {"mises": 0, "gagnants": 0, "places": 0, "gains_sg": [], "gains_sp": []}
+                  for k in ("modele", "favori", "value")}
+    detail = []
+    en_attente = 0
+    for r in rows:
+        if not r["arrivee_definitive"]:
+            en_attente += 1
+            continue
+        arr = json.loads(r["arrivee"] or "[]")
+        d = div.get(r["course_id"], {})
+        sg, sp = d.get("SIMPLE_GAGNANT", {}), d.get("SIMPLE_PLACE", {})
+        ligne = {"course_id": r["course_id"], "jour": r["jour"], "course": f"R{r['reunion']}C{r['course']}",
+                 "libelle": r["libelle"], "hippodrome": r["hippodrome"], "arrivee": arr[:5]}
+        for k, num in (("modele", r["choix_modele"]), ("favori", r["choix_favori"]), ("value", r["choix_value"])):
+            ligne[k] = num
+            if num is None or not sg:
+                continue
+            s = strategies[k]
+            s["mises"] += 1
+            s["gagnants"] += int(arr[:1] == [num])
+            s["places"] += int(str(num) in sp)
+            s["gains_sg"].append(sg.get(str(num), 0.0) - 1)
+            if sp:
+                s["gains_sp"].append(sp.get(str(num), 0.0) - 1)
+        detail.append(ligne)
+    res = {}
+    for k, s in strategies.items():
+        n = s["mises"]
+        res[k] = {
+            "mises": n,
+            "taux_gagnant": s["gagnants"] / n if n else None,
+            "taux_place": s["places"] / n if n else None,
+            "roi_simple_gagnant": sum(s["gains_sg"]) / n if n else None,
+            "roi_simple_place": sum(s["gains_sp"]) / len(s["gains_sp"]) if s["gains_sp"] else None,
+            "resultat_euros_sg": round(sum(s["gains_sg"]), 2),
+            "ic95_roi_sg": _ic_roi(s["gains_sg"]),
+        }
+    return {"strategies": res, "courses_evaluees": len(detail), "en_attente": en_attente, "detail": detail[:200],
+            "avertissement": ("Moins de 300 courses : les écarts observés peuvent être dus au hasard."
+                              if len(detail) < 300 else None)}

@@ -1,0 +1,89 @@
+"""Serveur web : API JSON + appli mobile (PWA) servie en fichiers statiques."""
+from __future__ import annotations
+
+import os
+import time
+from datetime import date
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from pmutracker import __version__, api, bilan, db, model, service
+
+STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+
+app = FastAPI(title="PMU Tracker", version=__version__, docs_url=None, redoc_url=None)
+db.init()
+
+
+@app.exception_handler(api.PMUError)
+async def pmu_error(_, exc: api.PMUError):
+    return JSONResponse(status_code=503, content={"erreur": f"Données PMU indisponibles : {exc}"})
+
+
+@app.get("/api/programme")
+def programme(jour: str = Query(default=None)):
+    d = date.fromisoformat(jour) if jour else date.today()
+    return {"jour": d.isoformat(), **service.programme_view(d)}
+
+
+@app.get("/api/course/{course_id}")
+def course(course_id: str, refresh: bool = False):
+    try:
+        return service.course_view(course_id, refresh=refresh)
+    except KeyError:
+        raise HTTPException(404, "Course inconnue")
+
+
+@app.get("/api/bilan")
+def get_bilan(jours: int | None = None):
+    return bilan.bilan(jours)
+
+
+@app.get("/api/modele")
+def get_modele():
+    m = model.load()
+    if not m:
+        return {"statut": "absent"}
+    return {k: v for k, v in m.items() if k != "modeles"}
+
+
+@app.get("/api/sante")
+def sante():
+    with db.session() as con:
+        hb = con.execute("SELECT valeur FROM meta WHERE cle='heartbeat'").fetchone()
+        err = [dict(r) for r in con.execute("SELECT * FROM sante ORDER BY ts DESC LIMIT 20")]
+        nb = con.execute("SELECT COUNT(*), MIN(jour), MAX(jour) FROM courses WHERE arrivee_definitive=1").fetchone()
+        np_ = con.execute("SELECT COUNT(*) FROM predictions").fetchone()[0]
+    age = int(time.time() - int(hb[0])) if hb else None
+    m = model.load()
+    return {
+        "version": __version__,
+        "collecteur": {"dernier_signe_de_vie_s": age, "ok": age is not None and age < 300},
+        "base": {"courses_terminees": nb[0], "du": nb[1], "au": nb[2], "predictions_figees": np_},
+        "modele": {"version": (m or {}).get("version"),
+                   "statuts": {g: v.get("statut") for g, v in (m or {}).get("groupes", {}).items()}},
+        "journal": err,
+    }
+
+
+@app.get("/healthz")
+def healthz():
+    with db.session() as con:
+        con.execute("SELECT 1")
+    return {"ok": True}
+
+
+@app.get("/")
+def index():
+    return FileResponse(os.path.join(STATIC, "index.html"), headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/sw.js")
+def sw():
+    return FileResponse(os.path.join(STATIC, "sw.js"), media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache"})
+
+
+app.mount("/static", StaticFiles(directory=STATIC), name="static")

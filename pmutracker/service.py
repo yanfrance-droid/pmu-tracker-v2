@@ -1,0 +1,282 @@
+"""Logique applicative : programme, vue d'une course (données + probabilités), prédictions figées."""
+from __future__ import annotations
+
+import json
+import logging
+import threading
+import time
+from datetime import date, datetime
+from typing import Optional
+
+from . import api, db, ingest, model, parsing
+from .config import RAW_DIR
+from .features import FeatureBuilder, build_state, musique_stats
+from .parsing import parse_musique
+
+log = logging.getLogger("service")
+
+_lock = threading.Lock()
+_state_cache: dict = {}        # jour -> (signature_base, FeatureBuilder)
+_live_cache: dict = {}         # course_id -> (ts, partants, egag)
+_prog_cache: dict = {}         # jour -> ts dernier rafraîchissement
+LIVE_TTL = 30
+PROG_TTL_TODAY = 600
+
+
+def now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+# ------------------------------------------------------------------ programme
+
+def ensure_programme(d: date, force: bool = False) -> None:
+    """Télécharge/rafraîchit le programme du jour d et le charge en base."""
+    today = date.today()
+    fresh = time.time() - _prog_cache.get(d, 0) < (PROG_TTL_TODAY if d >= today else 10 ** 9)
+    if not force and fresh and api.has_raw(RAW_DIR, d, "programme"):
+        return
+    if force or d >= today or not api.has_raw(RAW_DIR, d, "programme"):
+        prog = api.programme(d)
+        api.save_raw(RAW_DIR, d, "programme", prog)
+    with db.session() as con:
+        prog = api.load_raw(RAW_DIR, d, "programme")
+        for c in parsing.iter_courses(prog, d):
+            ingest._upsert(con, "courses", c)
+    _prog_cache[d] = time.time()
+
+
+def programme_view(d: date) -> list[dict]:
+    try:
+        ensure_programme(d)
+        erreur = None
+    except api.PMUError as e:
+        erreur = str(e)
+    with db.session() as con:
+        rows = [dict(r) for r in con.execute("SELECT * FROM courses WHERE jour=? ORDER BY reunion, course", (d.isoformat(),))]
+        preds = {r["course_id"] for r in con.execute("SELECT course_id FROM predictions WHERE course_id LIKE ?", (d.strftime("%Y%m%d") + "%",))}
+    reunions: dict = {}
+    for c in rows:
+        r = reunions.setdefault(c["reunion"], {"reunion": c["reunion"], "hippodrome": c["hippodrome"], "pays": c["pays"], "courses": []})
+        r["courses"].append({
+            "course_id": c["course_id"], "course": c["course"], "libelle": c["libelle"],
+            "heure": time.strftime("%H:%M", time.localtime(c["depart_ts"] / 1000)) if c["depart_ts"] else "--:--",
+            "depart_ts": c["depart_ts"], "discipline": parsing.DISCIPLINE_LABEL.get(c["discipline"], c["discipline"]),
+            "distance": c["distance"], "partants": c["nb_partants"], "quinte": bool(c["quinte"]),
+            "terminee": bool(c["arrivee_definitive"]), "prediction_figee": c["course_id"] in preds,
+        })
+    return {"erreur": erreur, "reunions": sorted(reunions.values(), key=lambda x: x["reunion"])}
+
+
+# ------------------------------------------------------------------ état historique (cache)
+
+def _signature(con) -> str:
+    r = con.execute("SELECT COUNT(*), MAX(updated_at) FROM courses WHERE arrivee_definitive=1").fetchone()
+    return f"{r[0]}|{r[1]}"
+
+
+def state_for(d: date) -> FeatureBuilder:
+    """Statistiques arrêtées à la veille de d (seuls les jours < d comptent) : un cache par jour suffit.
+    Le cache est vidé quand de nouveaux jours passés sont chargés (invalidate_state)."""
+    with _lock:
+        hit = _state_cache.get(d)
+        if hit:
+            return hit[1]
+        with db.session() as con:
+            fb = build_state(con, d)
+        if len(_state_cache) > 3:
+            _state_cache.clear()
+        _state_cache[d] = (None, fb)
+        return fb
+
+
+def invalidate_state() -> None:
+    with _lock:
+        _state_cache.clear()
+
+
+# ------------------------------------------------------------------ données d'une course
+
+def _split_cid(cid: str) -> tuple[date, int, int]:
+    d, r, c = cid.split("_")
+    return datetime.strptime(d, "%Y%m%d").date(), int(r[1:]), int(c[1:])
+
+
+def fetch_live(cid: str, force: bool = False) -> tuple[list[dict], float]:
+    """Partants + cotes du moment (cache 30 s). Met à jour la table partants (hors résultat)."""
+    d, r, c = _split_cid(cid)
+    hit = _live_cache.get(cid)
+    if hit and not force and time.time() - hit[0] < LIVE_TTL:
+        return hit[1], hit[0]
+    part = api.participants(d, r, c)
+    egag = api.cotes_en_ligne(d, r, c)
+    rows = parsing.parse_partants(part, egag, cid)
+    with db.session() as con:
+        for row in rows:
+            ingest._upsert(con, "partants", row)
+    ts = time.time()
+    _live_cache[cid] = (ts, rows, egag)
+    return rows, ts
+
+
+def get_course(cid: str) -> Optional[dict]:
+    with db.session() as con:
+        r = con.execute("SELECT * FROM courses WHERE course_id=?", (cid,)).fetchone()
+        return dict(r) if r else None
+
+
+def get_partants_db(cid: str) -> list[dict]:
+    with db.session() as con:
+        return [dict(r) for r in con.execute("SELECT * FROM partants WHERE course_id=? ORDER BY num", (cid,))]
+
+
+def _cotes(partants: list[dict]) -> dict[int, float]:
+    return {p["num"]: p["cote_finale"] for p in partants
+            if p.get("statut") != "NON_PARTANT" and p.get("cote_finale") and p["cote_finale"] > 1.0}
+
+
+def _explications(p: dict, f: dict, fb: FeatureBuilder, jour: date) -> dict:
+    hist = fb.resume_cheval(p.get("cheval_id"), jour)
+    j = fb.taux_90j(p.get("jockey_key"), True, jour)
+    e = fb.taux_90j(p.get("entraineur_key"), False, jour)
+    points, alertes = [], []
+    if hist["nb_courses_connues"]:
+        last = hist["dernieres"]
+        nbw = sum(x["gagne"] for x in last)
+        nbp = sum(x["top3"] for x in last)
+        points.append(f"{nbw} victoire(s), {nbp} podium(s) sur ses {len(last)} dernières courses connues")
+        jours = (jour - date.fromisoformat(last[0]["jour"])).days
+        if jours > 60:
+            alertes.append(f"Pas couru depuis {jours} jours")
+        else:
+            points.append(f"Dernière course il y a {jours} jours")
+        if sum(x["incident"] for x in last) >= 2:
+            alertes.append("Plusieurs disqualifications/arrêts récents")
+    else:
+        alertes.append("Aucune course dans l'historique local (statistiques limitées)")
+    if j["courses"] >= 10:
+        points.append(f"Jockey/driver : {j['victoires']} victoire(s) sur {j['courses']} montes (90 j)")
+    if e["courses"] >= 10:
+        points.append(f"Entraîneur : {e['victoires']} victoire(s) sur {e['courses']} partants (90 j)")
+    if p.get("driver_change"):
+        alertes.append("Changement de jockey/driver")
+    if p.get("avis") == "POSITIF":
+        points.append("Avis entraîneur positif")
+    elif p.get("avis") == "NEGATIF":
+        alertes.append("Avis entraîneur négatif")
+    return {"points": points, "alertes": alertes, "historique": hist, "jockey_90j": j, "entraineur_90j": e}
+
+
+def decode_musique(m: Optional[str]) -> list[str]:
+    lettres = {"D": "Disqualifié", "A": "Arrêté", "T": "Tombé", "R": "Rétrogradé"}
+    disc = {"a": "attelé", "m": "monté", "p": "plat", "h": "haies", "s": "steeple", "c": "cross"}
+    out = []
+    for x in parse_musique(m)[:8]:
+        if x.place is None:
+            lib = lettres.get(x.code, f"Non classé ({x.code})")
+        elif x.place == 10:
+            lib = "Au-delà de la 9e place"
+        else:
+            lib = "1er" if x.place == 1 else f"{x.place}e"
+        suffixe = " — année précédente" if x.annees_avant == 1 else (f" — il y a {x.annees_avant} ans" if x.annees_avant > 1 else "")
+        out.append(f"{lib} ({disc.get(x.discipline, x.discipline)}){suffixe}")
+    return out
+
+
+def course_view(cid: str, refresh: bool = False) -> dict:
+    d, _, _ = _split_cid(cid)
+    c = get_course(cid)
+    if not c:
+        ensure_programme(d)
+        c = get_course(cid)
+        if not c:
+            raise KeyError(cid)
+    terminee = bool(c["arrivee_definitive"])
+    erreur = None
+    maj = None
+    partants = get_partants_db(cid)
+    if not terminee or not partants:
+        try:
+            partants, maj = fetch_live(cid, force=refresh)
+        except api.PMUError as e:
+            erreur = f"Données PMU indisponibles : {e}"
+    fb = state_for(d)
+    cotes = _cotes(partants)
+    feats = fb.features(c, partants, cotes) if partants else {}
+    mod = model.load()
+    probas = model.predict(mod, c["groupe"], feats, cotes) if feats else {}
+    statut_modele = ((mod or {}).get("groupes", {}).get(c["groupe"], {}) or {}).get("statut", "absent")
+    with db.session() as con:
+        pr = con.execute("SELECT * FROM predictions WHERE course_id=?", (cid,)).fetchone()
+        rap = [dict(r) for r in con.execute("SELECT type_pari, combinaison, dividende_1e FROM rapports WHERE course_id=? AND type_pari IN ('SIMPLE_GAGNANT','SIMPLE_PLACE','E_SIMPLE_GAGNANT','E_SIMPLE_PLACE')", (cid,))]
+    runners = []
+    for p in partants:
+        pr_ = probas.get(p["num"], {})
+        cote = p.get("cote_finale")
+        pm = pr_.get("p_modele")
+        pk = pr_.get("p_marche")
+        p_aff = pm if pm is not None else pk
+        runners.append({
+            "num": p["num"], "nom": p["nom"], "jockey": p["jockey"], "entraineur": p["entraineur"],
+            "age": p["age"], "sexe": p["sexe"], "poids": p["poids"], "ferrure": p["ferrure"], "oeilleres": p["oeilleres"],
+            "corde": p["place_corde"], "distance": p["handicap_distance"], "musique": p["musique"],
+            "musique_decodee": decode_musique(p["musique"]),
+            "non_partant": p["statut"] == "NON_PARTANT", "position": p["position"],
+            "cote": cote, "cote_tabac": p["cote_finale_tabac"], "cote_reference": p["cote_reference"],
+            "evolution_pct": round(100 * (cote / p["cote_reference"] - 1), 1) if cote and p.get("cote_reference") else None,
+            "p_marche": pk, "p_modele": pm, "proba": p_aff,
+            "esperance": round(pm * cote, 2) if pm is not None and cote else None,
+            "explications": _explications(p, feats.get(p["num"], {}), fb, d) if p["statut"] != "NON_PARTANT" else None,
+        })
+    runners.sort(key=lambda x: (x["non_partant"], -(x["proba"] or 0)))
+    return {
+        "course": {**{k: c[k] for k in ("course_id", "jour", "reunion", "course", "hippodrome", "pays", "libelle", "distance",
+                                         "corde", "depart_type", "allocation", "terrain", "categorie", "conditions", "depart_ts")},
+                   "discipline": parsing.DISCIPLINE_LABEL.get(c["discipline"], c["discipline"]), "groupe": c["groupe"],
+                   "heure": time.strftime("%H:%M", time.localtime(c["depart_ts"] / 1000)) if c["depart_ts"] else None,
+                   "terminee": terminee, "arrivee": json.loads(c["arrivee"] or "[]"), "quinte": bool(c["quinte"]),
+                   "paris": json.loads(c["paris"] or "[]")},
+        "partants": runners,
+        "modele": {"statut": statut_modele, "version": (mod or {}).get("version"),
+                   "message": _message_modele(statut_modele)},
+        "prediction_figee": dict(pr) if pr else None,
+        "rapports": rap,
+        "cotes_mises_a_jour": datetime.fromtimestamp(maj).strftime("%H:%M:%S") if maj else None,
+        "erreur": erreur,
+    }
+
+
+def _message_modele(statut: str) -> str:
+    if statut == "adopte":
+        return "Probabilités du modèle (validé : il prédit mieux que le marché sur des courses jamais vues)."
+    if statut == "non_adopte":
+        return ("Le modèle ne fait pas mieux que le marché sur cette discipline : les probabilités affichées sont "
+                "celles du marché (cotes). Les statistiques restent indicatives.")
+    return "Pas encore de modèle entraîné : probabilités du marché (cotes)."
+
+
+# ------------------------------------------------------------------ prédiction figée (bilan)
+
+def freeze_prediction(cid: str, minutes_avant: int) -> bool:
+    """Enregistre UNE fois la prédiction avant le départ. Jamais réécrite."""
+    c = get_course(cid)
+    if not c or c["arrivee_definitive"]:
+        return False
+    if c["depart_ts"] and now_ms() > c["depart_ts"]:
+        return False                                  # trop tard : on n'enregistre jamais après le départ
+    with db.session() as con:
+        if con.execute("SELECT 1 FROM predictions WHERE course_id=?", (cid,)).fetchone():
+            return False
+    v = course_view(cid, refresh=True)
+    act = [r for r in v["partants"] if not r["non_partant"] and r["cote"]]
+    if len(act) < 3:
+        return False
+    choix_modele = max(act, key=lambda r: r["proba"] or 0)["num"]
+    choix_favori = min(act, key=lambda r: (r["cote"], r["num"]))["num"]
+    vals = [r for r in act if r["esperance"] and r["esperance"] >= 1.15 and (r["p_modele"] or 0) >= 0.05]
+    choix_value = max(vals, key=lambda r: r["esperance"])["num"] if vals else None
+    probas = {r["num"]: {"p_modele": r["p_modele"], "p_marche": r["p_marche"], "cote": r["cote"]} for r in act}
+    with db.session() as con:
+        con.execute("INSERT OR IGNORE INTO predictions VALUES (?,?,?,?,?,?,?,?)",
+                    (cid, now_ms(), minutes_avant, v["modele"]["version"] or "marche", json.dumps(probas),
+                     choix_modele, choix_favori, choix_value))
+    return True

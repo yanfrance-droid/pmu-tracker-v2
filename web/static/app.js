@@ -1,0 +1,287 @@
+"use strict";
+// PMU Tracker — appli mobile (sans framework). État minimal en mémoire + ticket dans localStorage.
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (p) => (p == null ? "–" : (p * 100).toFixed(p < 0.1 ? 1 : 0) + " %");
+const euros = (x) => (x == null ? "–" : (x >= 0 ? "+" : "") + x.toFixed(2) + " €");
+const roiTxt = (r) => (r == null ? "–" : `<span class="${r >= 0 ? "pos" : "neg"}">${r >= 0 ? "+" : ""}${(r * 100).toFixed(1)} %</span>`);
+const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+const st = { tab: "courses", jour: todayISO(), reunion: null, courseId: null, open: new Set(), lastProg: null, lastCourse: null };
+
+// ---------------------------------------------------------------- réseau
+async function getJSON(url) {
+  const r = await fetch(url, { headers: { Accept: "application/json" } });
+  const fromCache = r.headers.get("x-from-cache");
+  $("#offline").hidden = !fromCache;
+  if (fromCache) $("#offline-time").textContent = new Date(+fromCache).toLocaleTimeString("fr-FR");
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.erreur || data.detail || "Erreur " + r.status);
+  return data;
+}
+const loading = () => ($("#view").innerHTML = '<div class="spinner"></div>');
+const showError = (e) => ($("#view").innerHTML = `<div class="banner bad">${esc(e.message || e)}</div>`);
+
+// ---------------------------------------------------------------- ticket (localStorage)
+const TYPES = {
+  SG: ["Simple gagnant", 1, 1], SP: ["Simple placé", 1, 1], CG: ["Couplé gagnant", 2, 8], CP: ["Couplé placé", 2, 8],
+  CO: ["Couplé ordre", 2, 2], TRIO: ["Trio", 3, 8], DSQ: ["2 sur 4", 2, 8], TIERCE: ["Tiercé", 3, 8],
+  QUARTE: ["Quarté+", 4, 8], QUINTE: ["Quinté+", 5, 8], MULTI: ["Multi", 4, 7], SUPER4: ["Super 4", 4, 8],
+};
+const tickets = () => JSON.parse(localStorage.getItem("tickets") || "{}");
+function saveTickets(t) { localStorage.setItem("tickets", JSON.stringify(t)); updateBadge(); }
+function updateBadge() {
+  const n = Object.values(tickets()).filter((t) => t.nums.length).length;
+  $("#ticket-count").hidden = !n; $("#ticket-count").textContent = n;
+}
+function toggleNum(course, num) {
+  const t = tickets();
+  const k = course.course_id;
+  t[k] = t[k] || { course_id: k, label: `R${course.reunion} C${course.course}`, hippo: course.hippodrome,
+                   libelle: course.libelle, heure: course.heure, type: "SP", mise: 2, nums: [] };
+  const i = t[k].nums.indexOf(num);
+  if (i >= 0) t[k].nums.splice(i, 1); else t[k].nums.push(num);
+  if (!t[k].nums.length) delete t[k];
+  saveTickets(t);
+}
+
+// ---------------------------------------------------------------- écran : courses du jour
+async function renderProgramme() {
+  setHeader("PMU Tracker", false);
+  loading();
+  let p;
+  try { p = await getJSON(`/api/programme?jour=${st.jour}`); } catch (e) { return showError(e); }
+  st.lastProg = p;
+  const reus = p.reunions;
+  if (!st.reunion || !reus.find((r) => r.reunion === st.reunion)) st.reunion = reus[0]?.reunion;
+  const r = reus.find((x) => x.reunion === st.reunion);
+  const now = Date.now();
+  $("#view").innerHTML = `
+    <div class="datebar">
+      <button id="d-prev" aria-label="Jour précédent">‹</button>
+      <input type="date" id="d-pick" value="${st.jour}">
+      <button id="d-next" aria-label="Jour suivant">›</button>
+    </div>
+    ${p.erreur ? `<div class="banner bad">${esc(p.erreur)}</div>` : ""}
+    <div class="chips">${reus.map((x) => `<button class="chip ${x.reunion === st.reunion ? "active" : ""}" data-r="${x.reunion}">
+      R${x.reunion} · ${esc(x.hippodrome)}${x.pays && x.pays !== "FRA" ? " (" + esc(x.pays) + ")" : ""}</button>`).join("")}</div>
+    ${!r ? '<div class="card muted">Aucune réunion ce jour.</div>' : r.courses.map((c) => {
+      const mins = c.depart_ts ? Math.round((c.depart_ts - now) / 60000) : null;
+      const etat = c.terminee ? '<span class="tag">Arrivée</span>'
+        : mins != null && mins >= 0 && mins <= 60 ? `<span class="tag gold">Dans ${mins} min</span>`
+        : mins != null && mins < 0 ? '<span class="tag">En cours / attente</span>' : "";
+      return `<button class="card course-item row" data-c="${c.course_id}">
+        <div class="hour">${esc(c.heure)}</div>
+        <div style="flex:1;min-width:0"><div class="name">C${c.course} · ${esc(c.libelle)}</div>
+          <div class="muted">${esc(c.discipline)} · ${c.distance} m · ${c.partants} partants</div>
+          <div>${c.quinte ? '<span class="tag gold">Quinté+</span>' : ""}${etat}</div></div>
+        <div style="font-size:22px;color:var(--muted)">›</div></button>`;
+    }).join("")}`;
+  $("#d-prev").onclick = () => shiftDay(-1);
+  $("#d-next").onclick = () => shiftDay(1);
+  $("#d-pick").onchange = (e) => { st.jour = e.target.value; renderProgramme(); };
+  document.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { st.reunion = +b.dataset.r; renderProgramme(); }));
+  document.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => openCourse(b.dataset.c)));
+}
+function shiftDay(n) {
+  const d = new Date(st.jour + "T12:00:00"); d.setDate(d.getDate() + n);
+  st.jour = d.toISOString().slice(0, 10); renderProgramme();
+}
+
+// ---------------------------------------------------------------- écran : une course
+function openCourse(id) { st.courseId = id; st.open.clear(); history.pushState({ c: id }, ""); renderCourse(); }
+
+async function renderCourse(refresh = false) {
+  loading();
+  let v;
+  try { v = await getJSON(`/api/course/${st.courseId}${refresh ? "?refresh=1" : ""}`); } catch (e) { return showError(e); }
+  st.lastCourse = v;
+  const c = v.course;
+  setHeader(`R${c.reunion} C${c.course} · ${c.hippodrome || ""}`, true);
+  const t = tickets()[c.course_id];
+  const mins = c.depart_ts ? Math.round((c.depart_ts - Date.now()) / 60000) : null;
+  const ordre = c.arrivee || [];
+  $("#view").innerHTML = `
+    <div class="card">
+      <div style="font-weight:800;font-size:18px">${esc(c.libelle)}</div>
+      <div class="muted">${esc(c.heure)} · ${esc(c.discipline)} · ${c.distance} m${c.terrain ? " · Terrain : " + esc(c.terrain) : ""}
+        ${c.depart_type ? " · " + esc(c.depart_type.toLowerCase()) : ""} · ${(c.allocation || 0).toLocaleString("fr-FR")} €</div>
+      <div style="margin-top:6px">${c.quinte ? '<span class="tag gold">Quinté+</span>' : ""}
+        ${c.terminee ? `<span class="tag">Arrivée : ${ordre.slice(0, 5).join(" - ")}</span>`
+          : mins != null && mins >= 0 ? `<span class="tag gold">Départ dans ${mins} min</span>` : ""}
+        ${v.cotes_mises_a_jour ? `<span class="tag">Cotes de ${esc(v.cotes_mises_a_jour)}</span>` : ""}</div>
+    </div>
+    ${v.erreur ? `<div class="banner bad">${esc(v.erreur)}</div>` : ""}
+    <div class="banner info" style="margin:0 0 10px">${esc(v.modele.message)}</div>
+    ${v.partants.map((p) => horseCard(p, c, t)).join("")}
+    <p class="muted">« Proba » : chance de victoire estimée. « Sous-coté » : proba × cote ≥ 1,15 (le cheval rapporterait
+      plus que son risque, d'après le modèle). Aucun pronostic n'est une garantie : jouez de façon responsable.</p>`;
+  document.querySelectorAll("[data-h]").forEach((el) => (el.onclick = (e) => {
+    if (e.target.closest(".add")) return;
+    const n = +el.dataset.h; st.open.has(n) ? st.open.delete(n) : st.open.add(n); renderCourseCached();
+  }));
+  document.querySelectorAll(".add").forEach((b) => (b.onclick = () => { toggleNum(c, +b.dataset.n); renderCourseCached(); }));
+}
+function renderCourseCached() { // re-rendu sans réseau
+  const v = st.lastCourse; if (!v) return;
+  const scroll = window.scrollY;
+  const c = v.course; const t = tickets()[c.course_id];
+  const items = document.querySelectorAll("[data-h]");
+  items.forEach((el) => {
+    const p = v.partants.find((x) => x.num === +el.dataset.h);
+    const tmp = document.createElement("div"); tmp.innerHTML = horseCard(p, c, t); el.replaceWith(tmp.firstElementChild);
+  });
+  document.querySelectorAll("[data-h]").forEach((el) => (el.onclick = (e) => {
+    if (e.target.closest(".add")) return;
+    const n = +el.dataset.h; st.open.has(n) ? st.open.delete(n) : st.open.add(n); renderCourseCached();
+  }));
+  document.querySelectorAll(".add").forEach((b) => (b.onclick = () => { toggleNum(c, +b.dataset.n); renderCourseCached(); }));
+  window.scrollTo(0, scroll);
+}
+
+function horseCard(p, c, t) {
+  const sel = t && t.nums.includes(p.num);
+  const value = p.esperance != null && p.esperance >= 1.15 && (p.p_modele || 0) >= 0.05 ? '<span class="tag good">Sous-coté</span>'
+    : p.esperance != null && p.esperance <= 0.8 ? '<span class="tag bad">Surcoté</span>' : "";
+  const evo = p.evolution_pct == null ? "" : p.evolution_pct <= -15 ? `<span class="tag good">▼ ${-p.evolution_pct} %</span>`
+    : p.evolution_pct >= 25 ? `<span class="tag bad">▲ ${p.evolution_pct} %</span>` : "";
+  const res = p.position ? `<span class="tag gold">${p.position === 1 ? "1er" : p.position + "e"}</span>` : "";
+  const ex = p.explications;
+  const open = st.open.has(p.num);
+  return `<div class="card horse ${p.non_partant ? "np" : ""}" data-h="${p.num}">
+    <div class="row">
+      <div class="num">${p.num}</div>
+      <div class="main">
+        <div class="nom">${esc(p.nom)} ${p.non_partant ? '<span class="tag bad">Non partant</span>' : ""}</div>
+        <div class="muted">${esc(p.jockey || "")}${p.ferrure ? " · " + esc(p.ferrure) : ""}${p.poids ? " · " + p.poids + " kg" : ""}${p.corde && c.groupe === "PLAT" ? " · corde " + p.corde : ""}</div>
+        ${p.non_partant ? "" : `<div class="bar"><i style="width:${Math.min(100, (p.proba || 0) * 100 * 2)}%"></i></div>
+        <div class="muted">Proba <b>${pct(p.proba)}</b>${p.p_modele != null ? ` · marché ${pct(p.p_marche)}` : ""} ${value} ${evo} ${res}</div>`}
+      </div>
+      <div class="cote"><b>${p.cote ? p.cote.toFixed(1) : "–"}</b><span class="muted">${p.cote_tabac ? "tabac " + p.cote_tabac.toFixed(1) : ""}</span></div>
+      ${p.non_partant ? "" : `<button class="add ${sel ? "on" : ""}" data-n="${p.num}" aria-label="Ajouter au ticket">${sel ? "✓" : "+"}</button>`}
+    </div>
+    ${open && ex ? `<div class="details">
+      ${ex.points.length ? `<b>Points forts</b><ul>${ex.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${ex.alertes.length ? `<b>Vigilance</b><ul>${ex.alertes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      <b>Musique</b> <span class="muted">${esc(p.musique || "–")}</span>
+      <ul>${p.musique_decodee.slice(0, 6).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+      ${ex.historique.dernieres.length ? `<b>Dernières courses connues</b><ul>${ex.historique.dernieres.map((r) =>
+        `<li>${esc(r.jour)} · ${r.gagne ? "1er" : r.incident ? "non classé" : r.top3 ? "podium" : "placé " + Math.round(r.score * 100) + "/100"} · ${r.distance} m · ${esc(r.hippodrome || "")}</li>`).join("")}</ul>` : ""}
+      <div class="muted">Entraîneur : ${esc(p.entraineur || "–")} · ${p.age || "?"} ans ${esc(p.sexe || "")}</div>
+    </div>` : ""}
+  </div>`;
+}
+
+// ---------------------------------------------------------------- écran : ticket
+function renderTicket() {
+  setHeader("Mon ticket", false);
+  const all = Object.values(tickets());
+  if (!all.length) {
+    $("#view").innerHTML = '<div class="card muted">Aucun ticket. Ouvrez une course et touchez <b>+</b> à côté des chevaux à jouer.</div>';
+    return;
+  }
+  $("#view").innerHTML = all.map((t) => {
+    const [lib, min, max] = TYPES[t.type];
+    const ok = t.nums.length >= min && t.nums.length <= max;
+    return `<div class="card ticket" data-t="${esc(t.course_id)}">
+      <div class="big">${esc(t.label)}</div>
+      <div style="font-weight:700">${esc(t.hippo || "")} · ${esc(t.heure || "")}</div>
+      <div class="muted">${esc(t.libelle || "")}</div>
+      <div style="margin-top:10px"><select data-type>${Object.entries(TYPES).map(([k, v]) =>
+        `<option value="${k}" ${k === t.type ? "selected" : ""}>${v[0]}</option>`).join("")}</select></div>
+      <div class="big" style="margin-top:12px;font-size:24px">${esc(lib.toUpperCase())}</div>
+      <div class="nums">${t.nums.map((n) => `<span>${n}</span>`).join("")}</div>
+      ${ok ? "" : `<div class="banner warn" style="margin:0">Ce pari demande ${min === max ? min : min + " à " + max} cheval(aux).</div>`}
+      <label class="muted">Mise de base (€)</label><input type="number" min="0.5" step="0.5" value="${t.mise}" data-mise>
+      <button class="btn ghost" data-open>Voir la course</button>
+      <button class="btn ghost" data-del>Supprimer ce ticket</button>
+    </div>`;
+  }).join("") + '<p class="muted">Affichez cet écran au comptoir ou recopiez-le sur votre fiche. Le ticket est gardé sur ce téléphone.</p>';
+  document.querySelectorAll("[data-t]").forEach((el) => {
+    const id = el.dataset.t;
+    el.querySelector("[data-type]").onchange = (e) => { const t = tickets(); t[id].type = e.target.value; saveTickets(t); renderTicket(); };
+    el.querySelector("[data-mise]").onchange = (e) => { const t = tickets(); t[id].mise = +e.target.value; saveTickets(t); };
+    el.querySelector("[data-del]").onclick = () => { const t = tickets(); delete t[id]; saveTickets(t); renderTicket(); };
+    el.querySelector("[data-open]").onclick = () => { selectTab("courses", false); openCourse(id); };
+  });
+}
+
+// ---------------------------------------------------------------- écran : bilan
+async function renderBilan(jours = st.bilanJours ?? 30) {
+  st.bilanJours = jours;
+  setHeader("Bilan réel", false);
+  loading();
+  let b;
+  try { b = await getJSON(`/api/bilan${jours ? "?jours=" + jours : ""}`); } catch (e) { return showError(e); }
+  const S = b.strategies;
+  const bloc = (k, titre, aide) => {
+    const s = S[k];
+    return `<div class="card"><div style="font-weight:800">${titre}</div><div class="muted">${aide}</div>
+      <div class="grid3" style="margin-top:8px">
+        <div class="stat"><b>${s.mises}</b>paris</div>
+        <div class="stat"><b>${s.taux_gagnant == null ? "–" : (s.taux_gagnant * 100).toFixed(0) + " %"}</b>gagnants</div>
+        <div class="stat"><b>${roiTxt(s.roi_simple_gagnant)}</b>rendement</div></div>
+      <div class="muted" style="margin-top:6px">Résultat pour 1 € par pari en simple gagnant : <b>${euros(s.resultat_euros_sg)}</b>
+        · simple placé : ${roiTxt(s.roi_simple_place)}</div></div>`;
+  };
+  $("#view").innerHTML = `
+    <div class="chips">${[[7, "7 jours"], [30, "30 jours"], [90, "90 jours"], [0, "Tout"]].map(([j, l]) =>
+      `<button class="chip ${j === jours ? "active" : ""}" data-j="${j}">${l}</button>`).join("")}</div>
+    <div class="banner info" style="margin:0 0 10px">Pronostics enregistrés automatiquement 3 min avant chaque départ,
+      jamais modifiés ensuite, puis comparés aux rapports officiels PMU. ${b.courses_evaluees} course(s) évaluée(s),
+      ${b.en_attente} en attente d'arrivée.</div>
+    ${b.avertissement ? `<div class="banner warn" style="margin:0 0 10px">${esc(b.avertissement)}</div>` : ""}
+    ${bloc("modele", "🎯 Choix de l'appli", "Le cheval de plus forte probabilité")}
+    ${bloc("favori", "⭐ Favori du PMU (référence)", "La cote la plus basse au même moment")}
+    ${bloc("value", "💎 Chevaux sous-cotés", "On ne joue que si proba × cote ≥ 1,15")}
+    <div class="card"><b>Dernières courses</b><table><tr><th>Course</th><th>Appli</th><th>Favori</th><th>Arrivée</th></tr>
+      ${b.detail.slice(0, 40).map((d) => `<tr><td>${esc(d.jour.slice(5))} ${esc(d.course)}</td><td>${d.modele ?? "–"}</td>
+        <td>${d.favori ?? "–"}</td><td>${d.arrivee.join("-")}</td></tr>`).join("")}</table></div>`;
+  document.querySelectorAll("[data-j]").forEach((x) => (x.onclick = () => renderBilan(+x.dataset.j || 0)));
+}
+
+// ---------------------------------------------------------------- écran : santé
+async function renderSante() {
+  setHeader("Santé de l'appli", false);
+  loading();
+  let s, m;
+  try { [s, m] = await Promise.all([getJSON("/api/sante"), getJSON("/api/modele")]); } catch (e) { return showError(e); }
+  const g = m.groupes || {};
+  $("#view").innerHTML = `
+    <div class="card"><b>Collecteur automatique</b><div class="${s.collecteur.ok ? "pos" : "neg"}">
+      ${s.collecteur.ok ? "✅ En marche" : "⚠️ Arrêté ou en retard"} ${s.collecteur.dernier_signe_de_vie_s != null ? `(il y a ${s.collecteur.dernier_signe_de_vie_s} s)` : ""}</div>
+      <div class="muted">Base : ${s.base.courses_terminees} courses (${esc(s.base.du || "")} → ${esc(s.base.au || "")}),
+        ${s.base.predictions_figees} pronostics figés.</div></div>
+    <div class="card"><b>Modèle ${esc(m.version || "")}</b>
+      ${m.statut === "absent" ? '<div class="muted">Pas encore entraîné : les probabilités affichées sont celles du marché (cotes). Le collecteur l’entraîne automatiquement.</div>' : ""}
+      ${Object.entries(g).map(([k, v]) => `<div style="margin-top:8px"><b>${esc(k)}</b> :
+        ${v.statut === "adopte" ? '<span class="tag good">Adopté</span>' : v.statut === "non_adopte" ? '<span class="tag bad">Non adopté (marché utilisé)</span>' : `<span class="tag">${esc(v.statut)}</span>`}
+        ${v.gagnant_modele != null ? `<div class="muted">Test sur ${esc(v.test || v.courses + " courses")} : gagnant ${(v.gagnant_modele * 100).toFixed(1)} % (favori ${(v.gagnant_favori * 100).toFixed(1)} %),
+          rendement ${roiTxt(v.roi_sg_modele?.roi)} (favori ${roiTxt(v.roi_sg_favori?.roi)})</div>` : ""}</div>`).join("")}
+    </div>
+    <div class="card"><b>Journal</b><table>${(s.journal || []).map((j) =>
+      `<tr><td>${new Date(j.ts).toLocaleString("fr-FR")}</td><td>${esc(j.niveau)}</td><td>${esc(j.message)}</td></tr>`).join("") || "<tr><td>Rien à signaler</td></tr>"}</table></div>
+    <p class="muted">Version ${esc(s.version)}</p>`;
+}
+
+// ---------------------------------------------------------------- navigation
+function setHeader(t, back) { $("#title").textContent = t; $("#btn-back").hidden = !back; }
+function selectTab(tab, render = true) {
+  st.tab = tab;
+  document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  if (!render) return;
+  st.courseId = null;
+  ({ courses: renderProgramme, ticket: renderTicket, bilan: () => renderBilan(), sante: renderSante })[tab]();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll(".tabbar button").forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
+$("#btn-back").onclick = () => history.back();
+window.onpopstate = () => { if (st.tab === "courses") { st.courseId = null; renderProgramme(); } };
+$("#btn-refresh").onclick = () => (st.courseId ? renderCourse(true) : selectTab(st.tab));
+setInterval(() => { if (st.courseId && document.visibilityState === "visible" && !st.lastCourse?.course?.terminee) renderCourseCachedRefresh(); }, 60000);
+async function renderCourseCachedRefresh() { const y = window.scrollY; await renderCourse(false); window.scrollTo(0, y); }
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+updateBadge();
+renderProgramme();
