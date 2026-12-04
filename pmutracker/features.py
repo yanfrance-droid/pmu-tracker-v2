@@ -1,0 +1,224 @@
+"""Statistiques historiques et variables explicatives, calculées SANS fuite d'information.
+
+Règle d'or : pour une course du jour J, seules les courses des jours < J sont utilisées
+(les statistiques sont mises à jour à la fin de chaque journée).
+
+Les taux sont « rétrécis » vers une valeur a priori (lissage bayésien) : un jockey à 1 victoire
+sur 1 course n'est pas présenté à 100 %.
+"""
+from __future__ import annotations
+
+import json
+import math
+from collections import defaultdict, deque
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Optional
+
+from .parsing import parse_musique
+
+# Liste ordonnée des variables utilisées par le modèle
+FEATURES = [
+    "log_p_marche",
+    "h_nb", "h_victoire", "h_top3", "h_forme", "h_sans_histo",
+    "h_jours_repos", "h_distance", "h_hippodrome", "h_incidents",
+    "mus_forme", "mus_victoire", "mus_incidents", "mus_vide",
+    "car_victoire", "car_podium", "gains_course",
+    "j_victoire_90j", "e_victoire_90j", "jh_deja",
+    "age", "poids", "recul", "corde", "d4", "avis_pos", "avis_neg", "oeilleres",
+]
+# Variables "fondamentales" (sans le marché)
+FEATURES_SANS_MARCHE = [f for f in FEATURES if f != "log_p_marche"]
+
+
+def shrink(succ: float, n: float, prior: float, k: float) -> float:
+    return (succ + prior * k) / (n + k)
+
+
+def perf_score(pos: Optional[int], n_partants: int) -> float:
+    """1 = gagnant, 0 = dernier ou non classé."""
+    if pos is None or n_partants <= 1:
+        return 0.0
+    return max(0.0, 1.0 - (pos - 1) / (n_partants - 1))
+
+
+def musique_stats(m: Optional[str]) -> dict:
+    perfs = parse_musique(m)[:6]
+    if not perfs:
+        return {"mus_forme": 0.0, "mus_victoire": 0.0, "mus_incidents": 0.0, "mus_vide": 1.0}
+    w = [0.75 ** i / (1 + p.annees_avant) for i, p in enumerate(perfs)]
+    def sc(p):
+        if p.place is None:
+            return 0.0
+        return max(0.0, 1.0 - (p.place - 1) / 9.0)
+    tw = sum(w)
+    return {
+        "mus_forme": sum(wi * sc(p) for wi, p in zip(w, perfs)) / tw,
+        "mus_victoire": shrink(sum(p.gagne for p in perfs), len(perfs), 0.1, 3),
+        "mus_incidents": shrink(sum(p.incident for p in perfs), len(perfs), 0.08, 3),
+        "mus_vide": 0.0,
+    }
+
+
+@dataclass
+class Run:
+    jour: date
+    score: float
+    gagne: bool
+    top3: bool
+    incident: bool
+    distance: int
+    groupe: str
+    hippo: Optional[str]
+    jockey: Optional[str]
+
+
+@dataclass
+class State:
+    chevaux: dict = field(default_factory=lambda: defaultdict(lambda: deque(maxlen=30)))
+    jockeys: dict = field(default_factory=lambda: defaultdict(deque))   # (jour, gagne)
+    entraineurs: dict = field(default_factory=lambda: defaultdict(deque))
+    jour_courant: Optional[date] = None
+
+
+def _rate_90j(dq: deque, jour: date) -> tuple[int, int]:
+    while dq and (jour - dq[0][0]).days > 90:
+        dq.popleft()
+    return sum(g for _, g in dq), len(dq)
+
+
+class FeatureBuilder:
+    """Rejoue l'historique dans l'ordre chronologique."""
+
+    def __init__(self):
+        self.s = State()
+        self._pending: list = []
+
+    # -- mise à jour (appelée après chaque course, appliquée en fin de journée) --
+    def add_result(self, course: dict, partants: list[dict]) -> None:
+        jour = date.fromisoformat(course["jour"])
+        n = sum(1 for p in partants if p.get("statut") != "NON_PARTANT")
+        for p in partants:
+            if p.get("statut") == "NON_PARTANT":
+                continue
+            pos = p.get("position")
+            self._pending.append((jour, p, Run(
+                jour=jour, score=perf_score(pos, n), gagne=pos == 1, top3=pos is not None and pos <= 3,
+                incident=pos is None, distance=course.get("distance") or 0, groupe=course.get("groupe"),
+                hippo=course.get("hippodrome_code"), jockey=p.get("jockey_key"))))
+
+    def flush_before(self, jour: date) -> None:
+        """Intègre les résultats des jours strictement antérieurs à `jour`."""
+        keep = []
+        for j, p, run in self._pending:
+            if j < jour:
+                if p.get("cheval_id"):
+                    self.s.chevaux[p["cheval_id"]].append(run)
+                if p.get("jockey_key"):
+                    self.s.jockeys[p["jockey_key"]].append((j, run.gagne))
+                if p.get("entraineur_key"):
+                    self.s.entraineurs[p["entraineur_key"]].append((j, run.gagne))
+            else:
+                keep.append((j, p, run))
+        self._pending = keep
+
+    # -- variables pour une course --
+    def features(self, course: dict, partants: list[dict], cotes: dict[int, float]) -> dict[int, dict]:
+        jour = date.fromisoformat(course["jour"])
+        self.flush_before(jour)
+        actifs = [p for p in partants if p.get("statut") != "NON_PARTANT"]
+        inv = {p["num"]: 1.0 / cotes[p["num"]] for p in actifs if cotes.get(p["num"])}
+        tot = sum(inv.values()) or 1.0
+        gains = [math.log1p((p.get("gains_carriere") or 0) / max(1, p.get("nb_courses") or 1)) for p in actifs]
+        g_moy = sum(gains) / len(gains) if gains else 0.0
+        hd = [p.get("handicap_distance") for p in actifs if p.get("handicap_distance")]
+        hd_min = min(hd) if hd else None
+        poids = [p["poids"] for p in actifs if p.get("poids")]
+        p_moy = sum(poids) / len(poids) if poids else None
+        dist = course.get("distance") or 0
+        out: dict[int, dict] = {}
+        for p, g in zip(actifs, gains):
+            runs = list(self.s.chevaux.get(p.get("cheval_id"), ())) if p.get("cheval_id") else []
+            nb = len(runs)
+            f: dict[str, float] = {}
+            f["log_p_marche"] = math.log(inv[p["num"]] / tot) if p["num"] in inv else math.log(0.02)
+            f["h_nb"] = math.log1p(nb)
+            f["h_sans_histo"] = 1.0 if nb == 0 else 0.0
+            f["h_victoire"] = shrink(sum(r.gagne for r in runs), nb, 0.1, 4)
+            f["h_top3"] = shrink(sum(r.top3 for r in runs), nb, 0.3, 4)
+            recent = runs[-5:][::-1]
+            if recent:
+                w = [0.7 ** i for i in range(len(recent))]
+                f["h_forme"] = sum(wi * r.score for wi, r in zip(w, recent)) / sum(w)
+                f["h_jours_repos"] = math.log1p((jour - runs[-1].jour).days)
+            else:
+                f["h_forme"] = 0.5
+                f["h_jours_repos"] = math.log1p(30)
+            sd = [r.score for r in runs if dist and r.groupe == course.get("groupe") and abs(r.distance - dist) <= 0.12 * dist]
+            f["h_distance"] = shrink(sum(sd), len(sd), f["h_forme"], 2)
+            sh = [r.score for r in runs if r.hippo and r.hippo == course.get("hippodrome_code")]
+            f["h_hippodrome"] = shrink(sum(sh), len(sh), f["h_forme"], 2)
+            f["h_incidents"] = shrink(sum(r.incident for r in runs[-10:]), min(nb, 10), 0.08, 4)
+            f.update(musique_stats(p.get("musique")))
+            nc = p.get("nb_courses") or 0
+            f["car_victoire"] = shrink(p.get("nb_victoires") or 0, nc, 0.1, 5)
+            f["car_podium"] = shrink((p.get("nb_victoires") or 0) + (p.get("nb_2e") or 0) + (p.get("nb_3e") or 0), nc, 0.3, 5)
+            f["gains_course"] = g - g_moy
+            jw, jn = _rate_90j(self.s.jockeys[p["jockey_key"]], jour) if p.get("jockey_key") else (0, 0)
+            f["j_victoire_90j"] = shrink(jw, jn, 0.1, 20)
+            ew, en = _rate_90j(self.s.entraineurs[p["entraineur_key"]], jour) if p.get("entraineur_key") else (0, 0)
+            f["e_victoire_90j"] = shrink(ew, en, 0.1, 20)
+            f["jh_deja"] = 1.0 if p.get("jockey_key") and any(r.jockey == p["jockey_key"] for r in runs) else 0.0
+            f["age"] = float(p.get("age") or 0)
+            f["poids"] = (p["poids"] - p_moy) if (p.get("poids") and p_moy) else 0.0
+            f["recul"] = ((p.get("handicap_distance") or hd_min or 0) - (hd_min or 0)) / 25.0 if hd_min else 0.0
+            f["corde"] = float(p.get("place_corde") or 0) if course.get("groupe") == "PLAT" else 0.0
+            f["d4"] = 1.0 if p.get("ferrure") == "D4" else 0.0
+            f["avis_pos"] = 1.0 if (p.get("avis") or "") == "POSITIF" else 0.0
+            f["avis_neg"] = 1.0 if (p.get("avis") or "") == "NEGATIF" else 0.0
+            f["oeilleres"] = 1.0 if (p.get("oeilleres") or "SANS_OEILLERES") != "SANS_OEILLERES" else 0.0
+            out[p["num"]] = f
+        return out
+
+    # -- résumé lisible pour l'interface --
+    def resume_cheval(self, cheval_id: Optional[str], jour: date) -> dict:
+        runs = list(self.s.chevaux.get(cheval_id, ())) if cheval_id else []
+        return {
+            "nb_courses_connues": len(runs),
+            "dernieres": [{"jour": r.jour.isoformat(), "score": round(r.score, 2), "gagne": r.gagne,
+                           "top3": r.top3, "incident": r.incident, "distance": r.distance, "hippodrome": r.hippo}
+                          for r in runs[-5:][::-1]],
+        }
+
+    def taux_90j(self, key: Optional[str], jockey: bool, jour: date) -> dict:
+        if not key:
+            return {"victoires": 0, "courses": 0}
+        dq = (self.s.jockeys if jockey else self.s.entraineurs)[key]
+        w, n = _rate_90j(dq, jour)
+        return {"victoires": w, "courses": n}
+
+
+def load_history(con, jusqu_a: Optional[date] = None):
+    """Itère (course, partants) dans l'ordre chronologique depuis la base."""
+    q = "SELECT * FROM courses WHERE course_id IN (SELECT DISTINCT course_id FROM partants)"
+    args: list = []
+    if jusqu_a:
+        q += " AND jour < ?"
+        args.append(jusqu_a.isoformat())
+    q += " ORDER BY jour, depart_ts, reunion, course"
+    courses = [dict(r) for r in con.execute(q, args)]
+    parts = defaultdict(list)
+    q2 = "SELECT * FROM partants" + (" WHERE course_id < ?" if jusqu_a else "")
+    for r in con.execute(q2, [jusqu_a.strftime("%Y%m%d")] if jusqu_a else []):
+        parts[r["course_id"]].append(dict(r))
+    for c in courses:
+        yield c, parts.get(c["course_id"], [])
+
+
+def build_state(con, jusqu_a: date) -> FeatureBuilder:
+    fb = FeatureBuilder()
+    for c, ps in load_history(con, jusqu_a):
+        if c["arrivee_definitive"]:
+            fb.add_result(c, ps)
+    fb.flush_before(jusqu_a)
+    return fb

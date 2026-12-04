@@ -1,0 +1,248 @@
+"""Modèle de probabilités de victoire : logit conditionnel (une course = un choix parmi N).
+
+- Un modèle par groupe de disciplines (TROT, PLAT, OBSTACLE).
+- Validation chronologique : apprentissage sur le passé, test sur des courses jamais vues.
+- Le modèle n'est ADOPTÉ que s'il prédit mieux que le marché seul (log-vraisemblance sur le test,
+  avec intervalle de confiance bootstrap). Sinon l'application affiche les probabilités du marché
+  et le dit clairement.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import time
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date
+from typing import Optional
+
+import numpy as np
+
+from . import db
+from .config import MODEL_DIR
+from .features import FEATURES, FeatureBuilder, load_history
+
+GROUPES = ("TROT", "PLAT", "OBSTACLE")
+MIN_PARTANTS = 3
+
+
+@dataclass
+class Sample:
+    course_id: str
+    jour: str
+    groupe: str
+    pays: Optional[str]
+    nums: list
+    X: np.ndarray          # (n, d) variables brutes
+    cotes: np.ndarray      # cote finale (référence marché)
+    gagnant: int           # index du gagnant
+    sg: dict               # dividendes simple gagnant {num: div}
+    sp: dict               # dividendes simple placé
+
+
+def build_samples(con) -> list[Sample]:
+    rap = defaultdict(lambda: {"SG": {}, "SP": {}})
+    for r in con.execute("SELECT * FROM rapports WHERE type_pari IN ('SIMPLE_GAGNANT','SIMPLE_PLACE')"):
+        k = "SG" if r["type_pari"] == "SIMPLE_GAGNANT" else "SP"
+        try:
+            rap[r["course_id"]][k][int(r["combinaison"])] = r["dividende_1e"]
+        except ValueError:
+            pass
+    fb = FeatureBuilder()
+    out: list[Sample] = []
+    for c, ps in load_history(con):
+        if not c["arrivee_definitive"]:
+            continue
+        actifs = [p for p in ps if p.get("statut") != "NON_PARTANT"]
+        cotes = {p["num"]: p["cote_finale"] for p in actifs if p.get("cote_finale") and p["cote_finale"] > 1.0}
+        arr = json.loads(c["arrivee"] or "[]")
+        ok = len(actifs) >= MIN_PARTANTS and len(cotes) == len(actifs) and arr and arr[0] in cotes
+        if ok and c["groupe"] in GROUPES:
+            feats = fb.features(c, ps, cotes)
+            nums = [p["num"] for p in actifs]
+            X = np.array([[feats[n][f] for f in FEATURES] for n in nums], dtype=float)
+            out.append(Sample(c["course_id"], c["jour"], c["groupe"], c["pays"], nums, X,
+                              np.array([cotes[n] for n in nums]), nums.index(arr[0]),
+                              rap[c["course_id"]]["SG"], rap[c["course_id"]]["SP"]))
+        fb.add_result(c, ps)
+    return out
+
+
+# ------------------------------------------------------------------ logit conditionnel
+
+def _softmax(z: np.ndarray) -> np.ndarray:
+    z = z - z.max()
+    e = np.exp(z)
+    return e / e.sum()
+
+
+def fit(samples: list[Sample], cols: list[int], mu: np.ndarray, sd: np.ndarray, l2: float = 1.0) -> np.ndarray:
+    d = len(cols)
+    b = np.zeros(d)
+    data = [((s.X[:, cols] - mu) / sd, s.gagnant) for s in samples]
+    for _ in range(50):
+        g = -l2 * b
+        H = -l2 * np.eye(d)
+        for X, y in data:
+            p = _softmax(X @ b)
+            mx = X.T @ p
+            g += X[y] - mx
+            H -= (X.T * p) @ X - np.outer(mx, mx)
+        step = np.linalg.solve(H, g)
+        b -= step
+        if np.abs(step).max() < 1e-7:
+            break
+    return b
+
+
+def loglik_par_course(samples, cols, mu, sd, b) -> np.ndarray:
+    return np.array([math.log(_softmax(((s.X[:, cols] - mu) / sd) @ b)[s.gagnant] + 1e-12) for s in samples])
+
+
+def ll_marche(samples) -> np.ndarray:
+    out = []
+    for s in samples:
+        p = (1 / s.cotes) / (1 / s.cotes).sum()
+        out.append(math.log(p[s.gagnant] + 1e-12))
+    return np.array(out)
+
+
+def _standardise(samples, cols):
+    allx = np.vstack([s.X[:, cols] for s in samples])
+    mu = allx.mean(0)
+    sd = allx.std(0)
+    sd[sd < 1e-9] = 1.0
+    return mu, sd
+
+
+# ------------------------------------------------------------------ évaluation
+
+def evaluate(test: list[Sample], probs: list[np.ndarray]) -> dict:
+    """Mesures sur des courses jamais vues : taux de réussite, ROI, calibration."""
+    res = {"courses": len(test)}
+    def roi(pick_fn, key):
+        st = ret = 0
+        for s, p in zip(test, probs):
+            div = s.sg if key == "SG" else s.sp
+            if not div:
+                continue
+            k = pick_fn(s, p)
+            if k is None:
+                continue
+            st += 1
+            ret += div.get(s.nums[k], 0.0)
+        return {"mises": st, "roi": (ret / st - 1) if st else None}
+    top = lambda s, p: int(np.argmax(p))
+    fav = lambda s, p: int(np.argmin(s.cotes))
+    def value(s, p, seuil=1.15):
+        ev = p * s.cotes
+        k = int(np.argmax(ev))
+        return k if ev[k] >= seuil and p[k] >= 0.05 else None
+    res["gagnant_modele"] = float(np.mean([int(np.argmax(p)) == s.gagnant for s, p in zip(test, probs)]))
+    res["gagnant_favori"] = float(np.mean([int(np.argmin(s.cotes)) == s.gagnant for s in test]))
+    res["roi_sg_modele"] = roi(top, "SG")
+    res["roi_sg_favori"] = roi(fav, "SG")
+    res["roi_sp_modele"] = roi(top, "SP")
+    res["roi_sp_favori"] = roi(fav, "SP")
+    res["roi_sg_value"] = roi(value, "SG")
+    bins = [0, .05, .1, .2, .3, .5, 1.01]
+    cal = []
+    for lo, hi in zip(bins, bins[1:]):
+        pts = [(p[i], i == s.gagnant) for s, p in zip(test, probs) for i in range(len(p)) if lo <= p[i] < hi]
+        if pts:
+            cal.append({"tranche": f"{int(lo*100)}-{int(min(hi,1)*100)} %", "n": len(pts),
+                        "proba_moyenne": float(np.mean([a for a, _ in pts])), "frequence_reelle": float(np.mean([b for _, b in pts]))})
+    res["calibration"] = cal
+    return res
+
+
+def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) -> dict:
+    samples = build_samples(con)
+    samples.sort(key=lambda s: (s.jour, s.course_id))
+    rapport = {"cree_le": time.strftime("%Y-%m-%d %H:%M"), "features": FEATURES, "groupes": {}}
+    final = {}
+    all_test, all_probs, all_ll_m, all_ll_k = [], [], [], []
+    cols = list(range(len(FEATURES)))
+    for g in GROUPES:
+        S = [s for s in samples if s.groupe == g]
+        if len(S) < 200:
+            rapport["groupes"][g] = {"statut": "donnees_insuffisantes", "courses": len(S)}
+            continue
+        cut = int(len(S) * (1 - test_fraction))
+        tr, te = S[:cut], S[cut:]
+        mu, sd = _standardise(tr, cols)
+        b = fit(tr, cols, mu, sd)
+        llm = loglik_par_course(te, cols, mu, sd, b)
+        llk = ll_marche(te)
+        diff = llm - llk
+        rng = np.random.default_rng(0)
+        boots = [diff[rng.integers(0, len(diff), len(diff))].mean() for _ in range(2000)]
+        lo, hi = np.percentile(boots, [2.5, 97.5])
+        probs = [_softmax(((s.X - mu) / sd) @ b) for s in te]
+        ev = evaluate(te, probs)
+        adopte = bool(lo > 0)
+        ev.update({
+            "statut": "adopte" if adopte else "non_adopte",
+            "apprentissage": f"{tr[0].jour} → {tr[-1].jour} ({len(tr)} courses)",
+            "test": f"{te[0].jour} → {te[-1].jour} ({len(te)} courses)",
+            "gain_logvrais_par_course_vs_marche": float(diff.mean()),
+            "ic95": [float(lo), float(hi)],
+            "coefficients": {f: float(v) for f, v in zip(FEATURES, b)},
+        })
+        rapport["groupes"][g] = ev
+        all_test += te
+        all_probs += probs
+        all_ll_m.append(llm)
+        all_ll_k.append(llk)
+        # modèle final ré-entraîné sur toutes les données (seulement si adopté)
+        if adopte:
+            mu2, sd2 = _standardise(S, cols)
+            final[g] = {"mu": mu2.tolist(), "sd": sd2.tolist(), "coef": fit(S, cols, mu2, sd2).tolist()}
+        if verbose:
+            print(g, json.dumps({k: v for k, v in ev.items() if k not in ("calibration", "coefficients")}, ensure_ascii=False))
+    if all_test:
+        rapport["global"] = evaluate(all_test, all_probs)
+    rapport["modeles"] = final
+    rapport["version"] = time.strftime("%Y%m%d-%H%M")
+    return rapport
+
+
+# ------------------------------------------------------------------ persistance / prédiction
+
+def save(rapport: dict, path: Optional[str] = None) -> str:
+    path = path or os.path.join(MODEL_DIR, "modele_actif.json")
+    hist = os.path.join(MODEL_DIR, f"modele_{rapport['version']}.json")
+    for p in (hist, path):
+        with open(p, "w", encoding="utf-8") as f:
+            json.dump(rapport, f, ensure_ascii=False, indent=1)
+    return path
+
+
+def load(path: Optional[str] = None) -> Optional[dict]:
+    path = path or os.path.join(MODEL_DIR, "modele_actif.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def predict(modele: Optional[dict], groupe: str, feats: dict[int, dict], cotes: dict[int, float]) -> dict[int, dict]:
+    """Renvoie {num: {p_modele, p_marche}}. Sans modèle adopté : p_modele = None."""
+    nums = list(feats)
+    inv = np.array([1 / cotes[n] if cotes.get(n) else 0.0 for n in nums])
+    p_m = inv / inv.sum() if inv.sum() > 0 else np.full(len(nums), 1 / len(nums))
+    out = {n: {"p_marche": float(p_m[i]), "p_modele": None} for i, n in enumerate(nums)}
+    m = (modele or {}).get("modeles", {}).get(groupe)
+    if m and all(cotes.get(n) for n in nums):
+        X = np.array([[feats[n][f] for f in modele["features"]] for n in nums])
+        p = _softmax(((X - np.array(m["mu"])) / np.array(m["sd"])) @ np.array(m["coef"]))
+        for i, n in enumerate(nums):
+            out[n]["p_modele"] = float(p[i])
+    return out
+
+
+if __name__ == "__main__":
+    with db.session() as con:
+        r = train_and_validate(con)
+    print("Modèle enregistré :", save(r))

@@ -1,0 +1,9 @@
+# Données locales (jamais publiées)
+data/
+*.db
+*.db-*
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
