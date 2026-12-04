@@ -1,16 +1,65 @@
-# Consignes pour les agents (IA ou humains) qui modifient PMU Tracker v2
+# AGENTS.md — consignes pour toute personne ou IA qui modifie PMU Tracker v2
 
-- **Pas de fuite temporelle** : toute variable d'un modèle doit être calculable AVANT le départ.
-  Champs interdits comme entrées : `ordreArrivee`, `tempsObtenu`, `reductionKilometrique`, `incident` du jour,
-  rapports, cote finale d'une course passée utilisée comme cote « avant départ ». `FeatureBuilder.flush_before(jour)`
-  n'intègre que les jours strictement antérieurs : ne pas contourner. Test : `tests/test_features.py`.
-- **Pronostics figés** : table `predictions` en `INSERT OR IGNORE`, jamais après `depart_ts`. Ne jamais réécrire.
-- **Adoption du modèle** : seulement si l'IC 95 % du gain de log-vraisemblance vs marché, sur les 30 % de courses les
-  plus récentes, est > 0. Sinon statut `non_adopte` et l'appli affiche les probabilités du marché. Ne pas assouplir.
-- **API PMU** : `turfinfo.api.pmu.fr/rest/client/60/...`, non officielle. Passer par `pmutracker/api.py`
-  (limiteur de débit, réessais). `dividendePourUnEuro` est en centimes. `nombrePlaces` ≠ podium.
-- **Archive brute** (`data/raw/AAAAMMJJ/*.json.gz`) = source de vérité : la base se reconstruit avec `python -m pmutracker.ingest`.
-- Avant tout commit : `python -m pytest -q`.
-- Le collecteur ne doit jamais s'arrêter sur une erreur : journaliser dans `sante` et continuer.
-- **Version** : incrémentée automatiquement à chaque commit (hook `.githooks/pre-commit`, dernier chiffre).
-  Activer une fois par copie du dépôt : `git config core.hooksPath .githooks`. Version affichée dans l'onglet Santé.
+Lire aussi : `docs/BASE_DE_CONNAISSANCES.md` (règles métier, données PMU, méthodes) et `CHANGELOG.md`.
+
+## Objectif de l'appli
+
+Aider à **sélectionner les chevaux** de façon juste et honnête, sur téléphone. Pas d'aide à la mise.
+Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») et afficher les probabilités du marché.
+
+## Structure
+
+| Chemin | Rôle |
+|---|---|
+| `pmutracker/api.py` | client PMU (débit limité, réessais), archive brute `data/raw/AAAAMMJJ/*.json.gz` |
+| `pmutracker/backfill.py` | téléchargement de l'historique |
+| `pmutracker/parsing.py`, `ingest.py`, `db.py` | lecture des réponses PMU → base SQLite `data/pmu.db` |
+| `pmutracker/features.py` | variables du modèle, historique **sans fuite** |
+| `pmutracker/model.py` | logit conditionnel par discipline, validation et adoption |
+| `pmutracker/arrivees.py` | placé, combinaisons, règles des paris (Harville escompté) |
+| `pmutracker/service.py` | vues programme / course, ticket, pronostics figés |
+| `pmutracker/bilan.py` | bilan réel sur pronostics figés |
+| `pmutracker/collector.py` | collecteur 24 h/24 (cotes, résultats, nuit, lundi, amorçage) |
+| `pmutracker/nextcloud.py` | sauvegarde Nextcloud facultative (WebDAV) |
+| `web/server.py`, `web/static/` | API FastAPI + appli mobile (PWA, sans framework) |
+| `tests/` | tests automatiques (pytest) |
+| `Dockerfile`, `docker-compose.yml`, `*.sh` | déploiement, mise à jour, nettoyage, sauvegarde |
+
+## Règles non négociables
+
+1. **Pas de fuite temporelle.** Toute variable doit être connue avant le départ. Interdits en entrée :
+   `ordreArrivee`, `tempsObtenu`, `reductionKilometrique`, `incident` du jour, rapports, cote finale d'une course
+   passée utilisée comme « cote avant départ ». `FeatureBuilder.flush_before(jour)` n'intègre que les jours
+   strictement antérieurs : ne pas contourner. Test : `tests/test_features.py`.
+2. **Pronostics figés** : table `predictions` en `INSERT OR IGNORE`, jamais après `depart_ts`, jamais réécrits.
+3. **Adoption du modèle** : seulement si l'IC 95 % du gain de log-vraisemblance face au marché, sur les 30 % de
+   courses les plus récentes, est > 0. Sinon `non_adopte` → probabilités du marché. Ne pas assouplir ce critère.
+4. **Paris** : ne proposer que les paris listés par le PMU pour la course ; règles dans la base de connaissances.
+5. **API PMU** (`turfinfo.api.pmu.fr`, non officielle) : toujours passer par `pmutracker/api.py`.
+   `dividendePourUnEuro` et gains en centimes. `nombrePlaces` ≠ podium.
+6. **Archive brute = source de vérité** : la base se reconstruit avec `python -m pmutracker.ingest`.
+7. **Le collecteur ne meurt jamais** : toute erreur est journalisée dans la table `sante` et la boucle continue.
+8. **Secrets** : le mot de passe Nextcloud reste dans `data/reglages.json`, n'est jamais renvoyé par l'API et est
+   effacé si l'adresse ou l'utilisateur change. Aucune donnée (`data/`, `.env`) dans git.
+9. **Nettoyage Docker** : jamais de `prune -a` ni de suppression de volume dans les scripts.
+
+## À chaque commit (obligatoire)
+
+1. `python -m pytest -q` : tout doit passer.
+2. Ajouter une entrée en tête de `CHANGELOG.md` avec la version **qui sera créée** (version actuelle + 1 au dernier chiffre).
+3. Mettre à jour `docs/BASE_DE_CONNAISSANCES.md` si une règle, une donnée ou une méthode change, ce fichier si la
+   structure ou les règles changent, `README.md` / `docs/GUIDE_DEPLOIEMENT.md` si l'utilisation change.
+4. Commit : le hook `.githooks/pre-commit` incrémente la version dans `pmutracker/__init__.py` (affichée dans Santé).
+   Activer une fois par copie du dépôt : `git config core.hooksPath .githooks`.
+   Pour une version mineure ou majeure, modifier `__version__` à la main : le hook la respecte.
+
+## Commandes utiles
+
+```bash
+python -m pmutracker.backfill --days 365     # historique brut
+python -m pmutracker.ingest                  # chargement en base
+python -m pmutracker.model                   # entraînement + validation
+uvicorn web.server:app --port 8502           # site
+python -m pmutracker.collector               # collecteur
+python -m pytest -q                          # tests
+```

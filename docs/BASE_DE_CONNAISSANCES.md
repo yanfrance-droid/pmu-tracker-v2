@@ -1,0 +1,144 @@
+# Base de connaissances — PMU Tracker v2
+
+Référence métier et technique de l'appli. À tenir à jour à chaque changement de règle, de donnée ou de méthode
+(voir `AGENTS.md`). Légende : **[OBS]** observé dans les données PMU, **[MÉTIER]** connaissance hippique générale
+(à confirmer sur les règlements officiels PMU / LeTrot / France Galop), **[APPLI]** choix fait dans l'appli.
+
+---
+
+## 1. Disciplines
+
+| Code API (`discipline`) | Groupe modèle | Particularités utiles |
+|---|---|---|
+| `ATTELE` | TROT | Départ **autostart** (place derrière la voiture = `placeCorde`) ou **volte** (échelons de 25 m : `handicapDistance` = recul). Disqualification aux allures (« D ») fréquente. Ferrure déclarée. [MÉTIER] |
+| `MONTE` | TROT | Comme l'attelé, avec un cavalier ; poids du cavalier (`poidsConditionMonte`). [MÉTIER] |
+| `PLAT` | PLAT | Stalle (`placeCorde`), poids porté (`handicapPoids`, en hectogrammes), handicaps (`handicapValeur`), terrain très influent. [MÉTIER] |
+| `HAIE`, `STEEPLECHASE`, `CROSS` | OBSTACLE | Poids élevés, chutes (T), arrêts (A) ; la stalle compte peu. [MÉTIER] |
+
+Type de départ : lu dans le texte des conditions (`AUTOSTART` / `VOLTE`). [APPLI]
+
+## 2. Musique
+
+- Écrite **de la plus récente à la plus ancienne**, **sans dates**. [OBS]
+- Place : chiffre 1–9 ; `0` = au-delà de la 9ᵉ (l'appli la compte 10ᵉ) ; `D` disqualifié, `A` arrêté, `T` tombé, `R` rétrogradé. [OBS/MÉTIER]
+- Discipline : `a` attelé, `m` monté, `p` plat, `h` haies, `s` steeple, `c` cross. [OBS]
+- `(25)` = changement d'année : ce qui suit date de 2025. [OBS]
+- Dans l'appli : 6 dernières performances, poids décroissant (×0,75 par course plus ancienne, ÷2 par année
+  précédente) → `mus_forme`, `mus_victoire`, `mus_incidents`. [APPLI]
+
+## 3. Ferrure (`deferre`) [OBS]
+
+| Code appli | Valeur API | Sens |
+|---|---|---|
+| `D4` | `DEFERRE_ANTERIEURS_POSTERIEURS` | déferré des 4 pieds |
+| `DA` / `DP` | `DEFERRE_ANTERIEURS` / `DEFERRE_POSTERIEURS` | déferré des antérieurs / postérieurs |
+| `PA-DP`, `DA-PP` | protégé d'un côté, déferré de l'autre | déferrage partiel |
+| `P4`, `PA`, `PP` | protégé(s) | plaques de protection |
+| `R4` | `REFERRE_ANTERIEURS_POSTERIEURS` | referré |
+
+Variables : `d4`, `d_partiel` (DA, DP, PA-DP, DA-PP), `premier_d4` (D4 aujourd'hui, jamais D4 dans ses courses
+connues de la même discipline, au moins une course connue). [APPLI]
+
+## 4. Source des données : API PMU (non officielle)
+
+Base : `https://turfinfo.api.pmu.fr/rest/client/60/programme/{JJMMAAAA}`
+
+| Ressource | Chemin | Contenu |
+|---|---|---|
+| Programme | `/programme/{date}` | réunions, courses, `arriveeDefinitive`, `ordreArrivee`, `paris` proposés, `rapportsDefinitifsDisponibles` |
+| Partants | `/R{r}/C{c}/participants` | chevaux, jockey/driver, entraîneur, musique, ferrure, carrière, cotes tabac |
+| Cotes en ligne | `/R{r}/C{c}/rapports/E_SIMPLE_GAGNANT` | `rapportDirect` (cote du moment), `rapportReference` (cote du matin) |
+| Rapports officiels | `/R{r}/C{c}/rapports-definitifs` | dividendes par pari ; `dividendePourUnEuro` **en centimes** |
+
+Faits établis [OBS] :
+- `idCheval` = identifiant stable du cheval.
+- `nombrePlaces` **≠ podium** (inclut d'autres places) → utiliser `nombrePlacesSecond` + `nombrePlacesTroisieme`.
+- `gainsParticipant` en centimes.
+- `dernierRapportDirect` d'une course passée = **cote finale**, horodatée après le départ (99,8 % des cas).
+- HTTP 204/400/404 = « pas disponible » (ex. pas de rapports pour certaines courses étrangères).
+- L'API peut changer sans préavis : l'onglet Santé et les tests le signalent.
+
+Débit : 6 requêtes/s maximum (`PMU_RATE_PER_SECOND`), réessais avec attente. [APPLI]
+
+## 5. Règle d'or : pas de fuite d'information
+
+Une variable n'entre dans le modèle que si elle est **connue avant le départ**. [APPLI]
+- **Interdits** comme entrées : `ordreArrivee`, `tempsObtenu`, `reductionKilometrique`, `incident` du jour, rapports,
+  et la cote finale d'une course **passée** utilisée comme « cote avant départ » d'une autre.
+- Les statistiques historiques n'utilisent que les **jours strictement antérieurs** (`FeatureBuilder.flush_before`).
+- Les pronostics du Bilan sont **figés 3 min avant le départ** et jamais réécrits.
+
+## 6. Variables du modèle (31)
+
+| Famille | Variables |
+|---|---|
+| Marché | `log_p_marche` (log de la probabilité implicite) ; `mouvement_cote` = log(cote du matin / cote actuelle), borné ±2 (cheval « joué » si > 0) |
+| Historique local du cheval | `h_nb`, `h_sans_histo`, `h_victoire`, `h_top3`, `h_forme` (5 dernières, ×0,7), `h_jours_repos`, `h_distance` (±12 %), `h_hippodrome`, `h_incidents` |
+| Musique | `mus_forme`, `mus_victoire`, `mus_incidents`, `mus_vide` |
+| Carrière | `car_victoire`, `car_podium`, `gains_course` (gains par course, écart à la moyenne du lot) |
+| Hommes | `j_victoire_90j` (jockey/driver), `e_victoire_90j` (entraîneur), `jh_deja` (le jockey connaît le cheval) |
+| Course | `age`, `poids` (écart à la moyenne), `recul` (en échelons de 25 m), `corde` (plat), `avis_pos`, `avis_neg`, `oeilleres` |
+| Ferrure | `d4`, `d_partiel`, `premier_d4` |
+
+Les taux sont **lissés** (rétrécissement bayésien vers une moyenne a priori) pour ne pas sur-réagir à 1 course sur 1.
+
+## 7. Probabilités
+
+**Implicite (marché)** : `p_i = (1/cote_i) / Σ_j (1/cote_j)`. La somme brute des 1/cote (> 1) mesure le prélèvement.
+
+**Modèle** : logit conditionnel (softmax par course), un modèle par groupe (TROT, PLAT, OBSTACLE), régularisation L2,
+variables standardisées.
+- Validation chronologique : 70 % des courses les plus anciennes pour apprendre, **30 % les plus récentes** pour tester.
+- **Adopté** seulement si l'intervalle de confiance à 95 % (bootstrap) du gain de log-vraisemblance face au marché
+  seul est **entièrement positif**. Sinon « non adopté » : l'appli affiche la probabilité du marché.
+- Réentraînement chaque lundi 04:30 et après tout rattrapage d'historique.
+
+**Sous-coté / Surcoté** : espérance `p_modèle × cote ≥ 1,15` (et p ≥ 5 %) / `≤ 0,8`. N'existent que si le modèle
+est adopté (avec les probabilités du marché, p × cote < 1 par construction).
+
+**Arrivées (placé, combinaisons)** : « Harville escompté » (Lo & Bacon-Shone). La 2ᵉ place est tirée parmi les
+restants avec des poids `p^λ2`, la 3ᵉ avec `p^λ3`, etc. (λ < 1 corrige le biais de Harville qui surestime les favoris
+pour les places). λ2, λ3, λ4 calibrés par maximum de vraisemblance sur nos arrivées officielles, par groupe
+(défaut 1 ; 0,81 ; 0,65 ; 0,6). Les chances de ticket sont estimées par 20 000 arrivées simulées (graine fixe).
+
+## 8. Paris PMU [MÉTIER]
+
+| Pari | Chevaux | Gagnant si… |
+|---|---|---|
+| Simple gagnant | 1 | 1ᵉʳ |
+| Simple placé | 1 | dans les 3 premiers (8 partants et plus) ; les 2 premiers (4 à 7 partants) |
+| Couplé gagnant | 2+ | les 2 premiers, dans n'importe quel ordre |
+| Couplé ordre | 2+ | les 2 premiers dans l'ordre |
+| Couplé placé | 2+ | 2 chevaux parmi les 3 premiers |
+| 2 sur 4 | 2+ | 2 chevaux parmi les 4 premiers |
+| Trio / Trio ordre | 3+ | les 3 premiers (désordre / ordre) |
+| Tiercé | 3+ | les 3 premiers : ordre ou désordre |
+| Quarté+ | 4+ | les 4 premiers (ordre, désordre) ; **bonus** : les 3 premiers parmi vos 4 |
+| Quinté+ | 5+ | les 5 premiers (ordre, désordre) ; **bonus 4** ; **bonus 3** |
+| Multi | 4 à 7 | les 4 premiers parmi les chevaux joués |
+| Mini Multi | 4 à 6 | idem, sur les courses où il est proposé |
+| Super 4 | 4+ | les 4 premiers dans l'ordre |
+
+- Tiercé, Quarté+, Quinté+ : uniquement sur la **course Quinté du jour** [OBS] → l'appli ne propose que les paris
+  listés par le PMU pour la course (`paris`, préfixe `E_` = en ligne, suffixe `_INTERNATIONAL` ignorés). [APPLI]
+- Combinaisons d'un « combiné » : C(n, k) pour les paris sans ordre ; n!/(n−k)! pour couplé ordre / trio ordre /
+  super 4 avec plus de chevaux que nécessaire ; 1 si le nombre exact est joué. [APPLI]
+- Pari mutuel : les cotes bougent jusqu'au départ et le prélèvement rend le rendement moyen négatif. Un pronostic
+  n'est rentable que s'il repère des chevaux **sous-estimés** par le marché, pas seulement des chevaux qui gagnent.
+
+## 9. Repères chiffrés (audit, 2 301 courses, août–déc. 2026)
+
+| Méthode | Gagnant | Placé | Rendement simple gagnant |
+|---|---|---|---|
+| Ancienne appli (n°1) | 26,6 % | 53,8 % | −6,8 % |
+| Favori PMU | 34,0 % | 61,7 % | −9,0 % |
+
+Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'eau, dans l'onglet **Bilan**.
+
+## 10. Glossaire
+
+- **Favori** : cheval à la cote la plus basse.
+- **Cote de référence** : cote du matin ; **cote directe** : cote du moment.
+- **Value / sous-coté** : cheval dont la chance estimée dépasse ce que la cote laisse penser.
+- **Fuite (leakage)** : utiliser, même indirectement, une information connue seulement après le départ.
+- **Log-vraisemblance** : mesure de la qualité de probabilités ; plus haute = meilleures probabilités.

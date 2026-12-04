@@ -47,6 +47,8 @@ images orphelines et cache de construction supprimés, aucune ancienne image gar
 Sauvegarde à la demande : `./backup.sh`. Nettoyage seul : `./nettoyage.sh`.
 
 Guide complet (Proxmox, Portainer, accès depuis le téléphone, HTTPS, sécurité) : [docs/GUIDE_DEPLOIEMENT.md](docs/GUIDE_DEPLOIEMENT.md).
+Base de connaissances (règles des paris, données PMU, méthodes) : [docs/BASE_DE_CONNAISSANCES.md](docs/BASE_DE_CONNAISSANCES.md).
+Historique des versions : [CHANGELOG.md](CHANGELOG.md). Consignes de contribution : [AGENTS.md](AGENTS.md).
 
 ## Fonctionnement autonome
 

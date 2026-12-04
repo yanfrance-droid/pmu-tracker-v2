@@ -1,0 +1,35 @@
+# Journal des modifications
+
+Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
+(hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
+
+## [2.0.2] — 2026-12-05
+### Ajouté
+- `CHANGELOG.md` (ce fichier), base de connaissances `docs/BASE_DE_CONNAISSANCES.md`, `AGENTS.md` complet.
+
+## [2.0.1] — 2026-12-05
+### Ajouté
+- Version incrémentée automatiquement à chaque commit (hook git).
+- Caches de l'appli mobile nommés d'après la version : chaque mise à jour remplace l'ancienne interface sur les téléphones.
+
+## [2.0.0] — 2026-12-04 / 05 (première version v2)
+### Ajouté
+- Client PMU robuste (limite de débit, réessais), archive brute compressée, base SQLite structurée.
+- Historique 12 mois ; statistiques chevaux / jockeys / entraîneurs calculées **sans fuite** (jours antérieurs seulement).
+- Modèle de probabilités par discipline, **adopté seulement s'il bat le marché** sur des courses jamais vues.
+- Variables ferrure (déferré partiel, déferré des 4 pieds pour la 1re fois) et mouvement de cote depuis le matin.
+- Chances **placé** par cheval et **chances de chaque ticket** (Harville escompté calibré sur nos arrivées).
+- Ticket : uniquement les paris réellement proposés sur la course ; ajout Trio ordre, Mini Multi ; bonus Quarté+/Quinté+.
+- Collecteur autonome : programme, cotes à 30/10/3 min, pronostic figé à 3 min, arrivées et rapports, rattrapage nocturne,
+  réentraînement hebdomadaire, téléchargement des seuls jours manquants au démarrage.
+- Bilan honnête (appli / favori / sous-cotés) sur les pronostics figés avant départ.
+- Appli mobile installable (PWA) : Courses, Ticket, Bilan, Santé ; mode hors ligne.
+- Sauvegardes : quotidienne dans le volume (7 copies), copie hors volume (30 copies), option **Nextcloud** réglable dans
+  l'onglet Santé (test en bandeau vert / rouge).
+- Docker (web + collecteur), `install.sh`, `update.sh` (sans cache + nettoyage), `nettoyage.sh`, `backup.sh`.
+- Tests automatiques (50), README, guide de déploiement (Proxmox, Portainer, Tailscale).
+### Corrigé (par rapport à l'appli d'origine, voir l'audit)
+- Podium calculé avec `nombrePlaces` ; gains de l'année perdus ; Multi 5 mal jugé ; cotes post-départ dans le bilan ;
+  « Quinté 48,7 % » gonflé par des sélections = tout le champ ; score sans valeur au-delà de la cote.
+### Retiré
+- Aide à la mise (budget / Kelly) : l'appli reste centrée sur la sélection des chevaux.
