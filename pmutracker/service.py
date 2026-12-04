@@ -165,6 +165,12 @@ def _explications(p: dict, f: dict, fb: FeatureBuilder, jour: date) -> dict:
         points.append(f"Jockey/driver : {j['victoires']} victoire(s) sur {j['courses']} montes (90 j)")
     if e["courses"] >= 10:
         points.append(f"Entraîneur : {e['victoires']} victoire(s) sur {e['courses']} partants (90 j)")
+    if f.get("premier_d4"):
+        points.append("Déferré des 4 pieds pour la 1re fois (dans ses courses connues)")
+    elif p.get("ferrure") == "D4":
+        points.append("Déferré des 4 pieds")
+    elif f.get("d_partiel"):
+        points.append(f"Déferré partiel ({p['ferrure']})")
     if p.get("driver_change"):
         alertes.append("Changement de jockey/driver")
     if p.get("avis") == "POSITIF":

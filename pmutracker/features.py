@@ -25,8 +25,15 @@ FEATURES = [
     "mus_forme", "mus_victoire", "mus_incidents", "mus_vide",
     "car_victoire", "car_podium", "gains_course",
     "j_victoire_90j", "e_victoire_90j", "jh_deja",
-    "age", "poids", "recul", "corde", "d4", "avis_pos", "avis_neg", "oeilleres",
+    "age", "poids", "recul", "corde", "d4", "d_partiel", "premier_d4", "avis_pos", "avis_neg", "oeilleres",
 ]
+
+DEFERRE_PARTIEL = {"DA", "DP", "PA-DP", "DA-PP"}
+
+
+def premier_d4(ferrure_du_jour: Optional[str], ferrures_passees: list) -> bool:
+    """Déferré des 4 pieds aujourd'hui, jamais vu D4 dans ses courses connues (au moins une connue)."""
+    return ferrure_du_jour == "D4" and len(ferrures_passees) > 0 and "D4" not in ferrures_passees
 # Variables "fondamentales" (sans le marché)
 FEATURES_SANS_MARCHE = [f for f in FEATURES if f != "log_p_marche"]
 
@@ -71,6 +78,7 @@ class Run:
     groupe: str
     hippo: Optional[str]
     jockey: Optional[str]
+    ferrure: Optional[str] = None
 
 
 @dataclass
@@ -105,7 +113,7 @@ class FeatureBuilder:
             self._pending.append((jour, p, Run(
                 jour=jour, score=perf_score(pos, n), gagne=pos == 1, top3=pos is not None and pos <= 3,
                 incident=pos is None, distance=course.get("distance") or 0, groupe=course.get("groupe"),
-                hippo=course.get("hippodrome_code"), jockey=p.get("jockey_key"))))
+                hippo=course.get("hippodrome_code"), jockey=p.get("jockey_key"), ferrure=p.get("ferrure"))))
 
     def flush_before(self, jour: date) -> None:
         """Intègre les résultats des jours strictement antérieurs à `jour`."""
@@ -174,6 +182,9 @@ class FeatureBuilder:
             f["recul"] = ((p.get("handicap_distance") or hd_min or 0) - (hd_min or 0)) / 25.0 if hd_min else 0.0
             f["corde"] = float(p.get("place_corde") or 0) if course.get("groupe") == "PLAT" else 0.0
             f["d4"] = 1.0 if p.get("ferrure") == "D4" else 0.0
+            f["d_partiel"] = 1.0 if p.get("ferrure") in DEFERRE_PARTIEL else 0.0
+            meme_disc = [r.ferrure for r in runs if r.groupe == course.get("groupe")]
+            f["premier_d4"] = 1.0 if premier_d4(p.get("ferrure"), meme_disc) else 0.0
             f["avis_pos"] = 1.0 if (p.get("avis") or "") == "POSITIF" else 0.0
             f["avis_neg"] = 1.0 if (p.get("avis") or "") == "NEGATIF" else 0.0
             f["oeilleres"] = 1.0 if (p.get("oeilleres") or "SANS_OEILLERES") != "SANS_OEILLERES" else 0.0
@@ -186,7 +197,8 @@ class FeatureBuilder:
         return {
             "nb_courses_connues": len(runs),
             "dernieres": [{"jour": r.jour.isoformat(), "score": round(r.score, 2), "gagne": r.gagne,
-                           "top3": r.top3, "incident": r.incident, "distance": r.distance, "hippodrome": r.hippo}
+                           "top3": r.top3, "incident": r.incident, "distance": r.distance, "hippodrome": r.hippo,
+                           "ferrure": r.ferrure}
                           for r in runs[-5:][::-1]],
         }
 

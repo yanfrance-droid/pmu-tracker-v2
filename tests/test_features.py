@@ -41,3 +41,26 @@ def test_aucune_variable_post_course():
     # 'h_incidents' / 'mus_incidents' = incidents des courses PASSÉES : autorisé.
     interdits = {"ordre_arrivee", "arrivee", "position", "temps", "red_km", "incident", "rapport", "dividende"}
     assert not interdits & set(FEATURES)
+
+
+def test_premier_d4():
+    from pmutracker.features import premier_d4
+    assert premier_d4("D4", [None, "DA"]) is True          # jamais D4 avant : 1re fois
+    assert premier_d4("D4", [None, "D4"]) is False         # déjà vu D4
+    assert premier_d4("D4", []) is False                   # aucun passé connu : on ne sait pas
+    assert premier_d4("DA", [None]) is False
+
+
+def test_ferrure_dans_les_variables():
+    fb = FeatureBuilder()
+    ps = _partants(1)
+    for p in ps:
+        p["ferrure"] = None
+    fb.add_result(_course("2026-06-01"), ps)
+    today = _partants(2)
+    today[0]["ferrure"] = "D4"     # cheval 1 : déferré pour la 1re fois
+    today[1]["ferrure"] = "DP"     # cheval 2 : déferré partiel
+    f = fb.features(_course("2026-06-02", "Y"), today, {1: 2.0, 2: 3.0, 3: 6.0})
+    assert f[1]["premier_d4"] == 1.0 and f[1]["d4"] == 1.0
+    assert f[2]["d_partiel"] == 1.0 and f[2]["premier_d4"] == 0.0
+    assert f[3]["d4"] == f[3]["d_partiel"] == 0.0
