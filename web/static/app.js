@@ -36,17 +36,6 @@ const ANCIENS = { SG: "SIMPLE_GAGNANT", SP: "SIMPLE_PLACE", CG: "COUPLE_GAGNANT"
   DSQ: "DEUX_SUR_QUATRE", QUARTE: "QUARTE_PLUS", QUINTE: "QUINTE_PLUS", SUPER4: "SUPER_QUATRE" };
 const typesDe = (t) => (t.paris && t.paris.length ? t.paris.filter((k) => TYPES[k]) : Object.keys(TYPES));
 
-// ---------------------------------------------------------------- aide à la mise (Kelly prudent)
-// Fraction de Kelly pour un simple gagnant : f = (p × cote − 1) / (cote − 1). On n'en joue que le quart,
-// plafonné à 2 % du budget, et seulement pour un cheval sous-coté selon un modèle ADOPTÉ.
-const budget = () => +localStorage.getItem("budget") || 0;
-function miseConseillee(p) {
-  if (!budget() || p.esperance == null || p.esperance < 1.15 || (p.p_modele || 0) < 0.05 || !p.cote || p.cote <= 1) return null;
-  const f = Math.min(0.02, 0.25 * (p.p_modele * p.cote - 1) / (p.cote - 1));
-  const m = Math.floor((f * budget()) * 2) / 2;          // arrondi à 0,50 € inférieur
-  return m >= 1 ? m : null;
-}
-
 const tickets = () => JSON.parse(localStorage.getItem("tickets") || "{}");
 function saveTickets(t) { localStorage.setItem("tickets", JSON.stringify(t)); updateBadge(); }
 function updateBadge() {
@@ -176,8 +165,7 @@ function horseCard(p, c, t) {
         <div class="nom">${esc(p.nom)} ${p.non_partant ? '<span class="tag bad">Non partant</span>' : ""}</div>
         <div class="muted">${esc(p.jockey || "")}${p.ferrure ? " · " + esc(p.ferrure) : ""}${p.poids ? " · " + p.poids + " kg" : ""}${p.corde && c.groupe === "PLAT" ? " · corde " + p.corde : ""}</div>
         ${p.non_partant ? "" : `<div class="bar"><i style="width:${Math.min(100, (p.proba || 0) * 100 * 2)}%"></i></div>
-        <div class="muted">Gagnant <b>${pct(p.proba)}</b> · Placé <b>${pct(p.p_place)}</b>${p.p_modele != null ? ` · marché ${pct(p.p_marche)}` : ""} ${value} ${evo} ${res}</div>
-        ${(() => { const m = miseConseillee(p); return m ? `<div class="muted">💶 Mise conseillée : <b>${m.toFixed(2).replace(".", ",")} €</b> en simple gagnant</div>` : ""; })()}`}
+        <div class="muted">Gagnant <b>${pct(p.proba)}</b> · Placé <b>${pct(p.p_place)}</b>${p.p_modele != null ? ` · marché ${pct(p.p_marche)}` : ""} ${value} ${evo} ${res}</div>`}
       </div>
       <div class="cote"><b>${p.cote ? p.cote.toFixed(1) : "–"}</b><span class="muted">${p.cote_tabac ? "tabac " + p.cote_tabac.toFixed(1) : ""}</span></div>
       ${p.non_partant ? "" : `<button class="add ${sel ? "on" : ""}" data-n="${p.num}" aria-label="Ajouter au ticket">${sel ? "✓" : "+"}</button>`}
@@ -204,13 +192,8 @@ function renderTicket() {
   }
   localStorage.setItem("tickets", JSON.stringify(t0));
   const all = Object.values(t0);
-  const budgetCarte = `<div class="card"><b>Mon budget de jeu</b>
-    <div class="muted">Sert à calculer une mise conseillée (prudente : 2 % du budget au maximum) sur les chevaux
-      sous-cotés, quand le modèle est adopté. Laissez vide pour ne pas l'utiliser.</div>
-    <input type="number" min="0" step="10" id="budget" placeholder="ex. 200" value="${budget() || ""}" style="margin-top:8px"></div>`;
   if (!all.length) {
-    $("#view").innerHTML = '<div class="card muted">Aucun ticket. Ouvrez une course et touchez <b>+</b> à côté des chevaux à jouer.</div>' + budgetCarte;
-    bindBudget();
+    $("#view").innerHTML = '<div class="card muted">Aucun ticket. Ouvrez une course et touchez <b>+</b> à côté des chevaux à jouer.</div>';
     return;
   }
   $("#view").innerHTML = all.map((t) => {
@@ -230,25 +213,18 @@ function renderTicket() {
       ${ok ? "" : `<div class="banner warn" style="margin:0">Ce pari se joue avec ${min === max ? min : min + " à " + max} cheval(aux).</div>`}
       <div data-proba class="muted"></div>
       <label class="muted">Mise de base (€)</label><input type="number" min="0.5" step="0.5" value="${t.mise}" data-mise>
-      <div data-total class="muted" style="margin-top:4px"></div>
       <button class="btn ghost" data-open>Voir la course</button>
       <button class="btn ghost" data-del>Supprimer ce ticket</button>
     </div>`;
-  }).join("") + '<p class="muted">Affichez cet écran au comptoir ou recopiez-le sur votre fiche. Le ticket est gardé sur ce téléphone.</p>' + budgetCarte;
-  bindBudget();
+  }).join("") + '<p class="muted">Affichez cet écran au comptoir ou recopiez-le sur votre fiche. Le ticket est gardé sur ce téléphone.</p>';
   document.querySelectorAll("[data-t]").forEach((el) => {
     const id = el.dataset.t;
     el.querySelector("[data-type]").onchange = (e) => { const t = tickets(); t[id].type = e.target.value; saveTickets(t); renderTicket(); };
-    el.querySelector("[data-mise]").onchange = (e) => { const t = tickets(); t[id].mise = +e.target.value; saveTickets(t); renderTicket(); };
+    el.querySelector("[data-mise]").onchange = (e) => { const t = tickets(); t[id].mise = +e.target.value; saveTickets(t); };
     el.querySelector("[data-del]").onclick = () => { const t = tickets(); delete t[id]; saveTickets(t); renderTicket(); };
     el.querySelector("[data-open]").onclick = () => { selectTab("courses", false); openCourse(id); };
     remplirProbaTicket(el, tickets()[id]);
   });
-}
-
-function bindBudget() {
-  const b = $("#budget");
-  if (b) b.onchange = () => { localStorage.setItem("budget", String(Math.max(0, +b.value || 0))); };
 }
 
 async function remplirProbaTicket(el, t) {
@@ -262,9 +238,7 @@ async function remplirProbaTicket(el, t) {
     el.querySelector("[data-proba]").innerHTML = `<div class="stat" style="margin:6px 0;text-align:left">
         Chance d'obtenir un rapport : <b>${pct(d.proba)}</b>
         ${d.detail.length > 1 ? `<ul style="margin:4px 0 0;padding-left:18px">${d.detail.map((x) => `<li>${esc(x.gain)} : ${pct(x.proba)}</li>`).join("")}</ul>` : ""}
-        <div class="muted">Estimation d'après les ${esc(d.source)}. Un rapport n'est pas toujours supérieur à la mise.</div></div>`;
-    el.querySelector("[data-total]").innerHTML = `${d.combinaisons} combinaison(s) × ${(+t.mise).toFixed(2).replace(".", ",")} €
-      = <b>${(d.combinaisons * t.mise).toFixed(2).replace(".", ",")} €</b>`;
+        <div class="muted">${d.combinaisons > 1 ? d.combinaisons + " combinaisons · " : ""}Estimation d'après les ${esc(d.source)}.</div></div>`;
   } catch (e) { /* hors ligne : on affiche le ticket sans les chances */ }
 }
 
@@ -353,10 +327,11 @@ async function renderNextcloud() {
       <button class="btn ghost" id="nc-test">Tester</button>
       <button class="btn ghost" id="nc-now">Sauvegarder maintenant</button>
     </div>
-    <div id="nc-msg" class="muted" style="margin-top:8px">${r.dernier_envoi
-      ? `Dernier envoi : ${new Date(r.dernier_envoi).toLocaleString("fr-FR")} — <span class="${ok ? "pos" : "neg"}">${esc(r.dernier_resultat)}</span>`
-      : "Aucun envoi pour l’instant."}</div>`;
-  const msg = (t, good) => ($("#nc-msg").innerHTML = `<span class="${good ? "pos" : "neg"}">${esc(t)}</span>`);
+    <div id="nc-msg" style="margin-top:8px">${r.dernier_envoi
+      ? `<div class="banner ${ok ? "ok" : "bad"}" style="margin:0">${ok ? "✅" : "❌"} Dernier envoi : ${new Date(r.dernier_envoi).toLocaleString("fr-FR")} — ${esc(r.dernier_resultat)}</div>`
+      : '<div class="muted">Aucun envoi pour l’instant.</div>'}</div>`;
+  const msg = (t, good, enCours) => ($("#nc-msg").innerHTML = enCours ? `<div class="banner info" style="margin:0">⏳ ${esc(t)}</div>`
+    : `<div class="banner ${good ? "ok" : "bad"}" style="margin:0">${good ? "✅" : "❌"} ${esc(t)}</div>`);
   const post = async (url, body) => {
     const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
     const data = await resp.json();
@@ -375,7 +350,7 @@ async function renderNextcloud() {
   for (const [id, url, wait] of [["#nc-test", "/api/reglages/nextcloud/tester", "Test en cours…"],
                                  ["#nc-now", "/api/reglages/nextcloud/maintenant", "Envoi en cours…"]]) {
     $(id).onclick = async () => {
-      msg(wait, true);
+      msg(wait, true, true);
       try { await save(); $("#nc-pass").value = ""; const r3 = await post(url); msg(r3.message, r3.ok); }
       catch (e) { msg(e.message, false); }
     };

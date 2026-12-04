@@ -12,7 +12,7 @@ qui tourne seule sur un serveur Docker.
 | Écran | Contenu |
 |---|---|
 | **Courses** | Programme du jour (date, réunions), puis pour chaque course : cotes en direct, probabilité de victoire de chaque cheval, étiquettes **Sous-coté / Surcoté**, évolution de la cote, fiche détaillée (forme, musique décodée, jockey/driver et entraîneur sur 90 jours, alertes). |
-| **Ticket** | Composez votre pari avec le pouce (+ sur chaque cheval). Seuls les paris **réellement proposés sur la course** sont listés (simple, couplé, couplé ordre, 2 sur 4, trio, trio ordre, tiercé, quarté+, quinté+, multi, mini multi, super 4). L'appli affiche la **chance d'obtenir un rapport** (détail ordre / désordre / bonus), le nombre de combinaisons et le coût total, puis les numéros en très gros pour le comptoir. **Budget de jeu** facultatif → mise conseillée prudente sur les chevaux sous-cotés. |
+| **Ticket** | Composez votre pari avec le pouce (+ sur chaque cheval). Seuls les paris **réellement proposés sur la course** sont listés (simple, couplé, couplé ordre, 2 sur 4, trio, trio ordre, tiercé, quarté+, quinté+, multi, mini multi, super 4). L'appli affiche la **chance d'obtenir un rapport** (détail ordre / désordre / bonus), le nombre de combinaisons, puis les numéros en très gros pour le comptoir. |
 | **Bilan** | Le bilan **réel** : 3 minutes avant chaque départ, l'appli enregistre son choix (et celui du favori) **sans pouvoir le modifier ensuite**, puis le confronte à l'arrivée et aux rapports officiels. Taux de réussite, rendement, résultat en € pour 1 € par pari, intervalle de confiance. |
 | **Santé** | Le collecteur tourne-t-il ? Combien de courses en base ? Le modèle est-il adopté ou non ? Journal des erreurs. Réglage facultatif de la **sauvegarde quotidienne sur Nextcloud**. |
 
@@ -29,9 +29,7 @@ qui tourne seule sur un serveur Docker.
    Ces étiquettes n'apparaissent que si le modèle est adopté (sinon la probabilité affichée *est* la cote).
 5. **Placé et combinaisons** : méthode « Harville escompté » (2e place tirée avec des poids p^λ2, 3e avec p^λ3…),
    λ calibrés sur nos arrivées réelles par discipline. Sert aux chances « Placé » et aux chances de chaque ticket.
-6. **Mise conseillée** : quart de Kelly `¼ × (p × cote − 1) / (cote − 1)` du budget, plafonné à 2 %, uniquement
-   pour un cheval sous-coté d'après un modèle adopté. Attention : la cote finale (pari mutuel) peut bouger après votre pari.
-7. Réentraînement automatique chaque lundi à 04:30.
+6. Réentraînement automatique chaque lundi à 04:30.
 
 ## Installation (serveur Docker)
 
