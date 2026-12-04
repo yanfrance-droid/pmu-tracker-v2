@@ -1,0 +1,43 @@
+# PMU Tracker v2
+#   docker compose up -d --build
+# Le site écoute sur le port PMU_PORT (8502 par défaut) de la machine.
+name: pmu-tracker
+
+x-commun: &commun
+  build: .
+  image: pmu-tracker:latest
+  restart: unless-stopped
+  environment:
+    TZ: Europe/Paris
+    PMU_DATA_DIR: /data
+    PMU_HISTORIQUE_JOURS: ${PMU_HISTORIQUE_JOURS:-183}
+    PMU_RATE_PER_SECOND: ${PMU_RATE_PER_SECOND:-6}
+  volumes:
+    - pmu_data:/data
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  web:
+    <<: *commun
+    container_name: pmu-web
+    ports:
+      - "${PMU_PORT:-8502}:8000"
+    mem_limit: 768m
+
+  collector:
+    <<: *commun
+    container_name: pmu-collector
+    command: ["python", "-m", "pmutracker.collector"]
+    healthcheck:
+      test: ["CMD", "python", "-m", "pmutracker.healthcheck", "collector"]
+      interval: 60s
+      timeout: 10s
+      start_period: 120s
+      retries: 3
+    mem_limit: 1g
+
+volumes:
+  pmu_data:
+    name: pmu_data

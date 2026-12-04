@@ -69,23 +69,31 @@ def programme_view(d: date) -> list[dict]:
 
 # ------------------------------------------------------------------ état historique (cache)
 
-def _signature(con) -> str:
-    r = con.execute("SELECT COUNT(*), MAX(updated_at) FROM courses WHERE arrivee_definitive=1").fetchone()
+def _signature(con, d: date) -> str:
+    r = con.execute("SELECT COUNT(*), MAX(updated_at) FROM courses WHERE arrivee_definitive=1 AND jour < ?",
+                    (d.isoformat(),)).fetchone()
     return f"{r[0]}|{r[1]}"
 
 
+SIGNATURE_TTL = 300   # s : fréquence max de vérification (le collecteur tourne dans un autre processus)
+
+
 def state_for(d: date) -> FeatureBuilder:
-    """Statistiques arrêtées à la veille de d (seuls les jours < d comptent) : un cache par jour suffit.
-    Le cache est vidé quand de nouveaux jours passés sont chargés (invalidate_state)."""
+    """Statistiques arrêtées à la veille de d (seuls les jours < d comptent), mises en cache.
+    Le cache est reconstruit si l'historique antérieur à d a changé (rattrapage nocturne, amorçage)."""
     with _lock:
         hit = _state_cache.get(d)
-        if hit:
-            return hit[1]
+        if hit and time.time() - hit[0] < SIGNATURE_TTL:
+            return hit[2]
         with db.session() as con:
+            sig = _signature(con, d)
+            if hit and hit[1] == sig:
+                _state_cache[d] = (time.time(), sig, hit[2])
+                return hit[2]
             fb = build_state(con, d)
         if len(_state_cache) > 3:
             _state_cache.clear()
-        _state_cache[d] = (None, fb)
+        _state_cache[d] = (time.time(), sig, fb)
         return fb
 
 
