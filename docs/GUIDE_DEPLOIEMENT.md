@@ -2,7 +2,7 @@
 
 Cible : votre hôte Docker existant (ex. 192.168.0.59, VM ou LXC sous Proxmox sur l'EliteDesk).
 Ressources constatées : ~150–300 Mo de RAM au total, CPU quasi nul (quelques secondes le lundi pour le réentraînement),
-~200 à 400 Mo de disque pour 6 mois (archive brute compressée + base).
+~200 à 400 Mo de disque pour 12 mois (archive brute compressée + base).
 
 ## 1. Publier le dépôt (sur votre PC)
 
@@ -26,7 +26,7 @@ cd pmu-tracker
 
 ### Option : démarrer avec l'historique déjà téléchargé sur le PC
 
-Évite 1 à 2 h de téléchargement. Depuis le PC (PowerShell) :
+Évite 3 à 4 h de téléchargement. Depuis le PC (PowerShell) :
 
 ```powershell
 scp -r "C:\…\pmu_tracker_v2\data" <utilisateur>@192.168.0.59:~/pmu-seed
@@ -37,7 +37,7 @@ puis sur le serveur : `./install.sh --seed ~/pmu-seed`
 ### Option : Portainer
 
 *Stacks → Add stack → Repository* : URL du dépôt, fichier `docker-compose.yml`. Variables facultatives :
-`PMU_PORT` (8502), `PMU_HISTORIQUE_JOURS` (183). Portainer construit l'image et démarre les deux services ;
+`PMU_PORT` (8502), `PMU_HISTORIQUE_JOURS` (365). Portainer construit l'image et démarre les deux services ;
 l'historique se télécharge tout seul. Pour mettre à jour : *Pull and redeploy*.
 
 ## 3. Vérifier
@@ -85,7 +85,7 @@ sur la box). Tailscale ou un proxy authentifié uniquement.
     sh -c 'cd /tmp && tar xzf /s/<fichier>.tar.gz && cp pmu.db /data/pmu.db && chown 1000:1000 /data/pmu.db'
   docker compose up -d
   ```
-- Même en cas de perte totale, `./install.sh` sur une base vide retélécharge 6 mois d'historique.
+- Même en cas de perte totale, `./install.sh` sur une base vide retélécharge 12 mois d'historique.
 
 ## 6. Dépannage
 

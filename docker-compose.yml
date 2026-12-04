@@ -10,7 +10,7 @@ x-commun: &commun
   environment:
     TZ: Europe/Paris
     PMU_DATA_DIR: /data
-    PMU_HISTORIQUE_JOURS: ${PMU_HISTORIQUE_JOURS:-183}
+    PMU_HISTORIQUE_JOURS: ${PMU_HISTORIQUE_JOURS:-365}
     PMU_RATE_PER_SECOND: ${PMU_RATE_PER_SECOND:-6}
   volumes:
     - pmu_data:/data

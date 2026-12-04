@@ -1,7 +1,7 @@
 # Avancement de la mission 2 (mis à jour au fil de l'eau)
 
 - [x] Client API PMU robuste (`pmutracker/api.py`)
-- [x] Archive brute + remplissage 6 mois (`pmutracker/backfill.py`, en cours)
+- [x] Archive brute + remplissage 12 mois (`pmutracker/backfill.py`, en cours : 2 passes de 6 mois)
 - [x] Base structurée + chargement (`pmutracker/db.py`, `ingest.py`, `parsing.py`)
 - [x] Statistiques historiques sans fuite (`pmutracker/features.py`)
 - [x] Modèle de probabilités + validation vs marché (`pmutracker/model.py`)
@@ -12,5 +12,6 @@
 - [x] Docker, install.sh, update.sh, guide de déploiement Proxmox/Tailscale
 - [ ] Rapport final v2
 
-Reprise : relancer `python -m pmutracker.backfill --days 183 --end 2026-12-03` (reprend où il s'est arrêté),
+Reprise : relancer `python -m pmutracker.backfill --days 183 --end 2026-12-03` puis
+`python -m pmutracker.backfill --days 182 --end 2026-06-03` (chacun reprend où il s'est arrêté),
 puis `python -m pmutracker.ingest`, puis `python -m pmutracker.model`.

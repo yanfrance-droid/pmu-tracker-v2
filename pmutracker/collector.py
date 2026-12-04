@@ -6,7 +6,7 @@ Toutes les minutes :
 - arrivées et rapports officiels récupérés après la course, puis chargés en base.
 Chaque nuit (03:00) : sauvegarde de la base, rattrapage des 7 derniers jours.
 Chaque lundi (04:30) : réentraînement et validation du modèle.
-Premier démarrage sur une base vide : l'historique (PMU_HISTORIQUE_JOURS, 183 par défaut) est téléchargé
+Premier démarrage sur une base vide : l'historique (PMU_HISTORIQUE_JOURS, 365 par défaut) est téléchargé
 en arrière-plan, sans bloquer la surveillance des courses du jour, puis le modèle est entraîné.
 """
 from __future__ import annotations
@@ -153,7 +153,7 @@ def amorcage(jours: int) -> None:
 
 
 def lancer_amorcage_si_besoin() -> None:
-    jours = int(os.environ.get("PMU_HISTORIQUE_JOURS", "183"))
+    jours = int(os.environ.get("PMU_HISTORIQUE_JOURS", "365"))
     with db.session() as con:
         fait = _meta_get(con, "amorcage") == "termine"
         nb = con.execute("SELECT COUNT(*) FROM courses WHERE arrivee_definitive=1").fetchone()[0]

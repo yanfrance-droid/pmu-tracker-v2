@@ -56,7 +56,7 @@ def fetch_day(d: date, root: str = RAW_DIR, workers: int = 6, refresh_programme:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("--days", type=int, default=183)
+    p.add_argument("--days", type=int, default=365)
     p.add_argument("--end", type=str, default=None, help="AAAA-MM-JJ (défaut : hier)")
     a = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")

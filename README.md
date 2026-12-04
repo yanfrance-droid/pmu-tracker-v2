@@ -19,7 +19,7 @@ qui tourne seule sur un serveur Docker.
 ## Comment sont calculées les probabilités
 
 1. **Point de départ : le marché.** La probabilité implicite d'une cote est `(1/cote) / Σ(1/cotes)`.
-2. **Historique local** (6 mois, mis à jour chaque nuit) : forme récente du cheval, régularité, incidents,
+2. **Historique local** (12 mois, mis à jour chaque nuit) : forme récente du cheval, régularité, incidents,
    jockey/driver et entraîneur sur 90 jours, aptitude distance/hippodrome/discipline, gains, etc.
    Seules les courses **antérieures au jour de la course** sont utilisées (aucune triche avec le futur).
 3. **Un modèle par famille** (trot, plat, obstacle) corrige la probabilité du marché.
@@ -37,7 +37,7 @@ cd pmu-tracker
 ```
 
 Puis ouvrez `http://IP-DU-SERVEUR:8502`. Au premier démarrage sur une base vide, le collecteur télécharge
-6 mois d'historique en arrière-plan (1 à 2 h) ; l'appli est utilisable pendant ce temps.
+12 mois d'historique en arrière-plan (environ 3 à 4 h) ; l'appli est utilisable pendant ce temps.
 
 Mise à jour : `./update.sh` — Sauvegarde à la demande : `./backup.sh`.
 
@@ -59,7 +59,7 @@ pour pouvoir tout recalculer), `models/`, `backups/`.
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-python -m pmutracker.backfill --days 183     # historique brut
+python -m pmutracker.backfill --days 365     # historique brut
 python -m pmutracker.ingest                  # chargement en base
 python -m pmutracker.model                   # entraînement + validation
 uvicorn web.server:app --reload --port 8502  # site
