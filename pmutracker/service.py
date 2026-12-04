@@ -10,7 +10,7 @@ from typing import Optional
 
 import numpy as np
 
-from . import api, arrivees, db, ingest, model, parsing
+from . import api, arrivees, db, ingest, model, parsing, potentiel
 from .config import RAW_DIR
 from .features import FeatureBuilder, build_state, musique_stats
 from .parsing import parse_musique
@@ -65,6 +65,7 @@ def programme_view(d: date) -> list[dict]:
             "depart_ts": c["depart_ts"], "discipline": parsing.DISCIPLINE_LABEL.get(c["discipline"], c["discipline"]),
             "distance": c["distance"], "partants": c["nb_partants"], "quinte": bool(c["quinte"]),
             "terminee": bool(c["arrivee_definitive"]), "prediction_figee": c["course_id"] in preds,
+            "potentiel": potentiel.evaluer(c),
         })
     return {"erreur": erreur, "reunions": sorted(reunions.values(), key=lambda x: x["reunion"])}
 
@@ -261,7 +262,8 @@ def course_view(cid: str, refresh: bool = False) -> dict:
                    "terminee": terminee, "arrivee": json.loads(c["arrivee"] or "[]"), "quinte": bool(c["quinte"]),
                    "paris": json.loads(c["paris"] or "[]"),
                    "paris_proposes": arrivees.paris_proposes(json.loads(c["paris"] or "[]")),
-                   "places_payees": arrivees.nb_places_payees(sum(1 for r in runners if not r["non_partant"]))},
+                   "places_payees": arrivees.nb_places_payees(sum(1 for r in runners if not r["non_partant"])),
+                   "potentiel": potentiel.evaluer(c)},
         "partants": runners,
         "modele": {"statut": statut_modele, "version": (mod or {}).get("version"),
                    "message": _message_modele(statut_modele)},

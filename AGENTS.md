@@ -20,6 +20,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/service.py` | vues programme / course, ticket, pronostics figés |
 | `pmutracker/bilan.py` | bilan réel sur pronostics figés |
 | `pmutracker/collector.py` | collecteur 24 h/24 (cotes, résultats, nuit, lundi, amorçage) |
+| `pmutracker/potentiel.py` | pastille de potentiel d'une course (formule de l'appli d'origine) |
 | `pmutracker/nextcloud.py` | sauvegarde Nextcloud facultative (WebDAV) |
 | `web/server.py`, `web/static/` | API FastAPI + appli mobile (PWA, sans framework) |
 | `tests/` | tests automatiques (pytest) |
@@ -41,7 +42,10 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 7. **Le collecteur ne meurt jamais** : toute erreur est journalisée dans la table `sante` et la boucle continue.
 8. **Secrets** : le mot de passe Nextcloud reste dans `data/reglages.json`, n'est jamais renvoyé par l'API et est
    effacé si l'adresse ou l'utilisateur change. Aucune donnée (`data/`, `.env`) dans git.
-9. **Nettoyage Docker** : jamais de `prune -a` ni de suppression de volume dans les scripts.
+9. **Pas de régression par rapport à l'appli d'origine** (`../pmu_tracker`, en lecture seule) : programme et heures
+   de départ, détection du Quinté+, pastilles de potentiel 🟢/🟠/🔴 (`pmutracker/potentiel.py`, formule identique),
+   musique, ferrure. Toute fonction visible de l'origine doit exister dans la v2 ou son retrait être décidé par l'utilisateur.
+10. **Nettoyage Docker** : jamais de `prune -a` ni de suppression de volume dans les scripts.
 
 ## À chaque commit (obligatoire)
 

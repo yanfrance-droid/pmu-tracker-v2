@@ -81,3 +81,9 @@ td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: lef
 .spinner { margin: 40px auto; width: 36px; height: 36px; border: 4px solid var(--chip); border-top-color: var(--brand2);
   border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.tag.quinte { background: #ffe4e6; color: #be123c; font-weight: 800; }
+.banner.quinte { background: #be123c; color: #fff; font-weight: 800; text-align: center; }
+.course-item.quinte { border-top: 4px solid #e11d48; }
+.quinte-du-jour { background: #fff1f2; border: 2px solid #e11d48; }
+@media (prefers-color-scheme: dark) { .quinte-du-jour { background: #3a1219; } }
+.course-item .voyant { font-size: 18px; margin-top: 4px; text-align: center; }

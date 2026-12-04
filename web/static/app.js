@@ -73,6 +73,12 @@ async function renderProgramme() {
       <button id="d-next" aria-label="Jour suivant">›</button>
     </div>
     ${p.erreur ? `<div class="banner bad">${esc(p.erreur)}</div>` : ""}
+    ${reus.flatMap((x) => x.courses.filter((c) => c.quinte).map((c) => ({ ...c, hippo: x.hippodrome, reunion: x.reunion })))
+      .map((q) => `<button class="card course-item row quinte-du-jour" data-c="${q.course_id}">
+        <div class="hour">${esc(q.heure)}</div>
+        <div style="flex:1;min-width:0"><div class="name">⭐ Quinté+ du jour · R${q.reunion} C${q.course}</div>
+          <div class="muted">${esc(q.hippo)} · ${esc(q.libelle)}</div></div>
+        <div style="font-size:22px">›</div></button>`).join("")}
     <div class="chips">${reus.map((x) => `<button class="chip ${x.reunion === st.reunion ? "active" : ""}" data-r="${x.reunion}">
       R${x.reunion} · ${esc(x.hippodrome)}${x.pays && x.pays !== "FRA" ? " (" + esc(x.pays) + ")" : ""}</button>`).join("")}</div>
     ${!r ? '<div class="card muted">Aucune réunion ce jour.</div>' : r.courses.map((c) => {
@@ -80,11 +86,12 @@ async function renderProgramme() {
       const etat = c.terminee ? '<span class="tag">Arrivée</span>'
         : mins != null && mins >= 0 && mins <= 60 ? `<span class="tag gold">Dans ${mins} min</span>`
         : mins != null && mins < 0 ? '<span class="tag">En cours / attente</span>' : "";
-      return `<button class="card course-item row" data-c="${c.course_id}">
-        <div class="hour">${esc(c.heure)}</div>
+      const pt = c.potentiel || {};
+      return `<button class="card course-item row ${c.quinte ? "quinte" : ""}" data-c="${c.course_id}">
+        <div class="hour">${esc(c.heure)}<div class="voyant" title="${esc(pt.label || "")}">${pt.voyant || ""}</div></div>
         <div style="flex:1;min-width:0"><div class="name">C${c.course} · ${esc(c.libelle)}</div>
           <div class="muted">${esc(c.discipline)} · ${c.distance} m · ${c.partants} partants</div>
-          <div>${c.quinte ? '<span class="tag gold">Quinté+</span>' : ""}${etat}</div></div>
+          <div>${c.quinte ? '<span class="tag quinte">⭐ QUINTÉ+</span>' : ""}<span class="tag">${pt.voyant || ""} ${esc(pt.label || "")}</span>${etat}</div></div>
         <div style="font-size:22px;color:var(--muted)">›</div></button>`;
     }).join("")}`;
   $("#d-prev").onclick = () => shiftDay(-1);
@@ -116,7 +123,10 @@ async function renderCourse(refresh = false) {
       <div style="font-weight:800;font-size:18px">${esc(c.libelle)}</div>
       <div class="muted">${esc(c.heure)} · ${esc(c.discipline)} · ${c.distance} m${c.terrain ? " · Terrain : " + esc(c.terrain) : ""}
         ${c.depart_type ? " · " + esc(c.depart_type.toLowerCase()) : ""} · ${(c.allocation || 0).toLocaleString("fr-FR")} €</div>
-      <div style="margin-top:6px">${c.quinte ? '<span class="tag gold">Quinté+</span>' : ""}
+      ${c.quinte ? '<div class="banner quinte" style="margin:8px 0 0">⭐ COURSE ÉVÉNEMENT DU QUINTÉ+ DE CE JOUR</div>' : ""}
+      ${c.potentiel ? `<div class="muted" style="margin-top:6px">Indicateur de potentiel de la course : ${c.potentiel.voyant}
+        <b>${esc(c.potentiel.label.toUpperCase())}</b> (score ${c.potentiel.score}/100 · ${esc(c.potentiel.motifs)})</div>` : ""}
+      <div style="margin-top:6px">
         ${c.terminee ? `<span class="tag">Arrivée : ${ordre.slice(0, 5).join(" - ")}</span>`
           : mins != null && mins >= 0 ? `<span class="tag gold">Départ dans ${mins} min</span>` : ""}
         ${v.cotes_mises_a_jour ? `<span class="tag">Cotes de ${esc(v.cotes_mises_a_jour)}</span>` : ""}</div>

@@ -126,7 +126,25 @@ pour les places). λ2, λ3, λ4 calibrés par maximum de vraisemblance sur nos a
 - Pari mutuel : les cotes bougent jusqu'au départ et le prélèvement rend le rendement moyen négatif. Un pronostic
   n'est rentable que s'il repère des chevaux **sous-estimés** par le marché, pas seulement des chevaux qui gagnent.
 
-## 9. Repères chiffrés (audit, 2 301 courses, août–déc. 2026)
+## 9. Pastille de potentiel d'une course (reprise de l'appli d'origine) [APPLI]
+
+Indicateur **informatif** (enjeux, lisibilité), pas une probabilité. Score sur 100 :
+
+| Critère | Points |
+|---|---|
+| Événement | Quinté+ 25 ; sinon Pick 5 15 |
+| Partants | ≥ 14 : 25 ; ≥ 12 : 20 ; ≥ 10 : 15 ; ≥ 8 : 8 ; sinon 0 |
+| Allocation | ≥ 50 000 € : 20 ; ≥ 28 000 € : 14 ; ≥ 18 000 € : 8 ; sinon 2 |
+| Nombre de paris proposés | ≥ 16 : 15 ; ≥ 13 : 10 ; sinon 3 |
+| Discipline | attelé / plat 15 ; monté 10 ; obstacle 6 ; autre 8 |
+
+🟢 Haut potentiel ≥ 65 · 🟠 Potentiel intermédiaire ≥ 40 · 🔴 Faible potentiel < 40.
+
+**Quinté+ du jour** : course dont les paris contiennent `QUINTE_PLUS` / `E_QUINTE_PLUS`, ou signalée `evenement`.
+**Heure de départ** : `heureDepart` (ms) affichée en heure française ; le `timezoneOffset` de l'API vaut toujours
+l'heure de Paris, y compris pour les réunions étrangères [OBS].
+
+## 10. Repères chiffrés (audit, 2 301 courses, août–déc. 2026)
 
 | Méthode | Gagnant | Placé | Rendement simple gagnant |
 |---|---|---|---|
@@ -135,7 +153,7 @@ pour les places). λ2, λ3, λ4 calibrés par maximum de vraisemblance sur nos a
 
 Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'eau, dans l'onglet **Bilan**.
 
-## 10. Glossaire
+## 11. Glossaire
 
 - **Favori** : cheval à la cote la plus basse.
 - **Cote de référence** : cote du matin ; **cote directe** : cote du moment.

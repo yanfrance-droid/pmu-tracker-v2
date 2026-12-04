@@ -3,6 +3,15 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.3] — 2026-12-05
+### Corrigé (régression par rapport à l'appli d'origine)
+- **Pastilles de potentiel 🟢 / 🟠 / 🔴** rétablies sur chaque course, avec exactement la même formule et les mêmes
+  seuils que l'appli d'origine (événement Quinté+ / Pick 5, partants, allocation, offre de paris, discipline).
+- Quinté+ du jour **mis en avant** en haut du programme, bandeau « Course événement du Quinté+ de ce jour » sur sa page,
+  détection aussi par le signal `evenement` du PMU (même règle que l'origine).
+### Vérifié
+- Heures de départ identiques à l'appli d'origine (heure française), contrôlé sur 20 réunions FR et étrangères.
+
 ## [2.0.2] — 2026-12-05
 ### Ajouté
 - `CHANGELOG.md` (ce fichier), base de connaissances `docs/BASE_DE_CONNAISSANCES.md`, `AGENTS.md` complet.

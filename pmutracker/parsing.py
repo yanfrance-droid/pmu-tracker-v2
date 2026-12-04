@@ -124,7 +124,8 @@ def parse_course(c: dict, r: dict, d: date) -> dict:
         allocation=int(c.get("montantPrix") or 0), nb_partants=int(c.get("nombreDeclaresPartants") or 0),
         categorie=c.get("categorieParticularite"), conditions=c.get("conditions"),
         terrain=pen.get("intitule"),
-        quinte=int(any(p.get("typePari") in ("QUINTE_PLUS", "E_QUINTE_PLUS") for p in c.get("paris", []))),
+        quinte=int(any(p.get("typePari") in ("QUINTE_PLUS", "E_QUINTE_PLUS") for p in c.get("paris", []))
+                   or bool(c.get("evenement"))),      # même règle que l'appli d'origine
         paris=json.dumps(sorted({p.get("typePari") for p in c.get("paris", []) if p.get("typePari")})),
         statut=c.get("statut"), arrivee=json.dumps(arrivee),
         arrivee_definitive=int(bool(c.get("arriveeDefinitive"))),
