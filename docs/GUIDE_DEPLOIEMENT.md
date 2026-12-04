@@ -1,0 +1,98 @@
+# Guide de déploiement — serveur Docker (Proxmox)
+
+Cible : votre hôte Docker existant (ex. 192.168.0.59, VM ou LXC sous Proxmox sur l'EliteDesk).
+Ressources constatées : ~150–300 Mo de RAM au total, CPU quasi nul (quelques secondes le lundi pour le réentraînement),
+~200 à 400 Mo de disque pour 6 mois (archive brute compressée + base).
+
+## 1. Publier le dépôt (sur votre PC)
+
+Le dépôt git est prêt dans `pmu_tracker_v2/` (rien n'a été poussé). Vérifiez, puis :
+
+```bash
+git remote add origin https://github.com/<vous>/pmu-tracker.git
+git push -u origin main
+```
+
+`data/` (base, archives, modèles) est exclu par `.gitignore` : rien de volumineux ni de personnel n'est publié.
+
+## 2. Installer sur le serveur
+
+```bash
+ssh <utilisateur>@192.168.0.59
+git clone https://github.com/<vous>/pmu-tracker.git
+cd pmu-tracker
+./install.sh                 # port 8502 par défaut (8501 reste libre pour l'ancienne appli)
+```
+
+### Option : démarrer avec l'historique déjà téléchargé sur le PC
+
+Évite 1 à 2 h de téléchargement. Depuis le PC (PowerShell) :
+
+```powershell
+scp -r "C:\…\pmu_tracker_v2\data" <utilisateur>@192.168.0.59:~/pmu-seed
+```
+
+puis sur le serveur : `./install.sh --seed ~/pmu-seed`
+
+### Option : Portainer
+
+*Stacks → Add stack → Repository* : URL du dépôt, fichier `docker-compose.yml`. Variables facultatives :
+`PMU_PORT` (8502), `PMU_HISTORIQUE_JOURS` (183). Portainer construit l'image et démarre les deux services ;
+l'historique se télécharge tout seul. Pour mettre à jour : *Pull and redeploy*.
+
+## 3. Vérifier
+
+- `http://192.168.0.59:8502` → programme du jour ;
+- onglet **Santé** : « ✅ En marche » (le collecteur donne signe de vie chaque minute) ;
+- `docker compose ps` → `web` et `collector` en `healthy` ;
+- `docker compose logs -f collector` → instantanés de cotes, arrivées, amorçage.
+
+## 4. Utiliser sur le téléphone (et l'installer comme une appli)
+
+Sur le Wi-Fi de la maison, `http://192.168.0.59:8502` fonctionne directement dans le navigateur.
+
+Pour **l'installer** (icône sur l'écran d'accueil, plein écran, mode hors ligne) et pour l'utiliser **dehors**
+(au point PMU), il faut une adresse **HTTPS**. La solution recommandée, sans ouvrir de port sur votre box :
+
+### Tailscale (gratuit, privé)
+
+1. Installez Tailscale sur le serveur Docker (ou sur un LXC du même réseau) et sur le téléphone, même compte.
+2. Dans la console Tailscale : *DNS → activer MagicDNS et HTTPS Certificates*.
+3. Sur le serveur :
+   ```bash
+   sudo tailscale serve --bg 8502
+   ```
+   → l'appli est disponible sur `https://<nom-machine>.<votre-tailnet>.ts.net`, **uniquement pour vos appareils**.
+4. Sur le téléphone, ouvrez cette adresse puis :
+   - **iPhone (Safari)** : bouton Partager → « Sur l'écran d'accueil » ;
+   - **Android (Chrome)** : menu ⋮ → « Installer l'application ».
+
+Alternative si vous avez déjà un reverse proxy (Nginx Proxy Manager, Traefik, Caddy) avec certificat :
+pointez-le vers `http://192.168.0.59:8502`, **en le protégeant** (liste d'accès / authentification).
+
+### Sécurité
+
+L'appli n'a **pas de mot de passe** : ne l'exposez **jamais** directement sur Internet (pas de redirection de port
+sur la box). Tailscale ou un proxy authentifié uniquement.
+
+## 5. Sauvegardes et restauration
+
+- Automatique : chaque nuit à 03:00, copie de la base dans le volume (`/data/backups`, 7 copies).
+- À la demande : `./backup.sh` → `sauvegardes/pmu_AAAAMMJJ_HHMM.tar.gz`.
+- Restaurer : arrêter (`docker compose down`), copier la base sauvegardée dans le volume :
+  ```bash
+  docker run --rm -v pmu_data:/data -v "$PWD/sauvegardes":/s --user 0 pmu-tracker:latest \
+    sh -c 'cd /tmp && tar xzf /s/<fichier>.tar.gz && cp pmu.db /data/pmu.db && chown 1000:1000 /data/pmu.db'
+  docker compose up -d
+  ```
+- Même en cas de perte totale, `./install.sh` sur une base vide retélécharge 6 mois d'historique.
+
+## 6. Dépannage
+
+| Symptôme | Cause probable / action |
+|---|---|
+| Santé : « Arrêté ou en retard » | `docker compose logs collector` ; `docker compose restart collector` |
+| Message « Service PMU indisponible » | l'API PMU ne répond pas (maintenance) : l'appli réessaie seule ; les dernières données restent affichées hors ligne |
+| Probabilités = cotes | normal tant que le modèle n'est pas **adopté** (voir Santé) : il ne bat pas le marché de façon prouvée |
+| Le bilan reste vide | il se remplit au fil des jours : un pronostic n'est compté que s'il a été figé **avant** le départ |
+| Changer de port | modifier `PMU_PORT` dans `.env`, puis `docker compose up -d` |
