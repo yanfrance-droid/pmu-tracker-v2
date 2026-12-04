@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Incrémente automatiquement la version (dernier chiffre) à chaque commit : 2.0.3 -> 2.0.4.
+# Pour une version mineure/majeure, modifier pmutracker/__init__.py à la main : le hook ne fait alors rien.
+# Activation (une fois par copie du dépôt) : git config core.hooksPath .githooks
+set -e
+F="pmutracker/__init__.py"
+[ -f "$F" ] || exit 0
+# version modifiée à la main dans ce commit : on la respecte
+if git diff --cached -- "$F" | grep -q '^+__version__'; then exit 0; fi
+V=$(sed -n 's/^__version__ = "\([0-9]*\.[0-9]*\.[0-9]*\)"/\1/p' "$F")
+[ -n "$V" ] || exit 0
+N="${V%.*}.$(( ${V##*.} + 1 ))"
+sed -i "s/^__version__ = \"$V\"/__version__ = \"$N\"/" "$F"
+git add "$F"
+echo "Version : $V -> $N"

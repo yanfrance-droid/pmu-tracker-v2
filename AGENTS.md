@@ -12,3 +12,5 @@
 - **Archive brute** (`data/raw/AAAAMMJJ/*.json.gz`) = source de vérité : la base se reconstruit avec `python -m pmutracker.ingest`.
 - Avant tout commit : `python -m pytest -q`.
 - Le collecteur ne doit jamais s'arrêter sur une erreur : journaliser dans `sante` et continuer.
+- **Version** : incrémentée automatiquement à chaque commit (hook `.githooks/pre-commit`, dernier chiffre).
+  Activer une fois par copie du dépôt : `git config core.hooksPath .githooks`. Version affichée dans l'onglet Santé.

@@ -1,6 +1,6 @@
 // Service worker : interface disponible hors ligne ; données = réseau d'abord, sinon dernière copie connue.
-const SHELL = "pmu-shell-v2";
-const DATA = "pmu-data-v2";
+const SHELL = "pmu-shell-__VERSION__";
+const DATA = "pmu-data-__VERSION__";
 const ASSETS = ["/", "/static/style.css", "/static/app.js", "/static/manifest.webmanifest",
   "/static/icons/icon-192.png", "/static/icons/icon-512.png", "/static/icons/apple-touch-icon.png"];
 

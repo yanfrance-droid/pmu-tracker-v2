@@ -6,7 +6,7 @@ import time
 from datetime import date
 
 from fastapi import Body, FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from pmutracker import __version__, api, bilan, collector, db, model, nextcloud, service
@@ -126,8 +126,10 @@ def index():
 
 @app.get("/sw.js")
 def sw():
-    return FileResponse(os.path.join(STATIC, "sw.js"), media_type="application/javascript",
-                        headers={"Cache-Control": "no-cache"})
+    # le nom des caches porte la version : chaque mise à jour remplace l'ancienne interface sur les téléphones
+    with open(os.path.join(STATIC, "sw.js"), encoding="utf-8") as f:
+        js = f.read().replace("__VERSION__", __version__)
+    return Response(js, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

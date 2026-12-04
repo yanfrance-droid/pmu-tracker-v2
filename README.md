@@ -70,6 +70,7 @@ python -m pmutracker.model                   # entraînement + validation
 uvicorn web.server:app --reload --port 8502  # site
 python -m pmutracker.collector               # collecteur
 python -m pytest -q                          # tests
+git config core.hooksPath .githooks          # une fois : version incrémentée à chaque commit
 ```
 
 Source des données : API publique non officielle `turfinfo.api.pmu.fr` (celle du site PMU). Elle peut changer

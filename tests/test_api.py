@@ -21,4 +21,6 @@ def test_pwa_servie(base):
     assert "PMU Tracker" in c.get("/").text
     r = c.get("/sw.js")
     assert r.status_code == 200 and "javascript" in r.headers["content-type"]
+    from pmutracker import __version__
+    assert f"pmu-shell-{__version__}" in r.text and "__VERSION__" not in r.text
     assert c.get("/static/manifest.webmanifest").status_code == 200
