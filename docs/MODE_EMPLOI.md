@@ -149,7 +149,7 @@ On cache à l'appli les derniers mois de l'année d'historique téléchargée, p
 courses **sans connaître les résultats**, et on corrige. Refait chaque lundi.
 - Grande phrase : « Son n°1 a gagné **33 %** des courses, le favori **33 %** : pareil que le favori. »
 - Tableau par discipline (Trot, Plat, Obstacle, Toutes) : % de courses gagnées par le n°1 de l'appli et par le
-  favori, et un verdict 🟢 mieux · 🟡 pareil · 🔴 moins bien (écart de plus d'un point).
+  favori (Trot = attelé + monté ; Obstacle = haies + steeple-chase + cross), et un verdict 🟢 mieux · 🟡 pareil · 🔴 moins bien (écart de plus d'un point).
 
 **2. 📅 Les vrais pronostics, depuis l'installation**
 Notés 3 minutes avant chaque départ sur votre serveur, sans pouvoir être changés, puis comparés à l'arrivée. C'est
@@ -184,7 +184,8 @@ Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
   une ligne « ⏳ Téléchargement de l'historique en cours : x/365 jours » montre l'avancement (≈ 3 h ; l'appli marche
   pendant ce temps).
 - **Le calcul des chances (modèle)** : la « formule » de l'appli, qui mélange la cote, la forme, le jockey, la ferrure…
-  Chaque lundi, elle est retestée sur les 3 derniers mois de courses qu'elle n'a pas apprises. Pour chaque discipline :
+  Chaque lundi, elle est retestée sur les 3 derniers mois de courses qu'elle n'a pas apprises. Pour chaque discipline
+  (Trot = attelé + monté ; Obstacle = haies + steeple-chase + cross) :
   - **✅ L'appli calcule ses propres chances** : la formule a passé le test (ses chances sont plus justes que celles
     des cotes) ;
   - **📊 Chances tirées des cotes** : elle n'a pas prouvé qu'elle faisait mieux ; l'appli affiche alors simplement les
@@ -383,7 +384,8 @@ vues. Ceux qui sont « testés chaque lundi » ne sont gardés que la semaine o�
 | **Sexe** | Femelle face aux mâles | jument courant contre des mâles ou des hongres | ❌ (aucune plus-value) | testé chaque lundi : **retenu en plat** au 05/12 |
 
 Le poids de chaque paramètre n'est pas fixé à la main : il est **appris chaque lundi** sur les courses connues,
-séparément pour le trot, le plat et l'obstacle.
+séparément pour chaque famille : **trot** = trot attelé + trot monté (un seul calcul : le monté seul a trop peu de courses, et ce sont souvent les mêmes chevaux) ; **plat** ; **obstacle** = haies + steeple-chase + cross. Le calcul « trot » sert donc surtout à
+l'attelé (environ 8 courses de trot sur 9).
 
 ### Les paramètres étudiés puis écartés (pas de plus-value prouvée)
 

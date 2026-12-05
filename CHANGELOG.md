@@ -3,6 +3,11 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.31] — 2026-12-05
+### Documentation
+- README et mode d'emploi : les familles de calcul sont précisées — trot = attelé + monté, obstacle = haies +
+  steeple-chase + cross (le trot attelé n'est pas oublié : c'est l'essentiel du « trot »).
+
 ## [2.0.30] — 2026-12-05
 ### Documentation
 - Mode d'emploi, nouvelle **section 9 « Sur quoi l'appli se base »** : tableau de **tous** les paramètres en français

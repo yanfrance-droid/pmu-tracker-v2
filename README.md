@@ -30,7 +30,8 @@ sauvegarde Nextcloud pas à pas.
 2. **Historique local** (12 mois, mis à jour chaque nuit) : forme récente du cheval, régularité, incidents,
    jockey/driver et entraîneur sur 90 jours, aptitude distance/hippodrome/discipline, gains, etc.
    Seules les courses **antérieures au jour de la course** sont utilisées (aucune triche avec le futur).
-3. **Un modèle par famille** (trot, plat, obstacle) corrige la probabilité du marché.
+3. **Un modèle par famille** corrige la probabilité du marché. Les familles : **trot** = trot attelé + trot monté (un seul calcul : le monté seul a trop peu de courses, et ce sont souvent les mêmes chevaux) ; **plat** ; **obstacle** = haies + steeple-chase + cross.
+   Chaque course garde sa vraie discipline à l'écran (« Trot attelé », « Haies »…).
    Il n'est **adopté** que s'il prédit mieux que les cotes seules **sur des courses qu'il n'a jamais vues**
    (30 % des courses les plus récentes, test statistique à 95 %). Sinon l'appli l'indique et affiche les probabilités du marché.
 4. **Sous-coté** : probabilité × cote ≥ 1,15 (et probabilité ≥ 5 %) ; **Surcoté** : l'inverse marqué.
