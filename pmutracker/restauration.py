@@ -250,11 +250,21 @@ def appliquer(jeton: str) -> dict:
         infos = candidat()
         if not infos or infos.get("jeton") != jeton:
             raise RestaurationError("La copie à restaurer a changé ou n'est plus prête : vérifiez-la à nouveau.")
-        repris = _reprendre_recent(CANDIDAT)
-        try:
+        try:                                        # d'abord (≈ 5 s) : ce qui est écrit pendant ce temps est repris
             securite = _copie_securite()
         except sqlite3.DatabaseError:
             securite = None                         # base actuelle abîmée : rien à sauver, on continue
+        # Pendant la reprise, la base actuelle est verrouillée en écriture : le collecteur attend (il réessaie
+        # jusqu'à 30 s) au lieu d'écrire dans une base qui va être remplacée ; le remplacement prend le verrou
+        # aussitôt après, et les écritures en attente arrivent dans la base restaurée. Aucune n'est perdue.
+        verrou = sqlite3.connect(DB_PATH, timeout=60, isolation_level=None)
+        try:
+            verrou.execute("BEGIN IMMEDIATE")
+            repris = _reprendre_recent(CANDIDAT)
+        finally:
+            if verrou.in_transaction:
+                verrou.execute("COMMIT")
+            verrou.close()
         src, dst = sqlite3.connect(CANDIDAT), sqlite3.connect(DB_PATH, timeout=60)
         try:
             src.backup(dst)                         # remplacement complet, verrouillé, sûr pendant le service

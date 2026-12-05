@@ -3,6 +3,18 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.16] — 2026-12-05
+### Corrigé
+- Restauration pendant que le collecteur écrit : une écriture tombant pile entre la reprise des données récentes et
+  le remplacement pouvait être perdue (1 sur 1 928 lors d'un essai à 20 écritures/s). La base est désormais
+  verrouillée en écriture pendant la reprise : le collecteur attend quelques secondes et ses écritures arrivent dans la
+  base restaurée. La copie de sécurité est faite en premier.
+### Vérifié
+- Essai complet sur une copie de la base réelle (12 mois) avec un collecteur simulé écrivant en continu : sauvegarde
+  téléchargée intègre, restauration d'une copie de la nuit compressée, 0 écriture perdue ou refusée, pronostics récents
+  conservés, rattrapage + réentraînement en ≈ 95 s, conversion des anciennes copies, retour en arrière exact par la
+  copie de sécurité.
+
 ## [2.0.15] — 2026-12-05
 ### Modifié
 - Les 7 copies de la nuit gardées dans le volume et les copies de sécurité avant restauration sont désormais

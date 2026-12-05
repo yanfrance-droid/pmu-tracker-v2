@@ -223,9 +223,11 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
 - Restauration (`pmutracker/restauration.py`, onglet Santé) : `preparer_fichier|serveur|nextcloud` décompresse dans
   `data/restauration/candidat.db` (gzip ou SQLite reconnus par leur contenu, 8 Go max) et vérifie : `quick_check`,
   tables requises, aucune vue/déclencheur/table inconnue (`trusted_schema=OFF`), ≥ 1 course terminée ; infos + jeton
-  dans `candidat.json`. `appliquer(jeton)` : `db.init` sur le candidat, reprise `INSERT OR IGNORE` de `predictions`,
-  `selections_figees`, `cotes_snapshots` depuis la base actuelle (ATTACH), copie de sécurité
-  `backups/avant_restauration_*.db.gz` (2 gardées), puis `candidat.backup(base)` (API SQLite, verrouillée, sans arrêt),
+  dans `candidat.json`. `appliquer(jeton)` : copie de sécurité d'abord, puis, sous `BEGIN IMMEDIATE` sur la base actuelle (le collecteur
+  attend, `timeout` 30 s), `db.init` sur le candidat et reprise `INSERT OR IGNORE` de `predictions`,
+  `selections_figees`, `cotes_snapshots` depuis la base actuelle (ATTACH) ; copie de sécurité
+  `backups/avant_restauration_*.db.gz` (2 gardées) ; puis aussitôt `candidat.backup(base)` (API SQLite, verrouillée,
+  sans arrêt ; les écritures en attente arrivent dans la base restaurée),
   meta `restauration=a_rattraper`. Un seul traitement à la fois (verrou). Copies proposées : identifiants `volume:nom` /
   `externe:nom` issus de la liste seulement (aucun chemin libre). Le conteneur web lit `sauvegardes/quotidiennes` en
   lecture seule (`PMU_SAUVEGARDE_LECTURE`). API : `GET /api/restauration`, `GET /api/restauration/nextcloud`,
