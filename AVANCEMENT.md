@@ -1,5 +1,8 @@
 # Avancement de la mission 2 (mis à jour au fil de l'eau)
 
+> Les sections « Reprise » et « Si la session a été coupée » datent de la construction initiale (téléchargement de
+> l'historique sur le PC) ; elles ne servent plus une fois l'appli installée sur le serveur.
+
 - [x] Client API PMU robuste (`pmutracker/api.py`)
 - [x] Archive brute + remplissage 12 mois (`pmutracker/backfill.py`, en cours : 2 passes de 6 mois)
 - [x] Base structurée + chargement (`pmutracker/db.py`, `ingest.py`, `parsing.py`)
@@ -12,6 +15,19 @@
 - [x] Docker, install.sh, update.sh, guide de déploiement Proxmox/Tailscale
 - [x] Note historique, suivi de fiabilité des sélections par pari
 - [x] Rapport final v2 (`RAPPORT_V2.md`)
+
+Après la mise en service (versions 2.0.1 → 2.0.22, détail dans `CHANGELOG.md`) :
+
+- [x] Installation serveur (`install.sh`, `update.sh`, nettoyage Docker sans `prune -a`)
+- [x] Sauvegardes compressées (volume, dossier externe, Nextcloud) ; téléchargement depuis l'appli
+- [x] Restauration depuis l'appli, essayée grandeur nature (aucune écriture perdue)
+- [x] Onglet Sauvegarde séparé de Santé ; mise en page ordinateur (menu à gauche, Courses en deux volets)
+- [x] Mémoire bornée et pages rapides même si le PMU est lent (2.0.18) ; pas de classement sans cotes
+- [x] Bilan et Santé en langage simple, examen sur l'historique d'abord (2.0.20 → 2.0.21)
+- [x] Études niches et signaux outsiders ; conseil 💡 et repères 🔎/⚠️ (2.0.22)
+
+En attente (décision de l'utilisateur, « pas maintenant ») : documentation de l'onglet Ticket, suppression du champ
+« Mise de base ».
 
 Reprise : relancer `python -m pmutracker.backfill --days 183 --end 2026-12-03` puis
 `python -m pmutracker.backfill --days 182 --end 2026-06-03` (chacun reprend où il s'est arrêté),

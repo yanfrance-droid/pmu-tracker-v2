@@ -1,5 +1,8 @@
 # Rapport final — PMU Tracker v2 (5 décembre 2026)
 
+> Sections 1 à 6 : bilan du lancement (version 2.0.x initiale). Section 7 : études ajoutées le 5 décembre au soir
+> (version 2.0.22). Les chiffres à jour du modèle sont dans l'appli (onglets Bilan et Santé).
+
 Toutes les mesures ci-dessous sont faites sur des **courses que le modèle n'avait jamais vues** (les 30 % les plus
 récentes, fin août → 3/4 décembre 2026), après apprentissage sur les 70 % plus anciennes. Aucun jeu réel : les
 rendements sont théoriques (1 € par pari ou par combinaison, rapports officiels PMU).
@@ -78,3 +81,42 @@ Ce qu'on en retient :
 
 Le suivi **en direct** démarre dès que le collecteur tourne sur le serveur : chaque course y sera ajoutée 3 min avant
 le départ, puis évaluée après l'arrivée.
+
+## 7. Études sur l'historique (décembre 2026)
+
+Question de départ : « puisqu'on a un an d'historique, ne peut-on pas trouver les courses ou les chevaux qui valent le
+coup ? ». Deux recherches, avec la même règle : **chercher sur une période, contrôler sur une autre jamais regardée**,
+et ne retenir que ce qui reste gagnant avec une marge de sécurité (IC 95 % entièrement positif). Scripts en lecture
+seule : `outils/etude_niches.py`, `outils/etude_signaux_outsiders.py`.
+
+**Le constat de base** (215 000 partants, simple gagnant) :
+
+| Cote | Part des victoires | Rendement |
+|---|---|---|
+| ≤ 3 (favoris) | 26 % | −12 % |
+| 3 à 6 | 32 % | −11 % |
+| 6 à 10 | 21 % | −11 % |
+| 10 à 20 | 13 % | −16 % |
+| 20 à 50 | 6,5 % | −24 % |
+| > 50 (tocards) | 1,4 % | −43 % |
+
+Une course sur cinq est gagnée par un cheval à plus de 10 contre 1, mais jouer les outsiders « en général » est le pire
+choix : le public les surjoue.
+
+**Niches** (types de course × pari, sélections de l'appli ou des favoris, 5 965 courses, 1 958 cases) : 6 cases
+« sûres », soit ce que le hasard produit avec autant d'essais. La meilleure (couplé gagnant des 2 favoris en trot 🟢,
++24 % sur 489 courses) perd **20 % sur les 1 152 courses** des 8 mois plus anciens. **Aucune niche prouvée.**
+
+**Signaux sur les outsiders** (100 620 chevaux à 10–50 contre 1, 21 signaux et leurs paires) : aucun signal sûr.
+Quelques-uns perdent moins que la moyenne des outsiders (−20 %) : cote en baisse de 30 % depuis le matin (−14 / −6 %),
+déferré alors qu'il ne l'était pas (−9 / −14 %), descente de catégorie (−11 / −9 %), entraîneur en forme sur 30 jours
+(−17 / −6 %). Les signaux visibles de tous sont **surjoués** : avis PMU positif (−28 / −34 %), placé à sa dernière
+course (−26 / −33 %).
+
+**Ce qui en est fait dans l'appli** (2.0.22) : un 💡 conseil par course (simple placé et couplé placé perdent le
+moins ; Mini Multi, Quinté+ et couplé ordre le plus) et des repères 🔎/⚠️ sur les outsiders, formulés comme des
+tendances, jamais comme des promesses de gain.
+
+**Pour aller plus loin** : 3 à 5 ans d'historique permettraient de trancher les signaux rares ; les vrais pronostics
+accumulés dans le Bilan confirmeront (ou non) ces chiffres sur les courses réellement suivies.
+

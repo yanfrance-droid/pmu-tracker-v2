@@ -3,6 +3,13 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.23] — 2026-12-05
+### Documentation
+- README : lignes Courses (conseil 💡, repères outsiders, cotes non publiées), Bilan (examen sur l'historique, vrais
+  pronostics, pourcentages) et Santé (calcul des chances) remises à jour ; avertissement complété ; commandes des études.
+- RAPPORT_V2 : section 7 « Études sur l'historique » (tranches de cote, niches, signaux outsiders, suites données).
+- AVANCEMENT : étapes réalisées depuis la mise en service.
+
 ## [2.0.22] — 2026-12-05
 ### Ajouté
 - **💡 Conseil de jeu** sur la page d'une course (avant le départ), selon le degré de confiance : quels paris perdent
