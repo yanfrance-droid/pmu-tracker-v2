@@ -177,6 +177,9 @@ Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
     des cotes) ;
   - **📊 Chances tirées des cotes** : elle n'a pas prouvé qu'elle faisait mieux ; l'appli affiche alors simplement les
     chances données par les cotes.
+  - **⏱️ Chronos du trot** : chaque lundi, l'appli essaie aussi la formule avec les chronos (réductions kilométriques).
+    « Pris en compte » : elle fait mieux à coup sûr, l'appli s'en sert. « Pas encore pris en compte » : pas de gain
+    prouvé pour l'instant ; le test recommence chaque semaine avec plus de courses.
 
   Puis : le % de courses gagnées par son n°1, contre le favori, et le rendement de chacun (1 € misé gagnant à chaque
   course).

@@ -92,6 +92,11 @@ variables standardisées.
 - **Adopté** seulement si l'intervalle de confiance à 95 % (bootstrap) du gain de log-vraisemblance face au marché
   seul est **entièrement positif**. Sinon « non adopté » : l'appli affiche la probabilité du marché.
 - Réentraînement chaque lundi 04:30 et après tout rattrapage d'historique.
+- **Variantes testées à chaque réentraînement** (`model.VARIANTES`, 2.0.26) : au trot, la version « + vitesse »
+  (`v_rang`, `v_ecart`, `v_sans`) est apprise sur les mêmes courses ; retenue seulement si elle bat le marché (IC > 0)
+  ET la version de base (IC 95 % de l'écart de log-vraisemblance > 0, mêmes courses de test). Résultat dans
+  `groupes.TROT.variante` (`retenue`, `apport`, `ic95`) ; les variables utilisées sont dans `features` (par discipline,
+  aussi dans `modeles` et `validation`). Au 05/12/2026 : écartée.
 
 **Note historique** (`model.note_historique`, `predict_historique`) : même logit conditionnel, entraîné **sans la cote
 ni son mouvement** (`FEATURES_HISTORIQUE` = les 31 variables moins `log_p_marche` et `mouvement_cote`, plus les 3

@@ -3,6 +3,20 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.26] — 2026-12-05
+### Ajouté
+- **Test automatique des chronos du trot, chaque lundi** : au réentraînement, l'appli apprend deux versions du calcul
+  des chances au trot, sans et avec la vitesse (`model.VARIANTES`). La version avec vitesse n'est retenue que si elle
+  bat les cotes (IC 95 % > 0) **et** fait mieux que la version sans, sur les mêmes courses jamais vues (IC 95 % de
+  l'écart > 0). Aujourd'hui : écartée (apport −0,0017, IC [−0,0047 ; +0,0012]) ; si un petit gain réel existe,
+  l'historique qui grossit le fera apparaître et l'appli l'adoptera seule.
+- Santé, carte « Le calcul des chances », trot : ligne « ⏱️ Chronos du trot : pris en compte » ou « testés à chaque
+  réentraînement, pas encore pris en compte ».
+### Modifié
+- Les variables du calcul des chances sont enregistrées par discipline (`features` dans `modeles`, `groupes` et
+  `validation`) ; `predict` et la reconstitution du suivi les lisent, avec repli sur la liste globale pour les modèles
+  enregistrés avant cette version.
+
 ## [2.0.25] — 2026-12-05
 ### Modifié
 - **La note 📚 Historique tient compte de la vitesse au trot** : trois nouvelles variables (`v_rang` : rang de la

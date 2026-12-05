@@ -135,7 +135,7 @@ def _probas_validation(mod: Optional[dict], groupe: str, feats: dict, nums: list
     g = ((mod or {}).get("groupes") or {}).get(groupe) or {}
     val = g.get("validation")
     if g.get("statut") == "adopte" and val:
-        X = np.array([[feats[n][f] for f in mod["features"]] for n in nums], dtype=float)
+        X = np.array([[feats[n][f] for f in val.get("features") or mod["features"]] for n in nums], dtype=float)
         return model._softmax(((X - np.array(val["mu"])) / np.array(val["sd"])) @ np.array(val["coef"])), "modele"
     return p_m, "marche"
 

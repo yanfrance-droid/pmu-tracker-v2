@@ -39,7 +39,8 @@ Pour comparaison, l'ancienne appli : son n°1 gagnait 26,6 % des courses (audit)
 L'historique seul fait moins bien que les parieurs (comme l'ancienne appli) : c'est un **second avis**, affiché avec
 ces chiffres. Depuis la 2.0.25, au trot, il tient compte des chronos récents comparés au lot : son n°1 gagne 28,0 % au
 lieu de 27,3 % et finit dans les 3 premiers 54,9 % au lieu de 54,1 % (le calcul des chances, lui, n'y gagne rien de
-sûr et reste inchangé). Quand son n°1 n'est pas parmi les 3 favoris, il gagne 7 % en trot, 8 % en plat, 19 % en obstacle.
+sûr et reste inchangé). Depuis la 2.0.26, cette question est reposée **chaque lundi** : l'appli teste la formule
+avec et sans chronos sur les courses récentes jamais vues, et n'adopte les chronos que si le gain devient sûr. Quand son n°1 n'est pas parmi les 3 favoris, il gagne 7 % en trot, 8 % en plat, 19 % en obstacle.
 
 ## 4. Suivi des sélections par pari (reconstitué, 5 965 courses depuis le 21 août)
 

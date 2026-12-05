@@ -21,7 +21,7 @@ import numpy as np
 
 from . import db
 from .config import MODEL_DIR
-from .features import COLONNES, FEATURES, FEATURES_HISTORIQUE, FeatureBuilder, load_history
+from .features import COLONNES, FEATURES, FEATURES_HISTORIQUE, VARIABLES_VITESSE, FeatureBuilder, load_history
 
 GROUPES = ("TROT", "PLAT", "OBSTACLE")
 MIN_PARTANTS = 3
@@ -158,6 +158,18 @@ def evaluate(test: list[Sample], probs: list[np.ndarray]) -> dict:
     return res
 
 
+def _ic95(diff: np.ndarray) -> tuple[float, float]:
+    rng = np.random.default_rng(0)
+    boots = [diff[rng.integers(0, len(diff), len(diff))].mean() for _ in range(2000)]
+    lo, hi = np.percentile(boots, [2.5, 97.5])
+    return float(lo), float(hi)
+
+
+# Variantes testées à chaque réentraînement, en plus du calcul de base (FEATURES). Une variante n'est retenue que si
+# elle bat le marché (IC > 0) ET fait mieux que le calcul de base sur les mêmes courses jamais vues (IC de l'écart > 0).
+VARIANTES = {"TROT": ("vitesse", VARIABLES_VITESSE)}
+
+
 def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) -> dict:
     samples = build_samples(con)
     samples.sort(key=lambda s: (s.jour, s.course_id))
@@ -172,26 +184,43 @@ def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) ->
             continue
         cut = int(len(S) * (1 - test_fraction))
         tr, te = S[:cut], S[cut:]
-        mu, sd = _standardise(tr, cols)
-        b = fit(tr, cols, mu, sd)
-        llm = loglik_par_course(te, cols, mu, sd, b)
         llk = ll_marche(te)
+        noms, gcols = list(FEATURES), cols
+        mu, sd = _standardise(tr, gcols)
+        b = fit(tr, gcols, mu, sd)
+        llm = loglik_par_course(te, gcols, mu, sd, b)
+        variante = None
+        if g in VARIANTES:                      # ex. : la vitesse au trot, testée chaque lundi
+            nom_v, ajout = VARIANTES[g]
+            vnoms = noms + list(ajout)
+            vcols = [COLONNES.index(f) for f in vnoms]
+            vmu, vsd = _standardise(tr, vcols)
+            vb = fit(tr, vcols, vmu, vsd)
+            vll = loglik_par_course(te, vcols, vmu, vsd, vb)
+            ic_marche, ic_apport = _ic95(vll - llk), _ic95(vll - llm)
+            retenue = ic_marche[0] > 0 and ic_apport[0] > 0
+            variante = {"nom": nom_v, "variables": list(ajout), "retenue": bool(retenue),
+                        "apport": float((vll - llm).mean()), "ic95": list(ic_apport)}
+            if retenue:
+                noms, gcols, mu, sd, b, llm = vnoms, vcols, vmu, vsd, vb, vll
         diff = llm - llk
-        rng = np.random.default_rng(0)
-        boots = [diff[rng.integers(0, len(diff), len(diff))].mean() for _ in range(2000)]
-        lo, hi = np.percentile(boots, [2.5, 97.5])
-        probs = [_softmax(((s.X[:, cols] - mu) / sd) @ b) for s in te]
+        lo, hi = _ic95(diff)
+        probs = [_softmax(((s.X[:, gcols] - mu) / sd) @ b) for s in te]
         ev = evaluate(te, probs)
         adopte = bool(lo > 0)
+        if variante:
+            ev["variante"] = variante
         ev.update({
             "statut": "adopte" if adopte else "non_adopte",
             "apprentissage": f"{tr[0].jour} → {tr[-1].jour} ({len(tr)} courses)",
             "test": f"{te[0].jour} → {te[-1].jour} ({len(te)} courses)",
             "gain_logvrais_par_course_vs_marche": float(diff.mean()),
             "ic95": [float(lo), float(hi)],
-            "coefficients": {f: float(v) for f, v in zip(FEATURES, b)},
+            "features": noms,
+            "coefficients": {f: float(v) for f, v in zip(noms, b)},
             # modèle appris SANS les courses de test : sert à reconstituer le suivi passé sans tricher
-            "validation": {"debut_test": te[0].jour, "mu": mu.tolist(), "sd": sd.tolist(), "coef": b.tolist()},
+            "validation": {"debut_test": te[0].jour, "mu": mu.tolist(), "sd": sd.tolist(), "coef": b.tolist(),
+                           "features": noms},
         })
         rapport["groupes"][g] = ev
         all_test += te
@@ -200,8 +229,8 @@ def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) ->
         all_ll_k.append(llk)
         # modèle final ré-entraîné sur toutes les données (seulement si adopté)
         if adopte:
-            mu2, sd2 = _standardise(S, cols)
-            final[g] = {"mu": mu2.tolist(), "sd": sd2.tolist(), "coef": fit(S, cols, mu2, sd2).tolist()}
+            mu2, sd2 = _standardise(S, gcols)
+            final[g] = {"mu": mu2.tolist(), "sd": sd2.tolist(), "coef": fit(S, gcols, mu2, sd2).tolist(), "features": noms}
         if verbose:
             print(g, json.dumps({k: v for k, v in ev.items() if k not in ("calibration", "coefficients")}, ensure_ascii=False))
     if all_test:
@@ -308,7 +337,7 @@ def predict(modele: Optional[dict], groupe: str, feats: dict[int, dict], cotes: 
     out = {n: {"p_marche": float(p_m[i]), "p_modele": None} for i, n in enumerate(nums)}
     m = (modele or {}).get("modeles", {}).get(groupe)
     if m and all(cotes.get(n) for n in nums):
-        X = np.array([[feats[n][f] for f in modele["features"]] for n in nums])
+        X = np.array([[feats[n][f] for f in m.get("features") or modele["features"]] for n in nums])
         p = _softmax(((X - np.array(m["mu"])) / np.array(m["sd"])) @ np.array(m["coef"]))
         for i, n in enumerate(nums):
             out[n]["p_modele"] = float(p[i])

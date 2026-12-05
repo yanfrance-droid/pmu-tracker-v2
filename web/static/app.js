@@ -591,7 +591,11 @@ function modeleGroupe(k, v) {
         <div class="muted">Test du ${esc(v.test || "")} : gagnant ${(v.gagnant_modele * 100).toFixed(1)} % (favori ${(v.gagnant_favori * 100).toFixed(1)} %),
           rendement ${roiTxt(v.roi_sg_modele?.roi)} (favori ${roiTxt(v.roi_sg_favori?.roi)}).</div></details>`;
   }
-  return `<div style="margin-top:10px"><b>${esc(DISCIPLINE[k] || k)}</b> : ${etat}${n1}</div>`;
+  const va = v.variante;
+  const vit = va && va.nom === "vitesse"
+    ? `<div class="muted">⏱️ Chronos du trot : ${va.retenue ? "<b>pris en compte</b> dans le calcul des chances (ils font mieux, à coup sûr, sur les courses récentes)"
+      : "testés à chaque réentraînement, <b>pas encore pris en compte</b> (pas de gain prouvé ; ils restent dans la note 📚 Historique)"}.</div>` : "";
+  return `<div style="margin-top:10px"><b>${esc(DISCIPLINE[k] || k)}</b> : ${etat}${n1}${vit}</div>`;
 }
 
 // ---------------------------------------------------------------- écran : santé (ce qu'on regarde)

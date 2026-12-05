@@ -79,3 +79,57 @@ def test_ancien_modele_historique_toujours_lisible():
     feats[3]["h_forme"] = 2.0
     p = model.predict_historique(ancien, "TROT", feats)
     assert max(p, key=p.get) == 3
+
+
+def _courses_trot(vitesse_utile: bool, n=1500, seed=3):
+    """Courses de trot synthétiques : le gagnant dépend de la cote et, si `vitesse_utile`, du chrono (v_ecart)."""
+    rng = np.random.default_rng(seed)
+    i_m, i_v = COLONNES.index("log_p_marche"), COLONNES.index("v_ecart")
+    out = []
+    for k in range(n):
+        X = np.zeros((8, len(COLONNES)))
+        force = rng.normal(size=8)
+        cotes = np.exp(-force + rng.normal(scale=0.5, size=8)) * 8 + 1.2
+        X[:, i_m] = np.log((1 / cotes) / (1 / cotes).sum())
+        X[:, i_v] = rng.normal(size=8)
+        score = force + (-1.2 * X[:, i_v] if vitesse_utile else 0) + rng.gumbel(size=8)
+        ordre = list(np.argsort(-score))
+        nums = list(range(1, 9))
+        out.append(model.Sample(f"t{k}", f"2026-{k // 150 + 1:02d}-{k % 28 + 1:02d}", "TROT", "FRA", nums, X, cotes,
+                                int(ordre[0]), {}, {}, tuple(nums[i] for i in ordre[:3])))
+    return out
+
+
+def _entrainer(monkeypatch, samples):
+    from pmutracker import arrivees
+    monkeypatch.setattr(model, "build_samples", lambda con: samples)
+    monkeypatch.setattr(arrivees, "calibrer", lambda con: {})
+    return model.train_and_validate(None, verbose=False)
+
+
+def test_variante_vitesse_retenue_si_elle_fait_mieux(monkeypatch):
+    r = _entrainer(monkeypatch, _courses_trot(True))
+    g = r["groupes"]["TROT"]
+    assert g["variante"]["retenue"] and g["variante"]["ic95"][0] > 0
+    assert g["statut"] == "adopte" and "v_ecart" in g["features"] and "v_ecart" in r["modeles"]["TROT"]["features"]
+    feats = {n: {f: 0.0 for f in COLONNES} for n in (1, 2, 3)}
+    feats[2]["v_ecart"] = -2.0                                  # le plus rapide
+    p = model.predict(r, "TROT", feats, {1: 4.0, 2: 4.0, 3: 4.0})
+    assert max(p, key=lambda n: p[n]["p_modele"]) == 2
+
+
+def test_variante_vitesse_ecartee_si_elle_napporte_rien(monkeypatch):
+    r = _entrainer(monkeypatch, _courses_trot(False))
+    g = r["groupes"]["TROT"]
+    assert not g["variante"]["retenue"]
+    assert g["features"] == FEATURES and not set(VARIABLES_VITESSE) & set(g["coefficients"])
+
+
+def test_ancien_modele_sans_variables_par_discipline():
+    """Modèle enregistré avant la 2.0.26 : pas de « features » par discipline, on prend la liste globale."""
+    mod = {"features": FEATURES, "modeles": {"TROT": {"mu": [0.0] * len(FEATURES), "sd": [1.0] * len(FEATURES),
+                                                      "coef": [1.0] + [0.0] * (len(FEATURES) - 1)}}}
+    feats = {n: {f: 0.0 for f in COLONNES} for n in (1, 2)}
+    feats[1]["log_p_marche"] = 1.0
+    p = model.predict(mod, "TROT", feats, {1: 2.0, 2: 3.0})
+    assert p[1]["p_modele"] > p[2]["p_modele"]

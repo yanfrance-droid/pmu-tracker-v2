@@ -45,7 +45,10 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
    La **note historique** (sans la cote) est un avis affiché à côté, toujours avec sa fiabilité mesurée ; elle ne doit
    jamais remplacer silencieusement les probabilités affichées ni contenir une variable de marché. Ses variables :
    `FEATURES_HISTORIQUE` (dont la vitesse au trot) ; celles du calcul des chances : `FEATURES`. Une variable n'entre
-   dans l'un ou l'autre que si une étude sur des courses jamais vues montre un apport sûr (IC > 0).
+   dans l'un ou l'autre que si une étude sur des courses jamais vues montre un apport sûr (IC > 0). Une variable
+   candidate peut aussi être testée à chaque réentraînement (`model.VARIANTES`) : retenue seulement si elle bat le
+   marché ET la version de base sur les mêmes courses de test. Les variables d'un modèle se lisent dans son
+   `features` par discipline (repli sur la liste globale pour les anciens modèles).
 4. **Paris** : ne proposer que les paris listés par le PMU pour la course ; règles dans la base de connaissances.
 5. **API PMU** (`turfinfo.api.pmu.fr`, non officielle) : toujours passer par `pmutracker/api.py`.
    `dividendePourUnEuro` et gains en centimes. `nombrePlaces` ≠ podium.
