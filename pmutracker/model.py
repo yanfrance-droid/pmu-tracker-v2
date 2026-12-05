@@ -21,8 +21,8 @@ import numpy as np
 
 from . import db
 from .config import MODEL_DIR
-from .features import (COLONNES, FEATURES, FEATURES_HISTORIQUE, VARIABLES_CORDE, VARIABLES_VITESSE, FeatureBuilder,
-                       load_history)
+from .features import (COLONNES, FEATURES, FEATURES_HISTORIQUE, VARIABLES_CORDE, VARIABLES_FERRURE, VARIABLES_VITESSE,
+                       FeatureBuilder, load_history)
 
 GROUPES = ("TROT", "PLAT", "OBSTACLE")
 MIN_PARTANTS = 3
@@ -169,7 +169,7 @@ def _ic95(diff: np.ndarray) -> tuple[float, float]:
 # Variantes testées à chaque réentraînement, l'une après l'autre, en plus du calcul de base (FEATURES). Une variante
 # n'est retenue que si elle bat le marché (IC > 0) ET fait mieux que le calcul retenu jusque-là, sur les mêmes courses
 # jamais vues (IC de l'écart > 0) ; elle s'ajoute alors au calcul pour tester la suivante.
-VARIANTES = {"TROT": (("vitesse", VARIABLES_VITESSE), ("corde", VARIABLES_CORDE))}
+VARIANTES = {"TROT": (("vitesse", VARIABLES_VITESSE), ("corde", VARIABLES_CORDE), ("ferrure", VARIABLES_FERRURE))}
 
 
 def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) -> dict:

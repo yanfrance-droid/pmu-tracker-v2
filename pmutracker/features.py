@@ -30,6 +30,7 @@ FEATURES = [
 ]
 
 DEFERRE_PARTIEL = {"DA", "DP", "PA-DP", "DA-PP"}
+DEFERRE = {"D4"} | DEFERRE_PARTIEL
 
 
 def premier_d4(ferrure_du_jour: Optional[str], ferrures_passees: list) -> bool:
@@ -45,8 +46,13 @@ VARIABLES_VITESSE = ["v_rang", "v_ecart", "v_sans"]
 # Place derrière l'autostart (trot) : n°2-3 surjoués, n°4-6 sous-estimés, 2e ligne handicapée (outils/etude_corde.py).
 # Référence : n°1 et n°7-8. Hors trot autostart : 0, sans effet.
 VARIABLES_CORDE = ["ca_2_3", "ca_4_6", "ca_9", "ca_2e_ligne"]
+# Ferrure (trot, outils/etude_deferrage.py) : « regarni » = ferré alors qu'il courait déferré à sa dernière course
+# (très surjoué) ; « déferré jour J » = nouveau déferrage chez un entraîneur qui déferre peu (< 30 % de ses partants).
+# Testées chaque lundi dans le calcul des chances (model.VARIANTES). Pas dans la note historique : elles ne l'améliorent
+# pas (n°1 gagnant 28,3 → 28,3 %) ; leur effet est surtout une erreur de la foule, donc relatif à la cote.
+VARIABLES_FERRURE = ["regarni", "def_jour_j"]
 FEATURES_HISTORIQUE = FEATURES_SANS_MARCHE + VARIABLES_VITESSE + VARIABLES_CORDE
-COLONNES = FEATURES + VARIABLES_VITESSE + VARIABLES_CORDE    # colonnes des exemples d'apprentissage (model.Sample.X)
+COLONNES = FEATURES + VARIABLES_VITESSE + VARIABLES_CORDE + VARIABLES_FERRURE   # colonnes de model.Sample.X
 
 
 def corde_autostart(course: dict, place_corde) -> Optional[int]:
@@ -105,6 +111,8 @@ class State:
     chevaux: dict = field(default_factory=lambda: defaultdict(lambda: deque(maxlen=30)))
     jockeys: dict = field(default_factory=lambda: defaultdict(deque))   # (jour, gagne)
     entraineurs: dict = field(default_factory=lambda: defaultdict(deque))
+    # trot : par entraîneur, [jour, partants, dont déferrés] sur un an (une entrée par jour : peu de mémoire)
+    entr_ferrure: dict = field(default_factory=lambda: defaultdict(deque))
     jour_courant: Optional[date] = None
 
 
@@ -160,6 +168,16 @@ class FeatureBuilder:
                     self.s.jockeys[p["jockey_key"]].append((j, run.gagne))
                 if p.get("entraineur_key"):
                     self.s.entraineurs[p["entraineur_key"]].append((j, run.gagne))
+                    if run.groupe == "TROT":
+                        dq = self.s.entr_ferrure[p["entraineur_key"]]
+                        d = int(run.ferrure in DEFERRE)
+                        if dq and dq[-1][0] == j:
+                            dq[-1][1] += 1
+                            dq[-1][2] += d
+                        else:
+                            dq.append([j, 1, d])
+                        while (j - dq[0][0]).days > 365:
+                            dq.popleft()
             else:
                 keep.append((j, p, run))
         self._pending = keep
@@ -227,6 +245,7 @@ class FeatureBuilder:
             f["oeilleres"] = 1.0 if (p.get("oeilleres") or "SANS_OEILLERES") != "SANS_OEILLERES" else 0.0
             out[p["num"]] = f
         self._vitesse(course, actifs, jour, out)
+        self._ferrure(course, actifs, jour, out)
         for p in actifs:
             ca = corde_autostart(course, p.get("place_corde"))
             f = out[p["num"]]
@@ -235,6 +254,35 @@ class FeatureBuilder:
             f["ca_9"] = 1.0 if ca == 9 else 0.0
             f["ca_2e_ligne"] = 1.0 if ca is not None and ca >= 10 else 0.0
         return out
+
+    def part_deferres(self, entraineur_key: Optional[str], jour: date) -> tuple[float, int]:
+        """Trot : part des partants de l'entraîneur courus déferrés sur l'année écoulée, et leur nombre."""
+        dq = self.s.entr_ferrure.get(entraineur_key) if entraineur_key else None   # .get : rien de créé
+        n = nd = 0
+        for j, a, b in dq or ():
+            if 0 < (jour - j).days <= 365:
+                n += a
+                nd += b
+        return (nd / n if n else 0.0), n
+
+    def _ferrure(self, course: dict, actifs: list[dict], jour: date, out: dict[int, dict]) -> None:
+        trot = course.get("groupe") == "TROT"
+        for p in actifs:
+            f = out[p["num"]]
+            f["regarni"] = f["def_jour_j"] = 0.0
+            if not trot or not p.get("cheval_id"):
+                continue
+            dq = self.s.chevaux.get(p["cheval_id"])
+            runs = [r for r in (dq or ()) if r.groupe == "TROT"]
+            if not runs:
+                continue
+            d_now, d_last = p.get("ferrure") in DEFERRE, runs[-1].ferrure in DEFERRE
+            if d_last and not d_now:
+                f["regarni"] = 1.0
+            elif d_now and not d_last:
+                part, n = self.part_deferres(p.get("entraineur_key"), jour)
+                if n >= 20 and part < 0.30:
+                    f["def_jour_j"] = 1.0
 
     def _vitesse(self, course: dict, actifs: list[dict], jour: date, out: dict[int, dict]) -> None:
         best = {}

@@ -592,7 +592,7 @@ function modeleGroupe(k, v) {
         <div class="muted">Test du ${esc(v.test || "")} : gagnant ${(v.gagnant_modele * 100).toFixed(1)} % (favori ${(v.gagnant_favori * 100).toFixed(1)} %),
           rendement ${roiTxt(v.roi_sg_modele?.roi)} (favori ${roiTxt(v.roi_sg_favori?.roi)}).</div></details>`;
   }
-  const LIB = { vitesse: "⏱️ Chronos du trot", corde: "🏁 Place à l’autostart" };
+  const LIB = { vitesse: "⏱️ Chronos du trot", corde: "🏁 Place à l’autostart", ferrure: "🔧 Regarni et déferrage jour J" };
   const vit = (v.variantes || (v.variante ? [v.variante] : [])).filter((va) => LIB[va.nom]).map((va) =>
     `<div class="muted">${LIB[va.nom]} : ${va.retenue ? "<b>pris en compte</b> dans le calcul des chances (gain sûr sur les courses récentes)"
       : "testé à chaque réentraînement, <b>pas encore pris en compte</b> (pas de gain prouvé ; reste dans la note 📚 Historique)"}.</div>`).join("");

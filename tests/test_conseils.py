@@ -111,3 +111,31 @@ def test_reperes_de_corde_autostart():
     assert conseils.reperes(favori, 3.0, fb, JOUR, corde_auto=8) == []
     r = conseils.reperes(favori, 80.0, fb, JOUR, corde_auto=12)
     assert [x["court"] for x in r] == ["2ᵉ ligne à l’autostart", "Tocard surjoué"]
+
+
+def test_regarni_et_deferrage_jour_j():
+    fb = FeatureBuilder()
+    base = {"distance": 2700, "groupe": "TROT", "hippodrome_code": "VIN"}
+    # l'entraîneur E9 déferre rarement : 1 partant déferré sur 25 dans l'année
+    for i in range(25):
+        fb.add_result({**base, "course_id": f"E{i}", "jour": f"2026-0{i % 5 + 1}-1{i % 9}"},
+                      [{"num": 1, "cheval_id": f"X{i}", "entraineur_key": "E9", "position": 5, "statut": "PARTANT",
+                        "ferrure": "D4" if i == 0 else None}])
+    # dernière course : R déferré, J ferré (chez E9), K ferré (chez E1, qui déferre tout)
+    fb.add_result({**base, "course_id": "D", "jour": "2026-06-01"}, [
+        {"num": 1, "cheval_id": "R", "entraineur_key": "E1", "position": 2, "statut": "PARTANT", "ferrure": "D4"},
+        {"num": 2, "cheval_id": "J", "entraineur_key": "E9", "position": 6, "statut": "PARTANT", "ferrure": None},
+        {"num": 3, "cheval_id": "K", "entraineur_key": "E1", "position": 4, "statut": "PARTANT", "ferrure": None}])
+    partants = [{"num": 1, "cheval_id": "R", "entraineur_key": "E1", "statut": "PARTANT", "ferrure": None},
+                {"num": 2, "cheval_id": "J", "entraineur_key": "E9", "statut": "PARTANT", "ferrure": "D4"},
+                {"num": 3, "cheval_id": "K", "entraineur_key": "E1", "statut": "PARTANT", "ferrure": "DA"}]
+    f = fb.features({**base, "course_id": "T", "jour": "2026-06-10"}, partants, {1: 4.0, 2: 5.0, 3: 6.0})
+    assert f[1]["regarni"] == 1.0 and f[1]["def_jour_j"] == 0.0
+    assert f[2]["def_jour_j"] == 1.0 and f[2]["regarni"] == 0.0           # E9 : < 30 % de déferrés
+    assert f[3]["def_jour_j"] == 0.0                                       # E1 : pas assez de partants connus
+    g = fb.features({**base, "groupe": "PLAT", "course_id": "P", "jour": "2026-06-10"}, partants, {1: 4.0, 2: 5.0, 3: 6.0})
+    assert all(x["regarni"] == 0.0 and x["def_jour_j"] == 0.0 for x in g.values())
+    fbc = _fb()
+    assert [r["court"] for r in conseils.reperes({"cheval_id": "H1"}, 3.0, fbc, JOUR, regarni=True)] == ["Regarni"]
+    r = conseils.reperes({"cheval_id": "H1", "ferrure": "D4"}, 15.0, fbc, JOUR, jour_j=True)
+    assert "Déferré pour le jour J" in [x["court"] for x in r] and "Déferré pour l’occasion" not in [x["court"] for x in r]

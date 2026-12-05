@@ -138,7 +138,7 @@ def test_variante_corde_retenue_apres_la_vitesse(monkeypatch):
             k = int(np.argmax(s.X[:, i_c] + rng.random(len(s.nums)) * 0.1))
             s.gagnant = k
     g = _entrainer(monkeypatch, S)["groupes"]["TROT"]
-    assert [v["nom"] for v in g["variantes"]] == ["vitesse", "corde"]
+    assert [v["nom"] for v in g["variantes"]] == ["vitesse", "corde", "ferrure"]
     assert g["variantes"][1]["retenue"] and "ca_4_6" in g["features"]
 
 

@@ -98,13 +98,26 @@ def repere_corde(corde_auto: Optional[int]) -> list[dict]:
     return []
 
 
+def repere_ferrure(regarni: bool, jour_j: bool) -> list[dict]:
+    """Trot, tous les chevaux (étude « déferrage », recherche puis contrôle)."""
+    if regarni:
+        return [{"type": "piege", "court": "Regarni", "carte": True,
+                 "texte": "Ferré alors qu’il courait déferré à sa dernière course : ces chevaux se placent environ "
+                          "1 fois sur 10 et gagnent 20 % moins souvent que leur cote ne l’annonce (très surjoués)."}]
+    if jour_j:
+        return [{"type": "signal", "court": "Déferré pour le jour J",
+                 "texte": "Déferré alors qu’il ne l’était pas, chez un entraîneur qui déferre rarement : ces chevaux "
+                          "gagnent 30 à 50 % plus souvent que leur cote ne l’annonce (effet fort, sur peu de cas)."}]
+    return []
+
+
 def reperes(p: dict, cote: Optional[float], fb, jour: date, rapide: bool = False,
-            corde_auto: Optional[int] = None) -> list[dict]:
+            corde_auto: Optional[int] = None, regarni: bool = False, jour_j: bool = False) -> list[dict]:
     """Repères : place à l'autostart (tous les chevaux), puis outsider (cote 10 à 50) ou tocard (> 50).
     `type` : 'signal' (plutôt favorable) ou 'piege'."""
     if not cote or p.get("statut") == "NON_PARTANT":
         return []
-    out = repere_corde(corde_auto)
+    out = repere_corde(corde_auto) + repere_ferrure(regarni, jour_j)
     if cote < OUTSIDER_MIN:
         return out
     if cote > OUTSIDER_MAX:
@@ -124,7 +137,7 @@ def reperes(p: dict, cote: Optional[float], fb, jour: date, rapide: bool = False
     if ref and cote <= 0.7 * ref:
         out.append({"type": "signal", "court": "Cote en forte baisse",
                     "texte": "Cote en baisse de 30 % ou plus depuis le matin : ces outsiders gagnent un peu plus souvent que les autres."})
-    if last and p.get("ferrure") in DEFERRE and last.ferrure not in DEFERRE:
+    if last and p.get("ferrure") in DEFERRE and last.ferrure not in DEFERRE and not jour_j:   # pas deux fois
         out.append({"type": "signal", "court": "Déferré pour l’occasion",
                     "texte": "Déferré alors qu’il ne l’était pas à sa dernière course : signal un peu favorable."})
     if rapide:

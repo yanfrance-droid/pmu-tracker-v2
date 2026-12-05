@@ -46,7 +46,13 @@ avec et sans chronos sur les courses récentes jamais vues, et n'adopte les chro
 l'autostart sont la place la plus sous-estimée (×1,10 / ×1,15 face à la cote), les n°2-3 et la 2ᵉ ligne sont surjoués.
 Ajoutée à la note historique et au test du lundi : **retenue dès le premier essai** dans le calcul des chances (gain
 sûr sur les courses récentes), avec des repères 🔎/⚠️ sur la carte des chevaux. L'étude drivers/écuries montre aussi
-que le changement de driver compte plus que son nom (non intégré pour l'instant). Quand son n°1 n'est pas parmi les 3 favoris, il gagne 7 % en trot, 8 % en plat, 19 % en obstacle.
+que le changement de driver compte plus que son nom (non intégré pour l'instant).
+
+**Le déferrage (2.0.28).** Le cheval **regarni** (ferré alors qu'il courait déferré) est le piège le plus net de
+toutes les études : placé environ 1 fois sur 10, et 20 à 25 % moins souvent que sa cote ne l'annonce. À l'inverse, un
+nouveau déferrage chez un entraîneur qui déferre rarement est un signal fort (×1,29 / ×1,57, sur peu de cas). Les deux
+sont affichés en repères et testés chaque lundi dans le calcul des chances (pas encore retenus : gain tout juste à la
+limite au premier essai). Quand son n°1 n'est pas parmi les 3 favoris, il gagne 7 % en trot, 8 % en plat, 19 % en obstacle.
 
 ## 4. Suivi des sélections par pari (reconstitué, 5 965 courses depuis le 21 août)
 

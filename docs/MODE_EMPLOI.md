@@ -84,6 +84,8 @@ avec départ autostart, la place derrière l'autostart (« autostart n°x » sur
 | 🔎 **Bien placé à l'autostart** (n°4 à 6) | la place la plus sous-estimée : ils gagnent 10 à 15 % plus souvent que leur cote ne l'annonce |
 | ⚠️ **Corde 2-3 surjouée** | les parieurs croient la corde idéale ; ces chevaux restent souvent enfermés et gagnent moins souvent que leur cote ne l'annonce |
 | ⚠️ **2ᵉ ligne à l'autostart** (n°10 et plus) | vrai handicap : placés 15 à 19 fois sur 100, contre environ 30 en 1ʳᵉ ligne |
+| ⚠️ **Regarni** (trot) | ferré alors qu'il courait déferré à sa dernière course : placé environ 1 fois sur 10, et la foule le surjoue nettement |
+| 🔎 **Déferré pour le jour J** (trot) | déferré alors qu'il ne l'était pas, chez un entraîneur qui déferre rarement : il « vise » cette course (effet fort, mesuré sur peu de cas) |
 
 Les autres repères concernent les outsiders (cote de 10 à 50) et les tocards (au-delà de 50) :
 
@@ -190,6 +192,8 @@ Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
     prouvé pour l'instant ; le test recommence chaque semaine avec plus de courses.
   - **🏁 Place à l'autostart** : même test pour le numéro derrière l'autostart. Au 5 décembre 2026, il est **pris en
     compte** (gain sûr), alors que les chronos ne le sont pas encore.
+  - **🔧 Regarni et déferrage jour J** : même test pour la ferrure. Au 5 décembre 2026 : pas encore pris en compte
+    (gain tout juste à la limite) ; les repères ⚠️/🔎 s'affichent quand même sur les chevaux concernés.
 
   Puis : le % de courses gagnées par son n°1, contre le favori, et le rendement de chacun (1 € misé gagnant à chaque
   course).
@@ -311,6 +315,11 @@ calcul, mis à jour chaque jour. Une étude montre que ce qui compte surtout, c'
 réussit mieux que le précédent est un bon signe (au trot, environ 10 % de victoires en plus à cote égale) ; un grand
 driver qui prend un outsider est un piège (la foule le surjoue). Les chevaux « en écurie » (deux chevaux du même
 propriétaire couplés) sont un peu surjoués.
+
+**Le déferrage est-il pris en compte ?** Oui : déferré des 4 pieds, déferré partiel, et premier déferrage des 4 pieds
+entrent dans le calcul. Deux repères s'y ajoutent au trot : ⚠️ **Regarni** (le cheval était déferré la dernière fois
+et ne l'est plus : très mauvais signe, et la foule ne le voit pas assez) et 🔎 **Déferré pour le jour J** (un
+entraîneur qui déferre rarement le fait pour cette course). La ferrure est relue chaque minute avant le départ.
 
 **Je ne joue que de temps en temps : est-ce différent ?** La moyenne de chaque pari est la même, mais le hasard pèse
 plus sur peu de paris. Avec le simple placé sur le favori au trot, on finit gagnant environ 47 fois sur 100 après 10

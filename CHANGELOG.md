@@ -3,6 +3,20 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.28] — 2026-12-05
+### Ajouté
+- **Ferrure au trot** (`outils/etude_deferrage.py`) : variables `regarni` (ferré alors qu'il courait déferré à sa
+  dernière course de trot) et `def_jour_j` (nouveau déferrage chez un entraîneur qui déferre moins de 30 % de ses
+  partants sur un an, au moins 20 partants connus). L'historique garde, par entraîneur, ses partants et déferrés du
+  trot sur un an (une entrée par jour, `State.entr_ferrure`).
+- Repères pour **tous les chevaux** au trot : ⚠️ « Regarni » (placés environ 1 fois sur 10 ; ×0,78 / ×0,80 en victoires
+  et ×0,79 / ×0,73 en places face à la cote) et 🔎 « Déferré pour le jour J » (×1,29 / ×1,57, sur peu de cas). Le
+  repère outsider « Déferré pour l'occasion » ne s'affiche plus en double.
+- Test du lundi : 3ᵉ variante « ferrure » (après vitesse et corde). Premier essai : **pas encore retenue** (apport
+  +0,0009, IC [−0,0001 ; +0,0019], juste à la limite). Santé : ligne « 🔧 Regarni et déferrage jour J ».
+- Non ajoutées à la note 📚 Historique : elles ne l'améliorent pas (n°1 gagnant 28,3 → 28,3 %) — leur effet est
+  surtout une erreur de la foule, donc relatif à la cote.
+
 ## [2.0.27] — 2026-12-05
 ### Ajouté
 - **Place derrière l'autostart (trot)** : nouvelles variables `ca_2_3`, `ca_4_6`, `ca_9`, `ca_2e_ligne`

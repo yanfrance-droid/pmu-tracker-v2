@@ -23,7 +23,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/collector.py` | collecteur 24 h/24 (cotes, résultats, nuit, lundi, amorçage) |
 | `pmutracker/strategies.py` | rôles des chevaux, degré de confiance 🟢/🟡/🔴, sélections par pari (fonctions de l'origine) |
 | `pmutracker/conseils.py` | conseil de jeu par degré de confiance, 🎯 pari qui perd le moins (simple placé favori, chiffres de `PLACE_FAVORI`), repères outsiders 🔎/⚠️ dont « Parmi les plus rapides du lot » (issus des études, sans promesse) |
-| `outils/etude_*.py` | études reproductibles en lecture seule (niches, signaux outsiders, délaissés, débusquer les outsiders, vitesse, vitesse dans le modèle, simple placé favori, joueur occasionnel, drivers et écuries, corde) : `PYTHONPATH=. python outils/etude_niches.py sortie.json` |
+| `outils/etude_*.py` | études reproductibles en lecture seule (niches, signaux outsiders, délaissés, débusquer les outsiders, vitesse, vitesse dans le modèle, simple placé favori, joueur occasionnel, drivers et écuries, corde, déferrage) : `PYTHONPATH=. python outils/etude_niches.py sortie.json` |
 | `pmutracker/potentiel.py` | pastille de potentiel d'une course (formule de l'appli d'origine) |
 | `pmutracker/suivi.py` | suivi de fiabilité des sélections par pari (figées, reconstituées, gains réels) |
 | `pmutracker/restauration.py` | restauration depuis l'appli : vérification, reprise des pronostics récents, copie de sécurité, remplacement à chaud |
@@ -46,8 +46,8 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
    jamais remplacer silencieusement les probabilités affichées ni contenir une variable de marché. Ses variables :
    `FEATURES_HISTORIQUE` (dont la vitesse au trot) ; celles du calcul des chances : `FEATURES`. Une variable n'entre
    dans l'un ou l'autre que si une étude sur des courses jamais vues montre un apport sûr (IC > 0). Une variable
-   candidate peut aussi être testée à chaque réentraînement (`model.VARIANTES`, suite testée dans l'ordre : vitesse
-   puis corde au trot) : retenue seulement si elle bat le marché ET le calcul retenu jusque-là sur les mêmes courses
+   candidate peut aussi être testée à chaque réentraînement (`model.VARIANTES`, suite testée dans l'ordre : vitesse,
+   corde puis ferrure au trot) : retenue seulement si elle bat le marché ET le calcul retenu jusque-là sur les mêmes courses
    de test. Les variables d'un modèle se lisent dans son
    `features` par discipline (repli sur la liste globale pour les anciens modèles).
 4. **Paris** : ne proposer que les paris listés par le PMU pour la course ; règles dans la base de connaissances.

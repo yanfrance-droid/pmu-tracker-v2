@@ -97,7 +97,8 @@ variables standardisées.
   ET la version de base (IC 95 % de l'écart de log-vraisemblance > 0, mêmes courses de test). Résultat dans
   `groupes.TROT.variante` (`retenue`, `apport`, `ic95`) ; les variables utilisées sont dans `features` (par discipline,
   aussi dans `modeles` et `validation`). Au 05/12/2026 : écartée.
-  Depuis la 2.0.27, `VARIANTES["TROT"]` est une suite testée dans l'ordre (vitesse, puis corde) ; chaque variante est
+  Depuis la 2.0.27, `VARIANTES["TROT"]` est une suite testée dans l'ordre (vitesse, puis corde, puis ferrure depuis
+  la 2.0.28) ; chaque variante est
   comparée au calcul retenu jusque-là, résultat dans `groupes.TROT.variantes`. Au 05/12/2026 : vitesse écartée, corde
   **retenue** (+0,0024, IC [+0,0005 ; +0,0044]).
 
@@ -382,4 +383,14 @@ ligne compte 8 ou 9 chevaux selon l'hippodrome. Plat : intérieur 28 % de placé
 partout (déjà dans les cotes) ; par hippodrome, l'avantage de l'intérieur se répète en partie (ParisLongchamp
 +8,5 → +8,4 points, Kempton +10 → +11 ; corrélation recherche / contrôle +0,38). → 2.0.27 : variables `ca_*`, repères
 de corde autostart.
+
+**Déferrage** (`etude_deferrage.py`, 108 000 partants de trot, × face à la cote, recherche / contrôle) : **regarni**
+(ferré, déferré à la dernière) gagne ×0,78 / ×0,80, placé ×0,79 / ×0,73 (13 / 11 % de placés) ; après un D4 ×0,73 /
+×0,70 ; outsiders regarnis ×0,66 / ×0,60 — effet le plus fort et le plus régulier de toutes les études. **Nouveau
+déferrage chez un entraîneur qui déferre peu** (< 30 % de ses partants sur un an) : gagne ×1,29 / ×1,57, placé ×1,21 /
+×1,21 (≈ 700 chevaux). Chez un entraîneur qui déferre beaucoup : pas net. « Entraîneur qui réussit ses déferrages » :
+pas net. Saison : hiver ×1,14 / ×1,06, printemps-été ×1,09 / ×1,04 (pas de différence). D4 habituel : aucun effet. D4
+pour la 1ʳᵉ fois : ×1,09 / ×1,17, pas sûr. Terrain : non renseigné au trot. → 2.0.28 : variables `regarni`,
+`def_jour_j` (calcul des chances : variante testée chaque lundi, non retenue au 05/12/2026 ; pas dans la note
+historique, qu'elles n'améliorent pas), repères ⚠️ Regarni et 🔎 Déferré pour le jour J.
 

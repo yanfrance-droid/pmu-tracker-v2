@@ -301,7 +301,9 @@ def course_view(cid: str, refresh: bool = False) -> dict:
             "esperance": round(pm * cote, 2) if pm is not None and cote else None,
             "explications": _explications(p, feats.get(p["num"], {}), fb, d) if p["statut"] != "NON_PARTANT" else None,
             "reperes": conseils.reperes(p, cote, fb, d, rapide=p["num"] in rapides,
-                                        corde_auto=corde_autostart(c, p.get("place_corde"))),
+                                        corde_auto=corde_autostart(c, p.get("place_corde")),
+                                        regarni=feats.get(p["num"], {}).get("regarni") == 1.0,
+                                        jour_j=feats.get(p["num"], {}).get("def_jour_j") == 1.0),
         })
     # chances d'être placé (Harville escompté, λ calibrés sur nos arrivées)
     actifs = [r for r in runners if not r["non_partant"] and r["proba"]]
