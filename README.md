@@ -1,5 +1,7 @@
 # PMU Tracker v2
 
+![PMU Tracker — le choix des chevaux, au pouce](docs/captures/banniere.png)
+
 Application personnelle de suivi des courses PMU, **pensée pour le téléphone** (installable sur iPhone et Android),
 qui tourne seule sur un serveur Docker.
 
@@ -8,6 +10,28 @@ qui tourne seule sur un serveur Docker.
 > n'ont trouvé aucun type de course ni aucun signal rentable de façon prouvée ([détails](RAPPORT_V2.md#7-études-sur-lhistorique-décembre-2026)).
 > L'appli vous dit honnêtement, chiffres à l'appui, si elle fait mieux ou non que le favori, et quels paris perdent
 > le moins. Jouez avec modération.
+
+## En images
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="docs/captures/01_programme.png" width="250" alt="Programme du jour"><br><b>Programme du jour</b><br><sub>Quinté+ en tête, pastilles de potentiel</sub></td>
+<td align="center" width="33%"><img src="docs/captures/02_course.png" width="250" alt="Page d'une course"><br><b>Une course</b><br><sub>Degré de confiance, potentiel, arrivée</sub></td>
+<td align="center" width="33%"><img src="docs/captures/03_chevaux.png" width="250" alt="Chevaux d'une course"><br><b>Les chevaux</b><br><sub>Chances gagnant / placé, rôles, repères, note historique</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/captures/04_selections.png" width="250" alt="Sélections par pari"><br><b>Sélections par pari</b><br><sub>Quinté+, tiercé, quarté+… chance d'obtenir un rapport</sub></td>
+<td align="center"><img src="docs/captures/05_ticket.png" width="250" alt="Ticket"><br><b>Mon ticket</b><br><sub>Numéros en grand pour le comptoir</sub></td>
+<td align="center"><img src="docs/captures/06_bilan.png" width="250" alt="Bilan"><br><b>Bilan</b><br><sub>L'appli contre le favori, en %</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/captures/07_bilan_paris.png" width="250" alt="Bilan des sélections par pari"><br><b>Bilan par pari</b><br><sub>% touché et rendement, face aux favoris</sub></td>
+<td align="center"><img src="docs/captures/08_sante.png" width="250" alt="Santé"><br><b>Santé</b><br><sub>Le calcul des chances, discipline par discipline</sub></td>
+<td align="center"><img src="docs/captures/09_sauvegarde.png" width="250" alt="Sauvegarde Nextcloud"><br><b>Sauvegarde</b><br><sub>Nextcloud aux jours et à l'heure choisis</sub></td>
+</tr>
+</table>
+
+<sub>Captures faites sur l'appli réelle (courses du 05/12/2026), format téléphone. Adresse et utilisateur Nextcloud : exemples.</sub>
 
 ## Ce que fait l'appli
 

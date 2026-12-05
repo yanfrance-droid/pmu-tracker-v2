@@ -3,6 +3,12 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.34] — 2026-12-06
+### Ajouté
+- **Captures d'écran format téléphone** : bannière en tête du README, galerie « En images » (programme, course,
+  chevaux, sélections par pari, ticket, bilan, bilan par pari, santé, sauvegarde Nextcloud), et captures dans les
+  sections du mode d'emploi. Fichiers dans `docs/captures/` ; outil pour les refaire : `outils/captures_ecran/`.
+
 ## [2.0.33] — 2026-12-05
 ### Ajouté
 - **Sauvegarde Nextcloud : jours et heure au choix** (onglet 💾 Sauvegarde) : 7 boutons Lun … Dim à cocher et une

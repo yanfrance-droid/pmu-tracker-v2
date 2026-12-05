@@ -29,6 +29,8 @@ mêmes ; sur une tablette tactile, c'est la mise en page téléphone.
 
 ## 2. Courses
 
+<p align="center"><img src="captures/01_programme.png" width="230" alt="Programme du jour"> <img src="captures/02_course.png" width="230" alt="Page d'une course"> <img src="captures/03_chevaux.png" width="230" alt="Chevaux d'une course"></p>
+
 ### Le programme du jour
 
 - Flèches ◀ ▶ ou calendrier pour changer de jour.
@@ -129,6 +131,8 @@ Le bouton **+** ajoute le cheval au ticket.
 
 ## 3. Ticket
 
+<p align="center"><img src="captures/04_selections.png" width="230" alt="Sélections par pari"> <img src="captures/05_ticket.png" width="230" alt="Mon ticket"></p>
+
 1. Ajoutez des chevaux avec **+** (ou « Mettre dans mon ticket » depuis les sélections).
 2. Choisissez le pari : seuls ceux **proposés sur cette course** sont listés.
 3. L'appli affiche la **chance d'obtenir un rapport** (avec le détail ordre / désordre / bonus) et le nombre de
@@ -138,6 +142,8 @@ Le bouton **+** ajoute le cheval au ticket.
 ---
 
 ## 4. Bilan : l'appli tombe-t-elle juste ?
+
+<p align="center"><img src="captures/06_bilan.png" width="230" alt="Bilan"> <img src="captures/07_bilan_paris.png" width="230" alt="Bilan par pari"></p>
 
 **Une seule question : si je suivais le n°1 de l'appli, gagnerais-je plus souvent qu'en jouant le favori du PMU**
 (la plus petite cote) ? Le Bilan ne parle pas de la course du jour : c'est le **carnet de notes** de l'appli.
@@ -175,6 +181,8 @@ presque toujours négatif, car le PMU garde 15 à 30 % des mises : comparez-le �
 ---
 
 ## 5. Santé
+
+<p align="center"><img src="captures/08_sante.png" width="230" alt="Santé"></p>
 
 Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
 
@@ -238,6 +246,8 @@ Ce qu'on **fait** : copier, restaurer, régler Nextcloud.
 ---
 
 ## 7. Sauvegarde automatique sur Nextcloud (facultative)
+
+<p align="center"><img src="captures/09_sauvegarde.png" width="230" alt="Réglage Nextcloud"></p>
 
 Aux **jours** et à l'**heure** que vous choisissez (par défaut **tous les jours à 03:00**), l'appli envoie dans votre
 Nextcloud **une copie complète** de la base, compressée (≈ 55 Mo par année d'historique). Elle garde les **N dernières

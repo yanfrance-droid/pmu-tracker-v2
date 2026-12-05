@@ -300,6 +300,9 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
 
 ## Interface : téléphone et ordinateur (`web/static/`)
 
+Captures (README, mode d'emploi) : `docs/captures/`, refaites par `outils/captures_ecran/` (390 × 844 à ×3,
+service worker bloqué, rien d'enregistré ; les champs Nextcloud de la capture sont des exemples remplis à l'écran).
+
 - Une seule appli (HTML/CSS/JS sans framework). Bascule par `matchMedia("(min-width: 1024px) and (hover: hover) and
   (pointer: fine)")` (`BUREAU` dans `app.js`, même requête dans `style.css`) : un écran tactile reste en mise en page
   téléphone. Changement de taille de fenêtre → l'onglet est redessiné.

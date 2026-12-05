@@ -24,6 +24,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/strategies.py` | rôles des chevaux, degré de confiance 🟢/🟡/🔴, sélections par pari (fonctions de l'origine) |
 | `pmutracker/conseils.py` | conseil de jeu par degré de confiance, 🎯 pari qui perd le moins (simple placé favori, chiffres de `PLACE_FAVORI`), repères outsiders 🔎/⚠️ dont « Parmi les plus rapides du lot » (issus des études, sans promesse) |
 | `outils/etude_*.py` | études reproductibles en lecture seule (niches, signaux outsiders, délaissés, débusquer les outsiders, vitesse, vitesse dans le modèle, simple placé favori, joueur occasionnel, drivers et écuries, corde, déferrage) : `PYTHONPATH=. python outils/etude_niches.py sortie.json` |
+| `outils/captures_ecran/` | captures format téléphone du README et du mode d'emploi (`docs/captures/`) : `capture.py` (Playwright + Chrome installé, appli locale sur le port 8512) puis `cadre.py` (cadre de téléphone, bannière) ; à refaire quand un écran change nettement |
 | `pmutracker/potentiel.py` | pastille de potentiel d'une course (formule de l'appli d'origine) |
 | `pmutracker/suivi.py` | suivi de fiabilité des sélections par pari (figées, reconstituées, gains réels) |
 | `pmutracker/restauration.py` | restauration depuis l'appli : vérification, reprise des pronostics récents, copie de sécurité, remplacement à chaud |
