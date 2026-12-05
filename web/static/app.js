@@ -106,12 +106,16 @@ function shiftDay(n) {
 }
 
 // ---------------------------------------------------------------- écran : une course
-function openCourse(id) { st.courseId = id; st.open.clear(); history.pushState({ c: id }, ""); renderCourse(); }
+function openCourse(id) { st.courseId = id; st.open.clear(); st.panneaux = new Set(); history.pushState({ c: id }, ""); renderCourse(); }
 
-async function renderCourse(refresh = false) {
-  loading();
+// silencieux : actualisation sur place (auto ou bouton) — garde les panneaux ouverts et la position, sans écran de chargement
+async function renderCourse(refresh = false, silencieux = false) {
+  const id = st.courseId;
+  if (!silencieux) loading();
   let v;
-  try { v = await getJSON(`/api/course/${st.courseId}${refresh ? "?refresh=1" : ""}`); } catch (e) { return showError(e); }
+  try { v = await getJSON(`/api/course/${id}${refresh ? "?refresh=1" : ""}`); }
+  catch (e) { return silencieux ? undefined : showError(e); }       // échec d'une actualisation : on garde l'écran actuel
+  if (st.courseId !== id) return;                                     // l'utilisateur a changé de page entre-temps
   st.lastCourse = v;
   const c = v.course;
   setHeader(`R${c.reunion} C${c.course} · ${c.hippodrome || ""}`, true);
@@ -141,9 +145,13 @@ async function renderCourse(refresh = false) {
     ${v.partants.map((p) => horseCard(p, c, t)).join("")}
     <p class="muted">« Gagnant » : chance de victoire estimée ; « Placé » : chance de finir dans les places payées. « Sous-coté » : proba × cote ≥ 1,15 (le cheval rapporterait
       plus que son risque, d'après le modèle). Aucun pronostic n'est une garantie : jouez de façon responsable.</p>`;
-  if ($("#btn-sel")) $("#btn-sel").onclick = () => renderSelections(c);
-  $("#btn-marche").onclick = () => renderMarche(v);
-  $("#btn-histo").onclick = () => renderHistorique(v);
+  st.panneaux ??= new Set();
+  if ($("#btn-sel")) $("#btn-sel").onclick = () => { st.panneaux.add("sel"); renderSelections(c); };
+  $("#btn-marche").onclick = () => { st.panneaux.add("marche"); renderMarche(v); };
+  $("#btn-histo").onclick = () => { st.panneaux.has("histo") ? st.panneaux.delete("histo") : st.panneaux.add("histo"); renderHistorique(v); };
+  if (st.panneaux.has("marche")) renderMarche(v);
+  if (st.panneaux.has("histo")) renderHistorique(v);
+  if (st.panneaux.has("sel")) await renderSelections(c);
   document.querySelectorAll("[data-h]").forEach((el) => (el.onclick = (e) => {
     if (e.target.closest(".add")) return;
     const n = +el.dataset.h; st.open.has(n) ? st.open.delete(n) : st.open.add(n); renderCourseCached();
@@ -541,9 +549,15 @@ function selectTab(tab, render = true) {
 document.querySelectorAll(".tabbar button").forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
 $("#btn-back").onclick = () => history.back();
 window.onpopstate = () => { if (st.tab === "courses") { st.courseId = null; renderProgramme(); } };
-$("#btn-refresh").onclick = () => (st.courseId ? renderCourse(true) : selectTab(st.tab));
+// Actualiser : on reste sur le même écran, panneaux ouverts et position conservés
+$("#btn-refresh").onclick = async () => {
+  const y = window.scrollY;
+  if (st.courseId) await renderCourse(true, true);
+  else await ({ courses: renderProgramme, ticket: renderTicket, bilan: () => renderBilan(), sante: renderSante })[st.tab]();
+  window.scrollTo(0, y);
+};
 setInterval(() => { if (st.courseId && document.visibilityState === "visible" && !st.lastCourse?.course?.terminee) renderCourseCachedRefresh(); }, 60000);
-async function renderCourseCachedRefresh() { const y = window.scrollY; await renderCourse(false); window.scrollTo(0, y); }
+async function renderCourseCachedRefresh() { const y = window.scrollY; await renderCourse(false, true); window.scrollTo(0, y); }
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 updateBadge();

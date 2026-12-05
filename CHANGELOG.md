@@ -3,6 +3,12 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.10] — 2026-12-05
+### Corrigé
+- L'actualisation (automatique chaque minute sur la page d'une course, ou bouton ⟳) ne ramène plus en haut de page :
+  les panneaux ouverts (Sélections par pari, Favoris & mouvements, Ce que dit l'historique), les fiches dépliées et la
+  position restent en place, sans écran de chargement. Une actualisation qui échoue garde l'écran affiché.
+
 ## [2.0.9] — 2026-12-05
 ### Ajouté
 - Onglet Santé : avancement du téléchargement automatique de l'historique (installation sans `--seed`).
