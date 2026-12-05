@@ -101,6 +101,10 @@ favoris. Badge **« Délaissé par les parieurs »** : top 3 de l'historique mai
 Elle ne change ni le classement, ni les rôles, ni les sélections (qui suivent le modèle adopté ou le marché).
 Premier essai (3,5 mois) : son n°1 gagne 27 % en trot et 20 % en plat, contre 36 % et 32 % pour le favori.
 
+**Sans cote** (course à venir, cotes pas encore publiées) : `model.predict` renvoie `p_marche = p_modele = None`
+(jamais de probabilités égales, qui donneraient un faux classement 1, 2, 3…) ; la vue course renvoie
+`sans_cotes: true`, aucune sélection, et classe les chevaux par la note historique.
+
 **Sous-coté / Surcoté** : espérance `p_modèle × cote ≥ 1,15` (et p ≥ 5 %) / `≤ 0,8`. N'existent que si le modèle
 est adopté (avec les probabilités du marché, p × cote < 1 par construction).
 
@@ -263,3 +267,17 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
   `.choisie`), sans `pushState` ni bouton retour. Sur téléphone, `zone()` renvoie `#view`.
 - Onglets : Santé = ce qu'on regarde (collecteur, base, modèle, journal) ; Sauvegarde = ce qu'on fait (état, télécharger,
   restaurer, Nextcloud).
+
+## Mémoire et rapidité du serveur web (`service.state_for`, `features.build_state`)
+
+- Les statistiques d'un jour (`FeatureBuilder`, historique des jours < J) : ≈ 100 Mo et ≈ 7 s de calcul avec 12 mois
+  d'historique. Cache de `STATE_MAX = 3` jours (le moins récemment utilisé part en premier, **avant** le calcul
+  suivant : la mémoire reste bornée). Les jours > demain utilisent la clé « demain » (`_jour_stats`).
+- `load_history` lit l'historique **jour par jour** (même ordre, même contenu) et `build_state` intègre au fil des
+  jours : pic ≈ 120 Mo au lieu de ≈ 490 Mo. `Run` en `slots`, textes répétés internés, files jockey/entraîneur
+  coupées à 90 jours.
+- Un seul calcul à la fois (`_build_lock`) ; pendant un calcul, un jour déjà en mémoire est servi tel quel.
+- Appels au PMU pendant qu'une page attend : `service.APPELS_RAPIDES` (activé par `web/server.py`) → 2 essais de 6 s.
+  Le collecteur garde `retries=3, timeout=15`.
+- Repères serveur (conteneurs) : web `mem_limit 768m`, collecteur `1g`.
+

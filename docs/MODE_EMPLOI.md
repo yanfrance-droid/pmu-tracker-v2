@@ -221,6 +221,10 @@ Restaurer une sauvegarde Nextcloud : onglet Sauvegarde → **♻️ Restaurer un
 installation, puis chaque jour s'ajoute (≈ 350 Mo de plus par an sur le serveur). Le modèle s'entraîne chaque lundi
 sur tout l'historique.
 
+**Pourquoi « Cotes pas encore publiées » sur une course de demain ?** Les cotes du PMU n'apparaissent qu'à
+l'approche de la course. Sans cotes, l'appli ne donne ni chances de gain ni sélections (elle ne les inventerait pas) :
+les chevaux sont classés d'après leur historique seulement. Revenez le jour de la course.
+
 **Pourquoi les probabilités sont-elles égales aux cotes ?** Le modèle n'est utilisé que s'il fait mieux que les cotes
 sur des courses qu'il n'a jamais vues. Sinon l'appli affiche les cotes et le dit (aujourd'hui en plat et en obstacle).
 

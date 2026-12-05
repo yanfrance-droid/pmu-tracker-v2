@@ -54,6 +54,10 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
    degré de confiance 🟢/🟡/🔴, rôles et sélections par pari (`pmutracker/strategies.py`), favoris & chevaux soutenus,
    musique, ferrure. Toute fonction visible de l'origine doit exister dans la v2 ou son retrait être décidé par l'utilisateur.
 10. **Nettoyage Docker** : jamais de `prune -a` ni de suppression de volume dans les scripts.
+11. **Mémoire bornée** (conteneur web 768 Mo) : ne pas agrandir le cache de statistiques (`service.STATE_MAX`) ni
+    recharger l'historique entier en mémoire ; tout ce qui lit l'historique passe par `features.load_history`
+    (jour par jour). Une page ne doit jamais attendre longtemps le PMU (`service.APPELS_RAPIDES`).
+12. **Jamais de classement inventé** : sans cote, pas de probabilité ni de sélection (pas de chances égales).
 
 ## À chaque commit (obligatoire)
 

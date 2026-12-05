@@ -302,7 +302,9 @@ def predict(modele: Optional[dict], groupe: str, feats: dict[int, dict], cotes: 
     """Renvoie {num: {p_modele, p_marche}}. Sans modèle adopté : p_modele = None."""
     nums = list(feats)
     inv = np.array([1 / cotes[n] if cotes.get(n) else 0.0 for n in nums])
-    p_m = inv / inv.sum() if inv.sum() > 0 else np.full(len(nums), 1 / len(nums))
+    if inv.sum() <= 0:          # aucune cote publiée : pas de probabilité (sinon tous égaux → classement 1, 2, 3…)
+        return {n: {"p_marche": None, "p_modele": None} for n in nums}
+    p_m = inv / inv.sum()
     out = {n: {"p_marche": float(p_m[i]), "p_modele": None} for i, n in enumerate(nums)}
     m = (modele or {}).get("modeles", {}).get(groupe)
     if m and all(cotes.get(n) for n in nums):

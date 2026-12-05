@@ -71,29 +71,30 @@ def get_json(url: str, retries: int = 3, timeout: float = 15.0) -> Any:
             raise
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as e:
             last = e
-        time.sleep(min(30, 1.5 * 2 ** attempt))
+        if attempt < retries:
+            time.sleep(min(30, 1.5 * 2 ** attempt))
     raise PMUError(f"Échec après {retries + 1} tentatives : {url} ({last})")
 
 
 # ---- Endpoints -----------------------------------------------------------------
 
-def programme(d: date) -> dict:
-    data = get_json(f"{BASE_URL}/{date_pmu(d)}")
+def programme(d: date, **kw) -> dict:
+    data = get_json(f"{BASE_URL}/{date_pmu(d)}", **kw)
     if not isinstance(data, dict) or "programme" not in data:
         raise PMUError(f"Format inattendu du programme {d}")
     return data
 
 
-def participants(d: date, r: int, c: int) -> dict:
-    data = get_json(f"{BASE_URL}/{date_pmu(d)}/R{r}/C{c}/participants")
+def participants(d: date, r: int, c: int, **kw) -> dict:
+    data = get_json(f"{BASE_URL}/{date_pmu(d)}/R{r}/C{c}/participants", **kw)
     if not isinstance(data, dict) or not isinstance(data.get("participants"), list):
         raise PMUError(f"Format inattendu des participants {d} R{r}C{c}")
     return data
 
 
-def cotes_en_ligne(d: date, r: int, c: int) -> Optional[dict]:
+def cotes_en_ligne(d: date, r: int, c: int, **kw) -> Optional[dict]:
     try:
-        return get_json(f"{BASE_URL}/{date_pmu(d)}/R{r}/C{c}/rapports/E_SIMPLE_GAGNANT")
+        return get_json(f"{BASE_URL}/{date_pmu(d)}/R{r}/C{c}/rapports/E_SIMPLE_GAGNANT", **kw)
     except NotAvailable:
         return None
 

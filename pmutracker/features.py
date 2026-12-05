@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from collections import defaultdict, deque
 from dataclasses import dataclass, field
 from datetime import date
@@ -68,7 +69,7 @@ def musique_stats(m: Optional[str]) -> dict:
     }
 
 
-@dataclass
+@dataclass(slots=True)          # des centaines de milliers en mémoire : slots ≈ 2× plus léger
 class Run:
     jour: date
     score: float
@@ -88,6 +89,11 @@ class State:
     jockeys: dict = field(default_factory=lambda: defaultdict(deque))   # (jour, gagne)
     entraineurs: dict = field(default_factory=lambda: defaultdict(deque))
     jour_courant: Optional[date] = None
+
+
+def _court(v):
+    """Une seule copie en mémoire de chaque texte répété (jockey, hippodrome…) au lieu d'une par course."""
+    return sys.intern(v) if isinstance(v, str) else v
 
 
 def _rate_90j(dq: deque, jour: date) -> tuple[int, int]:
@@ -111,10 +117,11 @@ class FeatureBuilder:
             if p.get("statut") == "NON_PARTANT":
                 continue
             pos = p.get("position")
-            self._pending.append((jour, p, Run(
+            self._pending.append((jour, {k: _court(p.get(k)) for k in ("cheval_id", "jockey_key", "entraineur_key")}, Run(
                 jour=jour, score=perf_score(pos, n), gagne=pos == 1, top3=pos is not None and pos <= 3,
-                incident=pos is None, distance=course.get("distance") or 0, groupe=course.get("groupe"),
-                hippo=course.get("hippodrome_code"), jockey=p.get("jockey_key"), ferrure=p.get("ferrure"))))
+                incident=pos is None, distance=course.get("distance") or 0, groupe=_court(course.get("groupe")),
+                hippo=_court(course.get("hippodrome_code")), jockey=_court(p.get("jockey_key")),
+                ferrure=_court(p.get("ferrure")))))
 
     def flush_before(self, jour: date) -> None:
         """Intègre les résultats des jours strictement antérieurs à `jour`."""
@@ -215,26 +222,39 @@ class FeatureBuilder:
 
 
 def load_history(con, jusqu_a: Optional[date] = None):
-    """Itère (course, partants) dans l'ordre chronologique depuis la base."""
-    q = "SELECT * FROM courses WHERE course_id IN (SELECT DISTINCT course_id FROM partants)"
-    args: list = []
+    """Itère (course, partants) dans l'ordre chronologique depuis la base.
+    Lu jour par jour : seuls les partants d'une journée sont en mémoire à la fois (l'historique complet
+    en dictionnaires dépassait plusieurs centaines de Mo). Même ordre et même contenu qu'une lecture globale."""
+    filtre, args = "", []
     if jusqu_a:
-        q += " AND jour < ?"
+        filtre = " AND jour < ?"
         args.append(jusqu_a.isoformat())
-    q += " ORDER BY jour, depart_ts, reunion, course"
-    courses = [dict(r) for r in con.execute(q, args)]
-    parts = defaultdict(list)
-    q2 = "SELECT * FROM partants" + (" WHERE course_id < ?" if jusqu_a else "")
-    for r in con.execute(q2, [jusqu_a.strftime("%Y%m%d")] if jusqu_a else []):
-        parts[r["course_id"]].append(dict(r))
-    for c in courses:
-        yield c, parts.get(c["course_id"], [])
+    jours = [r[0] for r in con.execute(
+        "SELECT DISTINCT jour FROM courses WHERE course_id IN (SELECT DISTINCT course_id FROM partants)"
+        + filtre + " ORDER BY jour", args)]
+    for j in jours:
+        courses = [dict(r) for r in con.execute(
+            "SELECT * FROM courses WHERE jour = ? AND EXISTS (SELECT 1 FROM partants p WHERE p.course_id = courses.course_id)"
+            " ORDER BY jour, depart_ts, reunion, course", (j,))]
+        ids = sorted(c["course_id"] for c in courses)
+        parts = defaultdict(list)
+        for r in con.execute("SELECT * FROM partants WHERE course_id >= ? AND course_id <= ? ORDER BY rowid",
+                             (ids[0], ids[-1])):
+            parts[r["course_id"]].append(dict(r))
+        for c in courses:
+            yield c, parts.get(c["course_id"], [])
 
 
 def build_state(con, jusqu_a: date) -> FeatureBuilder:
     fb = FeatureBuilder()
+    jour = None
     for c, ps in load_history(con, jusqu_a):
+        if c["jour"] != jour:                     # intégration au fil des jours : même résultat, moins de mémoire
+            jour = c["jour"]
+            fb.flush_before(date.fromisoformat(jour))
         if c["arrivee_definitive"]:
             fb.add_result(c, ps)
     fb.flush_before(jusqu_a)
+    for dq in (*fb.s.jockeys.values(), *fb.s.entraineurs.values()):
+        _rate_90j(dq, jusqu_a)                    # au-delà de 90 jours avant jusqu_a, plus jamais utilisé
     return fb

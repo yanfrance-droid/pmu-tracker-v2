@@ -3,6 +3,7 @@
   --brand: #0f3d2e; --brand2: #1f7a55; --good: #138a4b; --bad: #c0392b; --warn: #b7791f; --chip: #e8efeb;
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
 }
+[hidden] { display: none !important; }   /* un élément masqué l'est toujours, même s'il a un style .btn ou .banner */
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0d1412; --card: #16201c; --text: #e9f1ed; --muted: #9db0a7; --line: #26332e; --chip: #1f2c27; }
 }
@@ -181,8 +182,6 @@ table.journal td:first-child { white-space: nowrap; }
   #liste .datebar button, #liste .datebar input { min-height: 38px; font-size: 15px; }
   #detail { min-width: 0; }
   #detail > .btn.ghost { display: inline-block; width: auto; padding: 0 18px; margin: 0 8px 10px 0 !important; }
-  #detail > .btn.ghost[hidden] { display: none; }
-  [hidden] { display: none !important; }
   #detail #sel, #detail #marche { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
   #detail #sel .card, #detail #marche .card { margin-bottom: 0; }
   #detail #sel > p { grid-column: 1 / -1; }

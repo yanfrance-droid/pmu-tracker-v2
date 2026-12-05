@@ -3,9 +3,12 @@ from __future__ import annotations
 
 import json
 import logging
+import ctypes
+import gc
+import sys
 import threading
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Optional
 
 import numpy as np
@@ -18,11 +21,21 @@ from .parsing import parse_musique
 log = logging.getLogger("service")
 
 _lock = threading.Lock()
-_state_cache: dict = {}        # jour -> (signature_base, FeatureBuilder)
+_state_cache: dict = {}        # jour -> (vérifié_à, signature_base, FeatureBuilder, utilisé_à)
+_build_lock = threading.Lock()  # un seul calcul de statistiques à la fois (≈ 150 Mo et 15 s chacun)
 _live_cache: dict = {}         # course_id -> (ts, partants, egag)
 _prog_cache: dict = {}         # jour -> ts dernier rafraîchissement
 LIVE_TTL = 30
 PROG_TTL_TODAY = 600
+STATE_MAX = 3                 # jours de statistiques gardés en mémoire (≈ 100 Mo chacun avec 12 mois d'historique) : aujourd'hui, demain, un autre
+
+# Appels au PMU faits pendant qu'une personne attend la page : courts, une seule nouvelle tentative.
+# Le collecteur, lui, garde les tentatives longues (il n'est pas pressé). Activé par le serveur web.
+APPELS_RAPIDES = False
+
+
+def _pmu_kw() -> dict:
+    return {"retries": 1, "timeout": 6.0} if APPELS_RAPIDES else {}
 
 
 def now_ms() -> int:
@@ -38,7 +51,7 @@ def ensure_programme(d: date, force: bool = False) -> None:
     if not force and fresh and api.has_raw(RAW_DIR, d, "programme"):
         return
     if force or d >= today or not api.has_raw(RAW_DIR, d, "programme"):
-        prog = api.programme(d)
+        prog = api.programme(d, **_pmu_kw())
         api.save_raw(RAW_DIR, d, "programme", prog)
     with db.session() as con:
         prog = api.load_raw(RAW_DIR, d, "programme")
@@ -81,28 +94,66 @@ def _signature(con, d: date) -> str:
 SIGNATURE_TTL = 300   # s : fréquence max de vérification (le collecteur tourne dans un autre processus)
 
 
+def _jour_stats(d: date) -> date:
+    """Les statistiques d'un jour à venir sont les mêmes que celles de demain (aucun résultat n'existe
+    encore entre les deux) : on les partage au lieu de les recalculer pour chaque jour."""
+    return min(d, date.today() + timedelta(days=1))
+
+
+def _rendre_memoire() -> None:
+    """Rend au système la mémoire libérée (sinon le processus garde sa taille maximale)."""
+    gc.collect()
+    if sys.platform.startswith("linux"):
+        try:
+            ctypes.CDLL("libc.so.6").malloc_trim(0)
+        except (OSError, AttributeError):
+            pass
+
+
 def state_for(d: date) -> FeatureBuilder:
     """Statistiques arrêtées à la veille de d (seuls les jours < d comptent), mises en cache.
-    Le cache est reconstruit si l'historique antérieur à d a changé (rattrapage nocturne, amorçage)."""
-    with _lock:
-        hit = _state_cache.get(d)
-        if hit and time.time() - hit[0] < SIGNATURE_TTL:
-            return hit[2]
-        with db.session() as con:
-            sig = _signature(con, d)
-            if hit and hit[1] == sig:
-                _state_cache[d] = (time.time(), sig, hit[2])
+    Le cache est reconstruit si l'historique antérieur à d a changé (rattrapage nocturne, amorçage).
+    Au plus STATE_MAX jours en mémoire ; pendant un recalcul, les autres pages restent servies."""
+    d = _jour_stats(d)
+    while True:
+        with _lock:
+            hit = _state_cache.get(d)
+            if hit and time.time() - hit[0] < SIGNATURE_TTL:
+                _state_cache[d] = (*hit[:3], time.time())
                 return hit[2]
-            fb = build_state(con, d)
-        if len(_state_cache) > 3:
-            _state_cache.clear()
-        _state_cache[d] = (time.time(), sig, fb)
-        return fb
+            occupe = _build_lock.locked()
+        if hit and occupe:
+            return hit[2]                     # un calcul est en cours : la version précédente suffit en attendant
+        with _build_lock:
+            with _lock:                       # un autre appel a peut-être fait le travail pendant l'attente
+                hit2 = _state_cache.get(d)
+                if hit2 and time.time() - hit2[0] < SIGNATURE_TTL:
+                    continue
+            with db.session() as con:
+                sig = _signature(con, d)
+            if hit and hit[1] == sig:
+                with _lock:
+                    _state_cache[d] = (time.time(), sig, hit[2], time.time())
+                return hit[2]
+            with _lock:                       # place libérée AVANT le calcul : la mémoire reste bornée
+                autres = sorted((k for k in _state_cache if k != d), key=lambda k: _state_cache[k][3])
+                garder = STATE_MAX - (2 if d in _state_cache else 1)
+                for k in autres[:max(0, len(autres) - garder)]:
+                    del _state_cache[k]
+            _rendre_memoire()
+            with db.session() as con:
+                fb = build_state(con, d)
+            with _lock:
+                _state_cache[d] = (time.time(), sig, fb, time.time())
+            hit = hit2 = None                 # l'ancienne version peut être libérée
+            _rendre_memoire()
+            return fb
 
 
 def invalidate_state() -> None:
     with _lock:
         _state_cache.clear()
+    _rendre_memoire()
 
 
 # ------------------------------------------------------------------ données d'une course
@@ -118,8 +169,8 @@ def fetch_live(cid: str, force: bool = False) -> tuple[list[dict], float]:
     hit = _live_cache.get(cid)
     if hit and not force and time.time() - hit[0] < LIVE_TTL:
         return hit[1], hit[0]
-    part = api.participants(d, r, c)
-    egag = api.cotes_en_ligne(d, r, c)
+    part = api.participants(d, r, c, **_pmu_kw())
+    egag = api.cotes_en_ligne(d, r, c, **_pmu_kw())
     rows = parsing.parse_partants(part, egag, cid)
     with db.session() as con:
         for row in rows:
@@ -258,7 +309,8 @@ def course_view(cid: str, refresh: bool = False) -> dict:
             r["p_place"] = round(float(x), 4)
     for r in runners:
         r.setdefault("p_place", None)
-    runners.sort(key=lambda x: (x["non_partant"], -(x["proba"] or 0)))
+    sans_cotes = not any(r["proba"] for r in runners if not r["non_partant"])
+    runners.sort(key=lambda x: (x["non_partant"], -(x["proba"] or 0), -(x["p_historique"] or 0), x["num"]))
     # rang selon le marché, pour repérer les chevaux que l'historique aime mais que les parieurs délaissent
     par_cote = sorted([r for r in runners if not r["non_partant"] and r["cote"]], key=lambda r: r["cote"])
     for i, r in enumerate(par_cote):
@@ -286,6 +338,7 @@ def course_view(cid: str, refresh: bool = False) -> dict:
         "historique": _fiabilite_historique(mod, c["groupe"]),
         "prediction_figee": dict(pr) if pr else None,
         "rapports": rap,
+        "sans_cotes": sans_cotes and not terminee,
         "cotes_mises_a_jour": datetime.fromtimestamp(maj).strftime("%H:%M:%S") if maj else None,
         "erreur": erreur,
     }

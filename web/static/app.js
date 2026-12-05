@@ -169,8 +169,10 @@ async function renderCourse(refresh = false, silencieux = false) {
         ${v.cotes_mises_a_jour ? `<span class="tag">Cotes de ${esc(v.cotes_mises_a_jour)}</span>` : ""}</div>
     </div>
     ${v.erreur ? `<div class="banner bad">${esc(v.erreur)}</div>` : ""}
-    <div class="banner info" style="margin:0 0 10px">${esc(v.modele.message)}</div>
-    <button class="btn ghost" id="btn-sel" style="margin:0 0 10px">🎯 Sélections par pari</button><div id="sel"></div>
+    ${v.sans_cotes ? `<div class="banner warn" style="margin:0 0 10px">⏳ Cotes pas encore publiées : pas de chances de gain ni de sélections pour l’instant.
+      Les chevaux sont classés d’après leur historique seulement. Revenez le jour de la course.</div>`
+      : `<div class="banner info" style="margin:0 0 10px">${esc(v.modele.message)}</div>`}
+    <button class="btn ghost" id="btn-sel" style="margin:0 0 10px" ${v.sans_cotes ? "hidden" : ""}>🎯 Sélections par pari</button><div id="sel"></div>
     <button class="btn ghost" id="btn-marche" style="margin:0 0 10px">💡 Favoris & mouvements du marché</button><div id="marche"></div>
     <button class="btn ghost" id="btn-histo" style="margin:0 0 10px">📚 Ce que dit l’historique</button><div id="histo"></div>
     ${v.partants.map((p) => horseCard(p, c, t)).join("")}
@@ -296,6 +298,7 @@ async function renderSelections(c) {
   let d;
   try { d = await getJSON(`/api/course/${c.course_id}/selections`); } catch (e) { box.innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; return; }
   $("#btn-sel").hidden = true;
+  if (!d.selections.length) { box.innerHTML = '<div class="card muted">Pas de sélection : les cotes de cette course ne sont pas encore publiées.</div>'; return; }
   box.innerHTML = d.selections.map((x, i) => `<div class="card selection">
       <div style="font-weight:800">${esc(x.titre)}</div>
       <div class="nums-mini">${x.nums.map((n, j) => `<span class="${x.champ_reduit && j < 2 ? "base" : ""}">${n}</span>`).join("")}</div>

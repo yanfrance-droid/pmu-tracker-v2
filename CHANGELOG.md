@@ -3,6 +3,25 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.18] — 2026-12-05
+### Corrigé
+- **Appli lente, « Load failed » sur le téléphone, serveur web qui redémarrait** : le calcul des statistiques d'un jour
+  montait à près de 500 Mo et l'appli en gardait jusqu'à 4 (≈ 600 Mo) dans un conteneur limité à 768 Mo ; le
+  conteneur était arrêté faute de mémoire et la page en cours échouait. Désormais :
+  - l'historique est lu jour par jour (pic de calcul ≈ 120 Mo au lieu de ≈ 490 Mo, résultats identiques, vérifiés
+    sur 119 courses) et chaque jour gardé en mémoire pèse ≈ 100 Mo au lieu de ≈ 145 Mo ;
+  - 3 jours au plus en mémoire (aujourd'hui, demain, un autre) ; tous les jours à venir partagent les statistiques de
+    demain (aucun résultat n'existe encore entre les deux) : ouvrir le 7 ou le 9 ne recalcule plus rien ;
+  - pendant un calcul, les pages des jours déjà en mémoire restent servies au lieu d'attendre ;
+  - la mémoire libérée est rendue au système.
+  Mesure en local sur 12 mois d'historique : le processus web plafonne à ≈ 305 Mo en passant d'un jour à l'autre.
+- **Pronostics « 1, 2, 3, 4… »** sur les courses dont les cotes ne sont pas encore publiées (jours à venir) : sans
+  cote, tous les chevaux recevaient la même chance et restaient dans l'ordre des numéros. Maintenant : bandeau
+  « ⏳ Cotes pas encore publiées », pas de chances de gain ni de sélections, chevaux classés d'après leur historique.
+- Quand le site du PMU est lent, une page de l'appli n'attend plus jusqu'à ~80 s : 2 essais de 6 s au plus pour une
+  page (le collecteur garde ses essais longs), et plus d'attente inutile après le dernier essai.
+- Un élément masqué l'est aussi sur le téléphone (le bouton « Sélections par pari » restait visible).
+
 ## [2.0.17] — 2026-12-05
 ### Ajouté
 - Onglet **💾 Sauvegarde**, séparé de Santé : état des copies en haut (dernière copie, x/7 sur le serveur, x/30 dans

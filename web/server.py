@@ -22,6 +22,7 @@ STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 app = FastAPI(title="PMU Tracker", version=__version__, docs_url=None, redoc_url=None)
 db.init()
+service.APPELS_RAPIDES = True          # une page ne doit jamais attendre longtemps le PMU
 
 
 @app.exception_handler(api.PMUError)
