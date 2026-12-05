@@ -47,8 +47,12 @@ En haut : heure, discipline, distance, terrain, allocation, bandeau **Quinté+**
 - Le **message du modèle** : soit « probabilités du modèle (validé) », soit « probabilités du marché » quand le modèle
   ne fait pas mieux que les cotes pour cette discipline (aujourd'hui : modèle validé en **trot**, marché en plat et
   obstacle).
+- **⏳ Cotes pas encore publiées** (courses de demain ou des jours suivants, parfois tôt le matin) : ce bandeau
+  remplace le message du modèle. Les cotes du PMU n'apparaissent qu'à l'approche de la course ; sans elles, l'appli
+  ne donne ni « Gagnant » ni « Placé » (affichés « – ») et pas de sélections. Les chevaux sont alors rangés d'après
+  leur **📚 Historique**. Revenez le jour de la course pour les chances et les sélections.
 
-Puis, pour chaque cheval (du plus probable au moins probable) :
+Puis, pour chaque cheval (du plus probable au moins probable ; selon l'historique quand les cotes manquent) :
 
 | Élément | Signification |
 |---|---|
@@ -71,6 +75,7 @@ Le bouton **+** ajoute le cheval au ticket.
 - **🎯 Sélections par pari** : les chevaux proposés pour chaque pari réellement ouvert sur la course
   (Quinté+ 8 chevaux avec champ réduit « 2 bases + associés », Tiercé 5, Quarté+ 6, Trio 4, 2 sur 4, couplés,
   simples, Multi, Super 4…), avec la chance d'obtenir un rapport et un bouton **Mettre dans mon ticket**.
+  Ce bouton n'apparaît pas tant que les cotes ne sont pas publiées.
 - **💡 Favoris & mouvements du marché** : les 3 favoris (cotes PMU.fr et tabac, poids, driver, musique, ferrure)
   et les 3 chevaux les plus soutenus (plus forte baisse de cote depuis le matin).
 - **📚 Ce que dit l'historique** : le classement selon l'historique seul, comparé au rang des cotes, avec sa

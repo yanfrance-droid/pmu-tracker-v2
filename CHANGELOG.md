@@ -3,6 +3,11 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.19] — 2026-12-05
+### Documentation
+- Mode d'emploi, page d'une course : bandeau « ⏳ Cotes pas encore publiées » (chances « – », classement par
+  l'historique, bouton « Sélections par pari » absent tant que les cotes ne sont pas publiées).
+
 ## [2.0.18] — 2026-12-05
 ### Corrigé
 - **Appli lente, « Load failed » sur le téléphone, serveur web qui redémarrait** : le calcul des statistiques d'un jour
