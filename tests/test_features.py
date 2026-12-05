@@ -73,3 +73,14 @@ def test_mouvement_de_cote():
     ps[1]["cote_reference"] = 3.0       # 3 -> 6 : délaissé
     f = fb.features(_course("2026-06-02"), ps, {1: 5.0, 2: 6.0, 3: 6.0})
     assert f[1]["mouvement_cote"] > 0.6 and f[2]["mouvement_cote"] < -0.6 and f[3]["mouvement_cote"] == 0.0
+
+
+def test_femelle_face_aux_males():
+    fb = FeatureBuilder()
+    ps = _partants(1)
+    ps[0]["sexe"], ps[1]["sexe"], ps[2]["sexe"] = "F", "H", "F"
+    f = fb.features(_course("2026-06-01"), ps, {1: 2.0, 2: 3.0, 3: 6.0})
+    assert f[1]["fem_males"] == 1.0 and f[3]["fem_males"] == 1.0 and f[2]["fem_males"] == 0.0
+    ps[1]["sexe"] = "F"                                          # course entre femelles
+    f = fb.features(_course("2026-06-01", "Z"), ps, {1: 2.0, 2: 3.0, 3: 6.0})
+    assert all(f[n]["fem_males"] == 0.0 for n in (1, 2, 3))

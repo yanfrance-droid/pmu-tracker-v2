@@ -51,8 +51,12 @@ VARIABLES_CORDE = ["ca_2_3", "ca_4_6", "ca_9", "ca_2e_ligne"]
 # Testées chaque lundi dans le calcul des chances (model.VARIANTES). Pas dans la note historique : elles ne l'améliorent
 # pas (n°1 gagnant 28,3 → 28,3 %) ; leur effet est surtout une erreur de la foule, donc relatif à la cote.
 VARIABLES_FERRURE = ["regarni", "def_jour_j"]
+# Sexe : femelle courant contre des mâles ou des hongres (outils/test_plus_value.py : seul paramètre âge/poids/sexe à
+# améliorer la note historique, en plat, de peu). Testée chaque lundi dans la note historique, discipline par discipline
+# (model.VARIANTES_HISTORIQUE) : gardée seulement la semaine où sa plus-value est prouvée.
+VARIABLES_SEXE = ["fem_males"]
 FEATURES_HISTORIQUE = FEATURES_SANS_MARCHE + VARIABLES_VITESSE + VARIABLES_CORDE
-COLONNES = FEATURES + VARIABLES_VITESSE + VARIABLES_CORDE + VARIABLES_FERRURE   # colonnes de model.Sample.X
+COLONNES = FEATURES + VARIABLES_VITESSE + VARIABLES_CORDE + VARIABLES_FERRURE + VARIABLES_SEXE   # colonnes de model.Sample.X
 
 
 def corde_autostart(course: dict, place_corde) -> Optional[int]:
@@ -246,9 +250,11 @@ class FeatureBuilder:
             out[p["num"]] = f
         self._vitesse(course, actifs, jour, out)
         self._ferrure(course, actifs, jour, out)
+        males = any(p.get("sexe") in ("M", "H") for p in actifs)
         for p in actifs:
             ca = corde_autostart(course, p.get("place_corde"))
             f = out[p["num"]]
+            f["fem_males"] = 1.0 if p.get("sexe") == "F" and males else 0.0
             f["ca_2_3"] = 1.0 if ca in (2, 3) else 0.0
             f["ca_4_6"] = 1.0 if ca is not None and 4 <= ca <= 6 else 0.0
             f["ca_9"] = 1.0 if ca == 9 else 0.0

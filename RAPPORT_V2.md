@@ -52,7 +52,13 @@ que le changement de driver compte plus que son nom (non intégré pour l'instan
 toutes les études : placé environ 1 fois sur 10, et 20 à 25 % moins souvent que sa cote ne l'annonce. À l'inverse, un
 nouveau déferrage chez un entraîneur qui déferre rarement est un signal fort (×1,29 / ×1,57, sur peu de cas). Les deux
 sont affichés en repères et testés chaque lundi dans le calcul des chances (pas encore retenus : gain tout juste à la
-limite au premier essai). Quand son n°1 n'est pas parmi les 3 favoris, il gagne 7 % en trot, 8 % en plat, 19 % en obstacle.
+limite au premier essai).
+
+**Âge, poids, sexe, météo, terrain (2.0.29).** Règle : un paramètre n'entre que s'il apporte une plus-value prouvée
+sur des courses jamais vues. Vieux cheval, poids léger, aptitude au terrain ou à la pluie, déferrage selon la météo :
+**aucune plus-value** (l'âge et le poids porté sont déjà dans le calcul ; un déferré se place 28 % du temps qu'il
+pleuve ou non). Seule « femelle face aux mâles » améliore un peu la note 📚 Historique en plat (n°1 gagnant 23,1 →
+23,3 %) ; elle y est testée chaque lundi dans chaque discipline et n'est gardée que si le gain reste sûr. Quand son n°1 n'est pas parmi les 3 favoris, il gagne 7 % en trot, 8 % en plat, 19 % en obstacle.
 
 ## 4. Suivi des sélections par pari (reconstitué, 5 965 courses depuis le 21 août)
 

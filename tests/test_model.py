@@ -41,7 +41,8 @@ def test_note_historique_sans_la_cote():
     assert "log_p_marche" not in FEATURES_SANS_MARCHE and "mouvement_cote" not in FEATURES_SANS_MARCHE
     h = model.note_historique(_echantillons(), verbose=False)
     g = h["groupes"]["TROT"]
-    assert g["statut"] == "ok" and len(g["coef"]) == len(FEATURES_HISTORIQUE) == len(FEATURES_SANS_MARCHE) + 7
+    assert g["statut"] == "ok" and len(FEATURES_HISTORIQUE) == len(FEATURES_SANS_MARCHE) + 7
+    assert len(g["coef"]) == len(g["features"]) and g["features"][:len(FEATURES_HISTORIQUE)] == FEATURES_HISTORIQUE
     assert g["gagnant_historique"] > g["gagnant_favori"]        # ici la cote ne sait rien, l'historique si
     assert 0 <= g["place_historique"] <= 1
     assert h["groupes"]["PLAT"]["statut"] == "donnees_insuffisantes"
@@ -150,3 +151,33 @@ def test_ancien_modele_sans_variables_par_discipline():
     feats[1]["log_p_marche"] = 1.0
     p = model.predict(mod, "TROT", feats, {1: 2.0, 2: 3.0})
     assert p[1]["p_modele"] > p[2]["p_modele"]
+
+
+def _echantillons_sexe(utile: bool, n=1500, seed=11):
+    """Comme _echantillons, avec des femelles face aux mâles qui gagnent moins souvent si `utile`."""
+    rng = np.random.default_rng(seed)
+    i_forme, i_f = COLONNES.index("h_forme"), COLONNES.index("fem_males")
+    out = []
+    for k in range(n):
+        X = np.zeros((8, len(COLONNES)))
+        X[:, i_forme] = rng.normal(size=8)
+        X[:, i_f] = (rng.random(8) < 0.3).astype(float)
+        cotes = rng.uniform(2, 30, 8)
+        score = X[:, i_forme] * 2 - (1.5 * X[:, i_f] if utile else 0) + rng.gumbel(size=8)
+        ordre = list(np.argsort(-score))
+        nums = list(range(1, 9))
+        out.append(model.Sample(f"s{k}", f"2026-{k // 150 + 1:02d}-{k % 28 + 1:02d}", "PLAT", "FRA", nums, X, cotes,
+                                int(ordre[0]), {}, {}, tuple(nums[i] for i in ordre[:3])))
+    return out
+
+
+def test_note_historique_garde_le_sexe_seulement_si_plus_value():
+    g = model.note_historique(_echantillons_sexe(True), verbose=False)["groupes"]["PLAT"]
+    assert g["variantes"][0]["nom"] == "sexe" and g["variantes"][0]["retenue"] and "fem_males" in g["features"]
+    mod = {"historique": {"features": FEATURES_HISTORIQUE, "groupes": {"PLAT": g}}}
+    feats = {n: {f: 0.0 for f in COLONNES} for n in (1, 2)}
+    feats[1]["fem_males"] = 1.0
+    p = model.predict_historique(mod, "PLAT", feats)
+    assert p[2] > p[1]                                          # la femelle face aux mâles est moins bien notée
+    g = model.note_historique(_echantillons_sexe(False), verbose=False)["groupes"]["PLAT"]
+    assert not g["variantes"][0]["retenue"] and g["features"] == FEATURES_HISTORIQUE       # pas de plus-value : poubelle

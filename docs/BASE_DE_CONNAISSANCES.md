@@ -112,6 +112,11 @@ vues : % de victoires et de top 3 de son n°1, comparés au favori, et résultat
 favoris. Badge **« Délaissé par les parieurs »** : top 3 de l'historique mais au-delà du 5ᵉ rang du marché.
 Elle ne change ni le classement, ni les rôles, ni les sélections (qui suivent le modèle adopté ou le marché).
 Premier essai (3,5 mois) : son n°1 gagne 27 % en trot et 20 % en plat, contre 36 % et 32 % pour le favori.
+**Variantes de la note historique** (`model.VARIANTES_HISTORIQUE`, 2.0.29) : à chaque réentraînement, chaque discipline
+essaie `fem_males` (femelle face à des mâles ou hongres) ; retenue seulement si le gain de log-vraisemblance sur les
+courses jamais vues est sûr (IC 95 % > 0). Résultat dans `historique.groupes.<g>.variantes`, variables utilisées dans
+`historique.groupes.<g>.features` (`predict_historique` s'y fie, repli sur `historique.features`). Au 05/12/2026 :
+retenue en plat (+0,0033, IC [+0,0002 ; +0,0062]), écartée au trot et en obstacle.
 
 **Sans cote** (course à venir, cotes pas encore publiées) : `model.predict` renvoie `p_marche = p_modele = None`
 (jamais de probabilités égales, qui donneraient un faux classement 1, 2, 3…) ; la vue course renvoie
@@ -394,3 +399,21 @@ pour la 1ʳᵉ fois : ×1,09 / ×1,17, pas sûr. Terrain : non renseigné au tro
 `def_jour_j` (calcul des chances : variante testée chaque lundi, non retenue au 05/12/2026 ; pas dans la note
 historique, qu'elles n'améliorent pas), repères ⚠️ Regarni et 🔎 Déferré pour le jour J.
 
+**Sexe, âge, œillères, poids porté** (`etude_sexe_age_oeilleres_poids.py`, 195 000 partants, × face à la cote,
+recherche / contrôle) : trot, le plus vieux du lot gagne ×0,82 / ×0,69 (placé 12 / 13 %) ; plat, 8 ans et plus ×0,84 /
+×0,91 ; plat, 2 kg ou plus sous la moyenne du lot ×0,93 / ×0,87 ; femelle face aux mâles un peu surjouée (trot gagne
+×0,92 / ×0,95, plat placée ×0,95 / ×0,97). Pose ou retrait des œillères, allégé / alourdi : rien de sûr. Obstacle :
+rien. Décharge d'apprenti et poids du cheval : absents des données PMU.
+
+**Plus-value réelle** (`test_plus_value.py`, 2.0.29) — règle : un paramètre n'entre que s'il améliore le calcul sur des
+courses jamais vues (IC 95 % > 0), sinon il est jeté. Vieux cheval, poids léger : aucune (l'âge et le poids porté
+relatif sont déjà des variables). Femelle face aux mâles : seulement la note historique en plat (n°1 gagnant 23,1 →
+23,3 %). Météo et terrain : aucune.
+
+**Météo et terrain** (`etude_meteo_terrain.py`) : la météo est une prévision PMU par réunion (`meteo` du programme :
+nébulosité, température, vent), lue dans l'archive brute, non stockée en base. Terrain (`penetrometre.intitule`) :
+renseigné en plat et en obstacle, quasi jamais au trot (231 courses sur 9 600). Au trot, un déferré se place 28 % du
+temps par temps sec, sous la pluie, par froid (≤ 5 °C) ou par chaleur (≥ 25 °C), contre 20-21 % pour un ferré : **la
+météo ne change pas l'effet du déferrage**. Cheval déjà placé sur le terrain du jour (lourd, PSF, bon) : 30-35 % de
+placés contre 20-22 % pour celui qui n'y a jamais été placé, mais ×1,00 face à la cote et aucune plus-value au calcul
+(ce sont surtout les bons chevaux, déjà repérés par leur forme).

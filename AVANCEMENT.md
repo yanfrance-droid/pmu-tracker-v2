@@ -32,6 +32,8 @@ Après la mise en service (versions 2.0.1 → 2.0.22, détail dans `CHANGELOG.md
 - [x] Études drivers/écuries et corde ; place à l'autostart dans la note historique, le calcul des chances (retenue
       au test) et les repères (2.0.27)
 - [x] Étude déferrage ; repères ⚠️ Regarni et 🔎 Déferré pour le jour J, variante « ferrure » testée chaque lundi (2.0.28)
+- [x] Études sexe/âge/œillères/poids et météo/terrain ; test de plus-value : seule « femelle face aux mâles » passe
+      (note 📚 Historique, plat), testée chaque lundi dans chaque discipline (2.0.29)
 
 En attente (décision de l'utilisateur, « pas maintenant ») : documentation de l'onglet Ticket, suppression du champ
 « Mise de base ».

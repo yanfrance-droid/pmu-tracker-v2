@@ -48,7 +48,9 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
    dans l'un ou l'autre que si une étude sur des courses jamais vues montre un apport sûr (IC > 0). Une variable
    candidate peut aussi être testée à chaque réentraînement (`model.VARIANTES`, suite testée dans l'ordre : vitesse,
    corde puis ferrure au trot) : retenue seulement si elle bat le marché ET le calcul retenu jusque-là sur les mêmes courses
-   de test. Les variables d'un modèle se lisent dans son
+   de test. De même pour la note historique (`model.VARIANTES_HISTORIQUE`, `fem_males` dans chaque discipline) :
+   retenue seulement si son gain sur les courses jamais vues est sûr. Règle de l'utilisateur : chaque paramètre ajouté
+   doit apporter une plus-value prouvée, sinon il est jeté (`outils/test_plus_value.py` sert de modèle de test). Les variables d'un modèle se lisent dans son
    `features` par discipline (repli sur la liste globale pour les anciens modèles).
 4. **Paris** : ne proposer que les paris listés par le PMU pour la course ; règles dans la base de connaissances.
 5. **API PMU** (`turfinfo.api.pmu.fr`, non officielle) : toujours passer par `pmutracker/api.py`.

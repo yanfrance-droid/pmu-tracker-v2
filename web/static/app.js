@@ -574,7 +574,7 @@ const bandeauxRattrapage = (s) => `
     le modèle sera entraîné automatiquement à la fin.</div>`) : ""}`;
 
 const DISCIPLINE = { TROT: "Trot", PLAT: "Plat", OBSTACLE: "Obstacle (haies, steeple, cross)" };
-function modeleGroupe(k, v) {
+function modeleGroupe(k, v, h) {
   const etat = v.statut === "adopte" ? "✅ L’appli calcule ses propres chances"
     : v.statut === "non_adopte" ? "📊 Chances tirées des cotes (la formule n’a pas prouvé qu’elle faisait mieux)"
     : v.statut === "donnees_insuffisantes" ? "📊 Chances tirées des cotes (pas encore assez de courses pour tester)" : esc(v.statut);
@@ -596,7 +596,11 @@ function modeleGroupe(k, v) {
   const vit = (v.variantes || (v.variante ? [v.variante] : [])).filter((va) => LIB[va.nom]).map((va) =>
     `<div class="muted">${LIB[va.nom]} : ${va.retenue ? "<b>pris en compte</b> dans le calcul des chances (gain sûr sur les courses récentes)"
       : "testé à chaque réentraînement, <b>pas encore pris en compte</b> (pas de gain prouvé ; reste dans la note 📚 Historique)"}.</div>`).join("");
-  return `<div style="margin-top:10px"><b>${esc(DISCIPLINE[k] || k)}</b> : ${etat}${n1}${vit}</div>`;
+  const LIB_H = { sexe: "♀️ Femelle face aux mâles" };
+  const hv = ((h && h.variantes) || []).filter((va) => LIB_H[va.nom]).map((va) =>
+    `<div class="muted">${LIB_H[va.nom]} : ${va.retenue ? "<b>prise en compte</b> dans la note 📚 Historique (plus-value sûre sur les courses récentes)"
+      : "testée à chaque réentraînement, <b>pas prise en compte</b> dans la note 📚 Historique (pas de plus-value prouvée)"}.</div>`).join("");
+  return `<div style="margin-top:10px"><b>${esc(DISCIPLINE[k] || k)}</b> : ${etat}${n1}${vit}${hv}</div>`;
 }
 
 // ---------------------------------------------------------------- écran : santé (ce qu'on regarde)
@@ -624,7 +628,7 @@ async function renderSante() {
         elle est retestée sur les 3 derniers mois de courses (qu’elle n’a pas apprises). Elle n’est utilisée que si ses chances
         sont plus justes que celles des cotes ; sinon l’appli affiche les chances des cotes.</div>
       ${m.statut === "absent" ? '<div class="muted" style="margin-top:6px">Pas encore de formule : les chances affichées viennent des cotes. Le collecteur la calcule automatiquement.</div>' : ""}
-      ${Object.entries(g).map(([k, v]) => modeleGroupe(k, v)).join("")}
+      ${Object.entries(g).map(([k, v]) => modeleGroupe(k, v, (m.historique?.groupes || {})[k])).join("")}
       ${m.version ? `<div class="muted" style="margin-top:8px">Dernier test : ${esc(m.version.slice(6, 8) + "/" + m.version.slice(4, 6) + " à " + m.version.slice(9, 11) + "h" + m.version.slice(11, 13))}.</div>` : ""}
     </div>
     <div class="card large"><b>Journal</b><table class="journal">${(s.journal || []).map((j) =>

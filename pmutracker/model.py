@@ -21,7 +21,7 @@ import numpy as np
 
 from . import db
 from .config import MODEL_DIR
-from .features import (COLONNES, FEATURES, FEATURES_HISTORIQUE, VARIABLES_CORDE, VARIABLES_FERRURE, VARIABLES_VITESSE,
+from .features import (COLONNES, FEATURES, FEATURES_HISTORIQUE, VARIABLES_CORDE, VARIABLES_FERRURE, VARIABLES_SEXE, VARIABLES_VITESSE,
                        FeatureBuilder, load_history)
 
 GROUPES = ("TROT", "PLAT", "OBSTACLE")
@@ -170,6 +170,9 @@ def _ic95(diff: np.ndarray) -> tuple[float, float]:
 # n'est retenue que si elle bat le marché (IC > 0) ET fait mieux que le calcul retenu jusque-là, sur les mêmes courses
 # jamais vues (IC de l'écart > 0) ; elle s'ajoute alors au calcul pour tester la suivante.
 VARIANTES = {"TROT": (("vitesse", VARIABLES_VITESSE), ("corde", VARIABLES_CORDE), ("ferrure", VARIABLES_FERRURE))}
+# Variantes de la note historique (sans la cote), testées de même à chaque réentraînement : retenue seulement si le gain
+# de log-vraisemblance sur les courses jamais vues est sûr (IC 95 % > 0), sinon ignorée.
+VARIANTES_HISTORIQUE = {g: (("sexe", VARIABLES_SEXE),) for g in ("TROT", "PLAT", "OBSTACLE")}
 
 
 def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) -> dict:
@@ -252,7 +255,6 @@ def note_historique(samples: list[Sample], test_fraction: float = 0.3, verbose: 
     Toujours fourni (c'est un avis, pas un remplaçant du marché), avec son taux de réussite mesuré
     honnêtement sur les 30 % de courses les plus récentes, jamais vues à l'apprentissage, comparé au favori.
     """
-    cols = [COLONNES.index(f) for f in FEATURES_HISTORIQUE]
     out = {"features": FEATURES_HISTORIQUE, "groupes": {}}
     for g in GROUPES:
         S = [s for s in samples if s.groupe == g]
@@ -261,8 +263,24 @@ def note_historique(samples: list[Sample], test_fraction: float = 0.3, verbose: 
             continue
         cut = int(len(S) * (1 - test_fraction))
         tr, te = S[:cut], S[cut:]
+        noms = list(FEATURES_HISTORIQUE)
+        cols = [COLONNES.index(f) for f in noms]
         mu, sd = _standardise(tr, cols)
         b = fit(tr, cols, mu, sd)
+        ll = loglik_par_course(te, cols, mu, sd, b)
+        variantes = []
+        for nom_v, ajout in VARIANTES_HISTORIQUE.get(g, ()):     # gardée seulement si sa plus-value est prouvée
+            vnoms = noms + list(ajout)
+            vcols = [COLONNES.index(f) for f in vnoms]
+            vmu, vsd = _standardise(tr, vcols)
+            vb = fit(tr, vcols, vmu, vsd)
+            vll = loglik_par_course(te, vcols, vmu, vsd, vb)
+            ic = _ic95(vll - ll)
+            retenue = ic[0] > 0
+            variantes.append({"nom": nom_v, "variables": list(ajout), "retenue": bool(retenue),
+                              "apport": float((vll - ll).mean()), "ic95": list(ic)})
+            if retenue:
+                noms, cols, mu, sd, b, ll = vnoms, vcols, vmu, vsd, vb, vll
         top_h, top_f, plc_h, plc_f, top3_h_dans_top3 = [], [], [], [], []
         surprises = []                          # 1er de l'historique hors des 3 favoris du marché
         for s in te:
@@ -290,6 +308,7 @@ def note_historique(samples: list[Sample], test_fraction: float = 0.3, verbose: 
                              "gagnant": float(np.mean([w for w, _ in surprises])) if surprises else None,
                              "place": float(np.mean(sp)) if sp else None},
             "mu": mu2.tolist(), "sd": sd2.tolist(), "coef": fit(S, cols, mu2, sd2).tolist(),
+            "features": noms, "variantes": variantes,
         }
         out["groupes"][g] = res
         if verbose:
@@ -304,7 +323,8 @@ def predict_historique(modele: Optional[dict], groupe: str, feats: dict[int, dic
     if m.get("statut") != "ok" or not feats:
         return {}
     nums = list(feats)
-    X = np.array([[feats[n].get(f, 0.0) for f in h["features"]] for n in nums], dtype=float)
+    noms = m.get("features") or h["features"]           # liste propre au groupe ; repli : anciens modèles
+    X = np.array([[feats[n].get(f, 0.0) for f in noms] for n in nums], dtype=float)
     p = _softmax(((X - np.array(m["mu"])) / np.array(m["sd"])) @ np.array(m["coef"]))
     return {n: float(p[i]) for i, n in enumerate(nums)}
 

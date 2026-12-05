@@ -3,6 +3,23 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.29] — 2026-12-05
+### Ajouté
+- **Règle « une plus-value prouvée, sinon poubelle »** appliquée à l'âge, au poids porté, au sexe, à la météo et au
+  terrain (`outils/test_plus_value.py`) : chaque paramètre est ajouté seul au calcul des chances puis à la note
+  📚 Historique et mesuré sur les 30 % de courses récentes jamais vues (IC 95 % du gain de log-vraisemblance > 0).
+  - Vieux cheval, poids léger (plat), déferré × pluie / froid / chaleur, aptitude au terrain lourd, à la PSF, au bon
+    terrain, à la pluie : **aucune plus-value** → non intégrés. L'âge et le poids porté sont déjà dans le calcul.
+  - **Femelle face aux mâles** : plus-value prouvée **seulement dans la note Historique en plat** (+0,0033, IC
+    [+0,0002 ; +0,0062] ; n°1 gagnant 23,1 → 23,3 %, placé 54,3 → 54,5 %).
+- Variable `fem_males` (`features.VARIABLES_SEXE`) et **test du lundi de la note Historique**
+  (`model.VARIANTES_HISTORIQUE`, chaque discipline) : retenue seulement la semaine où sa plus-value est sûre, sinon
+  ignorée. Variables propres à chaque discipline dans `historique.groupes.<g>.features` (repli sur la liste globale pour
+  les anciens modèles). Premier essai : retenue en plat, écartée au trot et en obstacle.
+- Santé : ligne « ♀️ Femelle face aux mâles » (prise en compte ou non dans la note Historique).
+- Études `outils/etude_sexe_age_oeilleres_poids.py` et `outils/etude_meteo_terrain.py` (lecture seule). La météo
+  (prévision PMU par réunion) n'est lue que dans l'archive brute, pas enregistrée en base : elle n'apporte rien.
+
 ## [2.0.28] — 2026-12-05
 ### Ajouté
 - **Ferrure au trot** (`outils/etude_deferrage.py`) : variables `regarni` (ferré alors qu'il courait déferré à sa

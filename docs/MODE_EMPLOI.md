@@ -194,6 +194,9 @@ Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
     compte** (gain sûr), alors que les chronos ne le sont pas encore.
   - **🔧 Regarni et déferrage jour J** : même test pour la ferrure. Au 5 décembre 2026 : pas encore pris en compte
     (gain tout juste à la limite) ; les repères ⚠️/🔎 s'affichent quand même sur les chevaux concernés.
+  - **♀️ Femelle face aux mâles** (chaque discipline) : même test, mais pour la note 📚 Historique. « Prise en compte » :
+    elle trie mieux les chevaux sur les courses récentes. Au 5 décembre 2026 : prise en compte en plat seulement.
+    Règle de l'appli : un paramètre qui n'apporte pas de plus-value prouvée n'est pas utilisé.
 
   Puis : le % de courses gagnées par son n°1, contre le favori, et le rendement de chacun (1 € misé gagnant à chaque
   course).
