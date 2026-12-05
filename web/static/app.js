@@ -455,7 +455,10 @@ async function renderSante() {
     <div class="card"><b>Collecteur automatique</b><div class="${s.collecteur.ok ? "pos" : "neg"}">
       ${s.collecteur.ok ? "✅ En marche" : "⚠️ Arrêté ou en retard"} ${s.collecteur.dernier_signe_de_vie_s != null ? `(il y a ${s.collecteur.dernier_signe_de_vie_s} s)` : ""}</div>
       <div class="muted">Base : ${s.base.courses_terminees} courses (${esc(s.base.du || "")} → ${esc(s.base.au || "")}),
-        ${s.base.predictions_figees} pronostics figés.</div></div>
+        ${s.base.predictions_figees} pronostics figés.</div>
+      ${s.historique && s.historique.etat === "en_cours" ? `<div class="banner info" style="margin:8px 0 0">⏳ Téléchargement de
+        l’historique en cours : ${esc(s.historique.progression || "")} jours. L’appli fonctionne déjà (probabilités du marché) ;
+        le modèle sera entraîné automatiquement à la fin.</div>` : ""}</div>
     <div class="card"><b>Modèle ${esc(m.version || "")}</b>
       ${m.statut === "absent" ? '<div class="muted">Pas encore entraîné : les probabilités affichées sont celles du marché (cotes). Le collecteur l’entraîne automatiquement.</div>' : ""}
       ${Object.entries(g).map(([k, v]) => `<div style="margin-top:8px"><b>${esc(k)}</b> :

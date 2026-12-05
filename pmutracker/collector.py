@@ -232,6 +232,9 @@ def lancer_amorcage_si_besoin() -> None:
     manquants = jours_manquants(jours) if jours > 0 else []
     if manquants:
         log.info("Historique : %d jour(s) manquant(s) sur %d, téléchargement en arrière-plan", len(manquants), jours)
+        with db.session() as con:
+            _meta_set(con, "amorcage", "en_cours")
+            _meta_set(con, "amorcage_progression", f"0/{len(manquants)}")
         threading.Thread(target=amorcage, args=(manquants,), name="amorcage", daemon=True).start()
     else:
         with db.session() as con:

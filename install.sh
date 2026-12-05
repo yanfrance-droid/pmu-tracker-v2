@@ -4,7 +4,7 @@
 # Options :
 #   --port 8502              port du site sur la machine
 #   --seed /chemin/data      reprendre une base existante (dossier data/ copié depuis le PC) au lieu
-#                            de retélécharger 6 mois d'historique
+#                            de retélécharger 12 mois d'historique (sinon : téléchargement automatique)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -50,7 +50,8 @@ if [[ -n "$SEED" ]]; then
   docker run --rm -v pmu_data:/data -v "$(cd "$SEED" && pwd)":/seed:ro --user 0 pmu-tracker:latest \
     sh -c 'cp -a /seed/. /data/ && rm -f /data/*.log && chown -R 1000:1000 /data'
 else
-  vert "2/5 Pas de base fournie : le collecteur téléchargera l'historique tout seul (≈ 1 à 2 h, en arrière-plan)."
+  vert "2/5 Pas de base fournie : le collecteur télécharge seul 12 mois d'historique (≈ 3 h, en arrière-plan)."
+  vert "    L'appli est utilisable tout de suite ; avancement dans l'onglet Santé, modèle entraîné à la fin."
 fi
 
 vert "3/5 Démarrage…"

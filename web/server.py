@@ -81,12 +81,15 @@ def sante():
         err = [dict(r) for r in con.execute("SELECT * FROM sante ORDER BY ts DESC LIMIT 20")]
         nb = con.execute("SELECT COUNT(*), MIN(jour), MAX(jour) FROM courses WHERE arrivee_definitive=1").fetchone()
         np_ = con.execute("SELECT COUNT(*) FROM predictions").fetchone()[0]
+        am = {r[0]: r[1] for r in con.execute(
+            "SELECT cle, valeur FROM meta WHERE cle IN ('amorcage', 'amorcage_progression')")}
     age = int(time.time() - int(hb[0])) if hb else None
     m = model.load()
     return {
         "version": __version__,
         "collecteur": {"dernier_signe_de_vie_s": age, "ok": age is not None and age < 300},
         "base": {"courses_terminees": nb[0], "du": nb[1], "au": nb[2], "predictions_figees": np_},
+        "historique": {"etat": am.get("amorcage"), "progression": am.get("amorcage_progression")},
         "modele": {"version": (m or {}).get("version"),
                    "statuts": {g: v.get("statut") for g, v in (m or {}).get("groupes", {}).items()}},
         "journal": err,

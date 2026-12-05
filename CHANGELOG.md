@@ -3,6 +3,11 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.9] — 2026-12-05
+### Ajouté
+- Onglet Santé : avancement du téléchargement automatique de l'historique (installation sans `--seed`).
+- `install.sh` : sans `--seed`, annonce le téléchargement automatique de 12 mois (≈ 3 h) et où suivre l'avancement.
+
 ## [2.0.8] — 2026-12-05
 ### Corrigé
 - `install.sh --seed` (ou `--port`) sans valeur : message clair au lieu de « $2: unbound variable ».
