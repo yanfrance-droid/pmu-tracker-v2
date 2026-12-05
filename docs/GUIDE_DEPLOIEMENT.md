@@ -129,6 +129,11 @@ révoque à tout moment depuis Nextcloud sans toucher à votre mot de passe prin
 
 **À la demande :** `./backup.sh` → `sauvegardes/pmu_AAAAMMJJ_HHMM.tar.gz`.
 
+**Sur votre ordinateur ou téléphone, sans ligne de commande :** onglet **Santé → ⬇️ Télécharger une sauvegarde
+maintenant**. Le navigateur enregistre `pmu_sauvegarde_AAAAMMJJ_HHMM.db.gz` (copie à jour de la base, ≈ 55 Mo par
+année). Pour la restaurer, copiez-la d'abord sur le serveur, par exemple depuis PowerShell :
+`scp pmu_sauvegarde_AAAAMMJJ_HHMM.db.gz root@192.168.0.59:/tmp/`, puis suivez la procédure ci-dessous avec ce fichier.
+
 **Restaurer une sauvegarde quotidienne :**
 ```bash
 docker compose down
@@ -136,7 +141,8 @@ gunzip -c sauvegardes/quotidiennes/pmu_AAAAMMJJ_0300.db.gz > /tmp/pmu.db
 docker run --rm -v pmu_data:/data -v /tmp:/r --user 0 pmu-tracker:latest   sh -c 'cp /r/pmu.db /data/pmu.db && rm -f /data/pmu.db-wal /data/pmu.db-shm && chown 1000:1000 /data/pmu.db'
 docker compose up -d
 ```
-Une sauvegarde Nextcloud (`pmu_AAAAMMJJ_HHMM.db.gz`, téléchargée depuis Nextcloud) se restaure de la même façon.
+Une sauvegarde Nextcloud (`pmu_AAAAMMJJ_HHMM.db.gz`, téléchargée depuis Nextcloud) ou téléchargée depuis l'onglet Santé
+(`pmu_sauvegarde_….db.gz`) se restaure de la même façon.
 Au redémarrage, les jours manquants depuis la date de la sauvegarde sont retéléchargés automatiquement.
 
 ## 6. Réinstallation : que se passe-t-il ?

@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import os
+import shutil
 import time
 from datetime import date
 
 from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.background import BackgroundTask
 
 from pmutracker import __version__, api, bilan, collector, db, model, nextcloud, service, suivi
 
@@ -128,6 +130,19 @@ def nextcloud_maintenant():
         return {"ok": True, "message": f"Sauvegarde envoyée : {nom}"}
     except nextcloud.NextcloudError as e:
         return {"ok": False, "message": str(e)}
+
+
+# ------------------------------------------------------------------ sauvegarde sur l'appareil
+@app.get("/api/sauvegarde/telecharger")
+def sauvegarde_telecharger():
+    """Copie à jour de la base, compressée, enregistrée par le navigateur (PC ou téléphone)."""
+    try:
+        gz, dossier = collector.copie_a_telecharger()
+    except RuntimeError as e:
+        raise HTTPException(429, str(e))
+    return FileResponse(gz, media_type="application/gzip", filename=os.path.basename(gz),
+                        headers={"Cache-Control": "no-store"},
+                        background=BackgroundTask(shutil.rmtree, dossier, ignore_errors=True))
 
 
 @app.get("/healthz")

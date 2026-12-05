@@ -24,7 +24,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/strategies.py` | rôles des chevaux, degré de confiance 🟢/🟡/🔴, sélections par pari (fonctions de l'origine) |
 | `pmutracker/potentiel.py` | pastille de potentiel d'une course (formule de l'appli d'origine) |
 | `pmutracker/suivi.py` | suivi de fiabilité des sélections par pari (figées, reconstituées, gains réels) |
-| `pmutracker/nextcloud.py` | sauvegarde Nextcloud facultative (WebDAV) |
+| `pmutracker/nextcloud.py` | sauvegarde Nextcloud facultative (WebDAV) ; sauvegarde à télécharger : `collector.copie_a_telecharger` + `GET /api/sauvegarde/telecharger` |
 | `web/server.py`, `web/static/` | API FastAPI + appli mobile (PWA, sans framework) |
 | `tests/` | tests automatiques (pytest) |
 | `Dockerfile`, `docker-compose.yml`, `*.sh` | déploiement, mise à jour, nettoyage, sauvegarde |

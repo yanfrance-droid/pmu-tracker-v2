@@ -476,9 +476,28 @@ async function renderSante() {
     </div>
     <div class="card"><b>Journal</b><table>${(s.journal || []).map((j) =>
       `<tr><td>${new Date(j.ts).toLocaleString("fr-FR")}</td><td>${esc(j.niveau)}</td><td>${esc(j.message)}</td></tr>`).join("") || "<tr><td>Rien à signaler</td></tr>"}</table></div>
+    <div class="card" id="dl"></div>
     <div class="card" id="nc"></div>
     <p class="muted">Version ${esc(s.version)}</p>`;
+  renderSauvegardeLocale();
   renderNextcloud();
+}
+
+// ---------------------------------------------------------------- sauvegarde sur cet appareil
+function renderSauvegardeLocale() {
+  $("#dl").innerHTML = `
+    <b>Sauvegarde sur cet appareil</b>
+    <div class="muted">Enregistre tout de suite une copie à jour de la base (tout l'historique, les sélections figées
+      et le suivi) sur l'ordinateur ou le téléphone, dans vos Téléchargements. Fichier compressé d'environ 55 Mo par
+      année d'historique ; la préparation prend quelques secondes.</div>
+    <a class="btn" id="dl-btn" href="/api/sauvegarde/telecharger" download
+      style="display:block;text-align:center;text-decoration:none;margin-top:10px">⬇️ Télécharger une sauvegarde maintenant</a>
+    <div id="dl-msg" style="margin-top:8px"></div>`;
+  $("#dl-btn").onclick = () => {
+    $("#dl-msg").innerHTML = '<div class="banner info" style="margin:0">⏳ Préparation de la copie… le téléchargement ' +
+      "démarre tout seul dans quelques secondes. Ne lancez pas une deuxième fois.</div>";
+    setTimeout(() => { if ($("#dl-msg")) $("#dl-msg").innerHTML = ""; }, 30000);
+  };
 }
 
 // ---------------------------------------------------------------- réglages : sauvegarde Nextcloud

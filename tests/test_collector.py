@@ -26,3 +26,24 @@ def test_sauvegarde_externe(base, tmp_path, monkeypatch):
     con = sqlite3.connect(brut)
     assert con.execute("SELECT COUNT(*) FROM courses").fetchone()[0] == 0     # base lisible et intègre
     con.close()
+
+
+def test_sauvegarde_a_telecharger(base, tmp_path):
+    import gzip
+    import os
+    import sqlite3
+
+    from fastapi.testclient import TestClient
+
+    from web.server import app
+    r = TestClient(app).get("/api/sauvegarde/telecharger")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/gzip"
+    assert "attachment" in r.headers["content-disposition"] and "pmu_sauvegarde_" in r.headers["content-disposition"]
+    brut = tmp_path / "restaure.db"
+    brut.write_bytes(gzip.decompress(r.content))
+    con = sqlite3.connect(brut)
+    assert con.execute("SELECT COUNT(*) FROM courses").fetchone()[0] == 0      # base lisible et intègre
+    con.close()
+    racine = os.path.dirname(base)                                            # dossier temporaire effacé
+    assert not [d for d in os.listdir(racine) if d.startswith("telechargement_")]

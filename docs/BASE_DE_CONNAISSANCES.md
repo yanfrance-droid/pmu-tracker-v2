@@ -212,6 +212,10 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
   d'utilisateur Nextcloud, pas forcément l'e-mail). `normalise_adresse` retire `/index.php…`, `/apps/…`, `/login`,
   `/remote.php/…` et reprend l'identifiant d'une adresse WebDAV. Codes : 401 identifiants, 403 anti-force brute ou
   droits, 404 adresse/identifiant, 405 sur `MKCOL` = dossier existant, 507 quota.
+- À la demande (onglet Santé) : `GET /api/sauvegarde/telecharger` → `collector.copie_a_telecharger()` : copie SQLite
+  cohérente + gzip dans `data/telechargement_XXXX/` (dossier unique, effacé après l'envoi par une `BackgroundTask` ;
+  restes > 1 h purgés à l'appel suivant), une préparation à la fois (sinon 429). N'affecte pas les rotations nocturnes.
+  Le service worker ne met jamais `/api/sauvegarde/` en cache (fichier de plusieurs dizaines de Mo).
 - Non sauvegardé hors du volume : l'archive brute `raw/` (reconstruction seulement).
 
 ## 12. Glossaire

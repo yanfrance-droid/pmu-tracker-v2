@@ -3,6 +3,13 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.13] — 2026-12-05
+### Ajouté
+- Onglet Santé : bouton **⬇️ Télécharger une sauvegarde maintenant**. Copie à jour et cohérente de la base, compressée
+  (≈ 55 Mo par année d'historique, ≈ 6 s), enregistrée par le navigateur sur le PC ou le téléphone. Les sauvegardes
+  nocturnes ne sont pas touchées ; le fichier temporaire est effacé après l'envoi ; jamais mis en cache hors ligne.
+- Mode d'emploi, guide (restauration depuis un fichier téléchargé), README, base de connaissances, AGENTS.md.
+
 ## [2.0.12] — 2026-12-05
 ### Corrigé
 - Sur ordinateur (souris), les réunions R1, R2… et les filtres passent à la ligne : toutes visibles et cliquables

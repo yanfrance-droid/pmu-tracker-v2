@@ -118,6 +118,11 @@ mieux que les favoris, et que les courses 🟢 réussissent mieux que les 🔴.
   « ⏳ Téléchargement de l'historique en cours : x/365 jours » montre l'avancement (≈ 3 h ; l'appli marche pendant ce temps).
 - **Modèle** : adopté ou non par discipline, avec ses résultats sur des courses jamais vues.
 - **Journal** : les derniers événements et erreurs.
+- **Sauvegarde sur cet appareil** : le bouton **⬇️ Télécharger une sauvegarde maintenant** enregistre une copie à jour
+  de la base (historique, sélections figées, suivi) dans les Téléchargements de l'ordinateur ou du téléphone, quand vous
+  voulez. Fichier `pmu_sauvegarde_AAAAMMJJ_HHMM.db.gz`, ≈ 55 Mo par année d'historique, prêt en quelques secondes.
+  Pour le restaurer : copiez-le sur le serveur puis suivez « Restaurer une sauvegarde » dans le
+  [guide de déploiement](GUIDE_DEPLOIEMENT.md#5-sauvegardes-et-restauration).
 - **Sauvegarde Nextcloud** : voir ci-dessous.
 - Le numéro de **version** est en bas de page.
 

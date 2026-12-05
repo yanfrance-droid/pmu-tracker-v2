@@ -17,6 +17,7 @@ import os
 import gzip
 import shutil
 import sqlite3
+import tempfile
 import threading
 import time
 import traceback
@@ -133,6 +134,40 @@ def backup() -> str:
             with db.session() as con:
                 db.log_sante(con, "ERREUR", "sauvegarde", f"Copie externe impossible ({externe}) : {e}")
     return dest
+
+
+_VERROU_TELECHARGEMENT = threading.Lock()
+
+
+def copie_a_telecharger() -> tuple[str, str]:
+    """Sauvegarde à la demande pour l'onglet Santé : copie cohérente de la base, compressée, dans un dossier
+    temporaire (sur le volume de données, pas en mémoire). Renvoie (chemin du .gz, dossier à effacer après envoi).
+    Ne touche pas aux sauvegardes nocturnes. Une seule préparation à la fois (RuntimeError sinon)."""
+    if not _VERROU_TELECHARGEMENT.acquire(blocking=False):
+        raise RuntimeError("Une sauvegarde est déjà en préparation, réessayez dans un instant.")
+    racine = os.path.dirname(DB_PATH)
+    for ancien in os.listdir(racine):                 # restes d'un envoi interrompu (> 1 h)
+        chemin = os.path.join(racine, ancien)
+        if ancien.startswith("telechargement_") and time.time() - os.path.getmtime(chemin) > 3600:
+            shutil.rmtree(chemin, ignore_errors=True)
+    dossier = tempfile.mkdtemp(prefix="telechargement_", dir=racine)
+    try:
+        brut = os.path.join(dossier, "pmu.db")
+        src, dst = sqlite3.connect(DB_PATH), sqlite3.connect(brut)
+        with dst:
+            src.backup(dst)
+        src.close()
+        dst.close()
+        gz = os.path.join(dossier, f"pmu_sauvegarde_{datetime.now():%Y%m%d_%H%M}.db.gz")
+        with open(brut, "rb") as fi, gzip.open(gz, "wb", compresslevel=6) as fo:
+            shutil.copyfileobj(fi, fo)
+        os.remove(brut)
+        return gz, dossier
+    except Exception:
+        shutil.rmtree(dossier, ignore_errors=True)
+        raise
+    finally:
+        _VERROU_TELECHARGEMENT.release()
 
 
 def nightly() -> None:
