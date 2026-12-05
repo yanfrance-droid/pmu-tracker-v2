@@ -3,6 +3,21 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.11] — 2026-12-05
+### Ajouté
+- **Mode d'emploi** `docs/MODE_EMPLOI.md` : chaque écran expliqué simplement (pastilles, degré de confiance, rôles,
+  note historique, sélections, ticket, bilan et suivi, santé, actualisation), sauvegarde Nextcloud pas à pas.
+- Onglet Santé : aide « ❓ Comment faire ? » pour Nextcloud, y compris avec la **double authentification** (mot de passe
+  d'application, nom d'utilisateur ≠ e-mail, écran WebDAV).
+- Nextcloud : l'adresse copiée depuis le navigateur ou l'adresse WebDAV est acceptée et nettoyée (identifiant repris
+  de l'adresse WebDAV).
+### Corrigé
+- Nextcloud : messages d'erreur qui disent quoi faire (2FA / mot de passe d'application, trop d'essais, adresse
+  introuvable, certificat HTTPS, serveur injoignable, espace plein) au lieu d'un code HTTP.
+- Guide de déploiement et README : taille réelle des sauvegardes (≈ 55 Mo par année d'historique, « N copies » = N
+  dernières nuits complètes), historique jamais effacé (≈ 350 Mo/an), dates et durée du premier téléchargement
+  (≈ 3 h, limite volontaire de débit), archive brute non sauvegardée hors du volume, adresse du dépôt.
+
 ## [2.0.10] — 2026-12-05
 ### Corrigé
 - L'actualisation (automatique chaque minute sur la page d'une course, ou bouton ⟳) ne ramène plus en haut de page :

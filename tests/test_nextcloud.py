@@ -79,7 +79,7 @@ def test_tester_et_envoyer_avec_rotation(base, serveur, tmp_path, monkeypatch):
 
 def test_identifiants_refuses(base, serveur):
     nextcloud.mettre_a_jour({"actif": True, "url": serveur, "utilisateur": "yann", "mot_de_passe": "faux"})
-    with pytest.raises(nextcloud.NextcloudError, match="Identifiants refusés"):
+    with pytest.raises(nextcloud.NextcloudError, match="Identifiants refusés.*mot de passe d'application"):
         nextcloud.tester()
 
 
@@ -95,3 +95,20 @@ def test_api_reglages(base):
     r = c.post("/api/reglages/nextcloud", json={"actif": False, "url": "cloud.exemple.fr", "utilisateur": "u", "mot_de_passe": "p"}).json()
     assert r["url"] == "https://cloud.exemple.fr" and "mot_de_passe" not in r
     assert "mot_de_passe" not in c.get("/api/reglages/nextcloud").json()
+
+
+@pytest.mark.parametrize("saisi, base, user", [
+    ("cloud.exemple.fr", "https://cloud.exemple.fr", ""),
+    ("https://cloud.exemple.fr/", "https://cloud.exemple.fr", ""),
+    ("https://cloud.exemple.fr/index.php/apps/files/?dir=/", "https://cloud.exemple.fr", ""),
+    ("https://cloud.exemple.fr/remote.php/dav/files/jean%20dupont/", "https://cloud.exemple.fr", "jean dupont"),
+    ("https://maison.fr/nextcloud/index.php/login", "https://maison.fr/nextcloud", ""),
+    ("http://192.168.0.20:8080/remote.php/webdav", "http://192.168.0.20:8080", ""),
+])
+def test_adresse_copiee_du_navigateur(saisi, base, user):
+    assert nextcloud.normalise_adresse(saisi) == (base, user)
+
+
+def test_identifiant_repris_de_l_adresse_webdav(base):
+    r = nextcloud.mettre_a_jour({"url": "https://c.fr/remote.php/dav/files/yan/", "utilisateur": ""})
+    assert r["url"] == "https://c.fr" and r["utilisateur"] == "yan"

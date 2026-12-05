@@ -491,6 +491,26 @@ async function renderNextcloud() {
     <div class="muted">Facultatif. Chaque nuit à 3 h, la base est compressée et envoyée dans votre Nextcloud
       (${esc(r.garder)} dernières copies gardées). Utilisez un <i>mot de passe d'application</i> Nextcloud
       (Paramètres → Sécurité), pas votre mot de passe principal.</div>
+    <details class="aide">
+      <summary>❓ Comment faire ? (indispensable avec la double authentification)</summary>
+      <ol>
+        <li><b>Créer un mot de passe d'application</b> : dans Nextcloud (navigateur), cliquez sur votre avatar en haut à droite →
+          <b>Paramètres personnels</b> → <b>Sécurité</b> → en bas, « Appareils et sessions » : tapez <i>PMU Tracker</i> puis
+          <b>Créer un nouveau mot de passe d'application</b>.</li>
+        <li>Nextcloud affiche un <b>nom d'utilisateur</b> et un <b>mot de passe</b> (5 groupes de 5 caractères) :
+          copiez-les tout de suite, le mot de passe ne sera plus jamais affiché.</li>
+        <li><b>Double authentification (2FA)</b> : c'est la seule méthode qui marche. Votre mot de passe habituel et le code
+          de votre téléphone ne servent pas ici : le mot de passe d'application ne demande pas de code.</li>
+        <li><b>Adresse</b> : celle de la page d'accueil de votre Nextcloud, par ex. <i>https://cloud.exemple.fr</i>
+          (vous pouvez coller l'adresse de la barre du navigateur ou l'adresse WebDAV : elle est nettoyée toute seule).</li>
+        <li><b>Utilisateur</b> : le nom d'utilisateur affiché à l'étape 2 (pas forcément votre e-mail). En cas de doute :
+          Fichiers → <b>Paramètres de Fichiers</b> (en bas à gauche) → WebDAV, l'identifiant est à la fin de l'adresse.</li>
+        <li><b>Tester</b> : un bandeau vert confirme. Puis cochez <b>Activer</b> et <b>Enregistrer</b>.
+          « Sauvegarder maintenant » fait un premier envoi tout de suite (≈ 55 Mo par an d'historique).</li>
+      </ol>
+      <div class="muted">Pour couper l'accès : Nextcloud → Sécurité → supprimez « PMU Tracker ». Après 3 ou 4 essais ratés,
+        Nextcloud ralentit les connexions : attendez quelques minutes avant de réessayer.</div>
+    </details>
     <label class="row" style="margin:10px 0"><input type="checkbox" id="nc-actif" ${r.actif ? "checked" : ""}
       style="width:24px;height:24px"> Activer la sauvegarde quotidienne</label>
     <input id="nc-url" placeholder="Adresse : https://cloud.exemple.fr" value="${esc(r.url)}" autocomplete="off">

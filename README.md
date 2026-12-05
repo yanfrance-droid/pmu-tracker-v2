@@ -11,10 +11,13 @@ qui tourne seule sur un serveur Docker.
 
 | Écran | Contenu |
 |---|---|
-| **Courses** | Programme du jour (date, réunions), puis pour chaque course : cotes en direct, probabilité de victoire de chaque cheval, étiquettes **Sous-coté / Surcoté**, évolution de la cote, fiche détaillée (forme, musique décodée, jockey/driver et entraîneur sur 90 jours, alertes). |
+| **Courses** | Programme du jour avec Quinté+ mis en avant et pastilles de potentiel 🟢/🟠/🔴, puis pour chaque course : degré de confiance, cotes en direct, chances gagnant / placé, **note historique** (sans la cote), rôles des chevaux, étiquettes **Sous-coté / Surcoté**, évolution de la cote, fiche détaillée ; boutons **Sélections par pari**, **Favoris & mouvements du marché**, **Ce que dit l'historique**. Actualisation automatique chaque minute, sans perdre sa place. |
 | **Ticket** | Composez votre pari avec le pouce (+ sur chaque cheval). Seuls les paris **réellement proposés sur la course** sont listés (simple, couplé, couplé ordre, 2 sur 4, trio, trio ordre, tiercé, quarté+, quinté+, multi, mini multi, super 4). L'appli affiche la **chance d'obtenir un rapport** (détail ordre / désordre / bonus), le nombre de combinaisons, puis les numéros en très gros pour le comptoir. |
-| **Bilan** | Le bilan **réel** : 3 minutes avant chaque départ, l'appli enregistre son choix (et celui du favori) **sans pouvoir le modifier ensuite**, puis le confronte à l'arrivée et aux rapports officiels. Taux de réussite, rendement, résultat en € pour 1 € par pari, intervalle de confiance. |
-| **Santé** | Le collecteur tourne-t-il ? Combien de courses en base ? Le modèle est-il adopté ou non ? Journal des erreurs. Réglage facultatif de la **sauvegarde quotidienne sur Nextcloud**. |
+| **Bilan** | Le bilan **réel** : 3 minutes avant chaque départ, l'appli enregistre son choix et **toutes ses sélections par pari** **sans pouvoir les modifier ensuite**, puis les confronte à l'arrivée et aux rapports officiels : % touché, rendement pour 1 €, comparaison avec les favoris, détail par degré de confiance, courbe des résultats. Version « reconstituée » sur les mois passés pour avoir des chiffres dès le premier jour. |
+| **Santé** | Le collecteur tourne-t-il ? Combien de courses en base, avancement du téléchargement initial ? Le modèle est-il adopté ou non ? Journal des erreurs. Réglage facultatif de la **sauvegarde quotidienne sur Nextcloud** (aide intégrée, compatible double authentification). |
+
+📖 **[Mode d'emploi complet](docs/MODE_EMPLOI.md)** : chaque écran expliqué, pastilles, rôles, sélections, bilan,
+sauvegarde Nextcloud pas à pas.
 
 ## Comment sont calculées les probabilités
 
@@ -34,19 +37,22 @@ qui tourne seule sur un serveur Docker.
 ## Installation (serveur Docker)
 
 ```bash
-git clone <url-de-votre-depot> pmu-tracker
-cd pmu-tracker
+git clone https://github.com/yanfrance-droid/pmu-tracker-v2.git
+cd pmu-tracker-v2
 ./install.sh            # options : --port 8502  --seed /chemin/vers/data
 ```
 
 Puis ouvrez `http://IP-DU-SERVEUR:8502`. Au premier démarrage sur une base vide, le collecteur télécharge
-12 mois d'historique en arrière-plan (environ 3 à 4 h) ; l'appli est utilisable pendant ce temps.
+12 mois d'historique en arrière-plan (≈ 3 h, avancement dans l'onglet Santé) ; l'appli est utilisable pendant ce temps.
+L'historique n'est jamais effacé ensuite (≈ 350 Mo de plus par an).
 
 Mise à jour : `./update.sh` (récupère la dernière version, reconstruit l'image, redémarre, puis **nettoie** :
 images orphelines et cache de construction supprimés, aucune ancienne image gardée ; vos données sont conservées).
 Sauvegarde à la demande : `./backup.sh`. Nettoyage seul : `./nettoyage.sh`.
 
-Guide complet (Proxmox, Portainer, accès depuis le téléphone, HTTPS, sécurité) : [docs/GUIDE_DEPLOIEMENT.md](docs/GUIDE_DEPLOIEMENT.md).
+Mode d'emploi de l'appli : [docs/MODE_EMPLOI.md](docs/MODE_EMPLOI.md).
+Guide complet (Proxmox, Portainer, accès depuis le téléphone, HTTPS, sauvegardes, sécurité) : [docs/GUIDE_DEPLOIEMENT.md](docs/GUIDE_DEPLOIEMENT.md).
+Résultats mesurés sur 12 mois : [RAPPORT_V2.md](RAPPORT_V2.md).
 Base de connaissances (règles des paris, données PMU, méthodes) : [docs/BASE_DE_CONNAISSANCES.md](docs/BASE_DE_CONNAISSANCES.md).
 Historique des versions : [CHANGELOG.md](CHANGELOG.md). Consignes de contribution : [AGENTS.md](AGENTS.md).
 
@@ -56,8 +62,9 @@ Deux conteneurs, redémarrage automatique (`restart: unless-stopped`) :
 
 - **web** : le site + l'API (FastAPI) ;
 - **collector** : toutes les minutes — programme (toutes les 10 min), photos des cotes à 30, 10 et 3 min du départ,
-  pronostic figé à 3 min, arrivées et rapports officiels ; chaque nuit à 03:00 — sauvegarde (7 copies gardées)
-  et rattrapage des 7 derniers jours ; chaque lundi — réentraînement validé.
+  pronostic et sélections figés à 3 min, arrivées et rapports officiels ; chaque nuit à 03:00 — sauvegardes
+  (volume : 7 copies ; dossier externe / NAS : 30 ; Nextcloud si activé) et rattrapage des 7 derniers jours ;
+  chaque lundi — réentraînement validé puis suivi des sélections reconstitué.
 
 Données dans le volume Docker `pmu_data` : `pmu.db` (SQLite), `raw/` (réponses PMU brutes compressées,
 pour pouvoir tout recalculer), `models/`, `backups/`.

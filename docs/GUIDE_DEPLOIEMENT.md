@@ -2,37 +2,37 @@
 
 Cible : votre hôte Docker existant (ex. 192.168.0.59, VM ou LXC sous Proxmox sur l'EliteDesk).
 Ressources constatées : ~150–300 Mo de RAM au total, CPU quasi nul (quelques secondes le lundi pour le réentraînement),
-~200 à 400 Mo de disque pour 12 mois (archive brute compressée + base).
+≈ 350 Mo de disque par année d'historique (archive brute ≈ 190 Mo + base ≈ 160 Mo), **sans limite** : rien n'est
+jamais effacé, chaque jour s'ajoute.
 
-## 1. Publier le dépôt (sur votre PC)
+Utilisation de l'appli au quotidien : voir le [mode d'emploi](MODE_EMPLOI.md).
 
-Le dépôt git est prêt dans `pmu_tracker_v2/` (rien n'a été poussé). Vérifiez, puis :
+## 1. Dépôt
 
-```bash
-git remote add origin https://github.com/<vous>/pmu-tracker.git
-git push -u origin main
-```
-
-`data/` (base, archives, modèles) est exclu par `.gitignore` : rien de volumineux ni de personnel n'est publié.
+Dépôt public : https://github.com/yanfrance-droid/pmu-tracker-v2. `data/` (base, archives, modèles, réglages) est
+exclu par `.gitignore` : rien de volumineux ni de personnel n'est publié.
 
 ## 2. Installer sur le serveur
 
 ```bash
 ssh <utilisateur>@192.168.0.59
-git clone https://github.com/<vous>/pmu-tracker.git
-cd pmu-tracker
+git clone https://github.com/yanfrance-droid/pmu-tracker-v2.git
+cd pmu-tracker-v2
 ./install.sh                 # port 8502 par défaut (8501 reste libre pour l'ancienne appli)
 ```
 
+Sans autre option, le collecteur télécharge seul 12 mois d'historique (≈ 3 h, voir section 6) ; l'appli est
+utilisable tout de suite et l'onglet Santé affiche l'avancement.
+
 ### Option : démarrer avec l'historique déjà téléchargé sur le PC
 
-Évite 3 à 4 h de téléchargement. Depuis le PC (PowerShell) :
+Évite les ≈ 3 h de téléchargement. Depuis le PC (PowerShell) :
 
 ```powershell
 scp -r "C:\…\pmu_tracker_v2\data" <utilisateur>@192.168.0.59:~/pmu-seed
 ```
 
-puis sur le serveur : `./install.sh --seed ~/pmu-seed`
+puis sur le serveur : `./install.sh --seed ~/pmu-seed` (le chemin du dossier copié est obligatoire après `--seed`).
 
 ### Option : Portainer
 
@@ -43,7 +43,7 @@ l'historique se télécharge tout seul. Pour mettre à jour : *Pull and redeploy
 ### Mettre à jour
 
 ```bash
-cd pmu-tracker && ./update.sh
+cd ~/pmu-tracker-v2 && ./update.sh
 ```
 Le script récupère la dernière version (et affiche ce qui change), reconstruit l'image à partir d'une image de base
 à jour **sans cache**, redémarre les deux services, puis lance `./nettoyage.sh` : l'ancienne image de l'appli et le
@@ -89,8 +89,16 @@ sur la box). Tailscale ou un proxy authentifié uniquement.
 
 **Automatique, chaque nuit à 03:00 :**
 1. copie de la base dans le volume (`/data/backups`, 7 copies) : protège contre une erreur ou une base abîmée ;
-2. copie compressée **hors du volume**, dans `PMU_SAUVEGARDE_DOSSIER` (30 copies, ~5–15 Mo chacune) :
+2. copie compressée de la base et du modèle **hors du volume**, dans `PMU_SAUVEGARDE_DOSSIER` (30 copies) :
    protège contre la perte du volume. Par défaut `./sauvegardes/quotidiennes` à côté de l'appli.
+
+**« N copies gardées »** = les N dernières nuits, pas N jours de courses : **chaque copie contient tout l'historique**
+(≈ 55 Mo compressés par année d'historique : 30 copies ≈ 1,7 Go la 1ʳᵉ année, ≈ 3,3 Go la 2ᵉ). Une seule copie suffit
+pour restaurer ; les autres servent à revenir en arrière.
+
+**Ce qui n'est sauvegardé que dans le volume** : l'archive brute `raw/` (réponses PMU d'origine, ≈ 190 Mo/an). Elle
+n'est pas nécessaire pour faire tourner l'appli après une restauration ; elle sert seulement à reconstruire la base à
+partir des fichiers d'origine. Pour la protéger aussi : sauvegarde Proxmox de la VM/LXC (vzdump / PBS).
 
 **Pour être protégé d'une panne du disque**, faites pointer ce dossier vers un autre support, par exemple un
 partage NAS monté sur l'hôte Docker :
@@ -103,10 +111,14 @@ docker compose up -d
 Si la copie externe échoue (dossier absent, droits), l'onglet **Santé** l'affiche dans le journal.
 La sauvegarde Proxmox de la VM/LXC Docker (vzdump / PBS) reste la protection la plus complète (archive brute incluse).
 
-**Option Nextcloud (réglée dans l'appli, facultative) :** onglet **Santé → Sauvegarde quotidienne sur Nextcloud**.
-1. Dans Nextcloud : *Paramètres personnels → Sécurité → Créer un mot de passe d'application* (nom : « PMU Tracker »).
-2. Dans l'appli : adresse du Nextcloud, utilisateur, ce mot de passe d'application, dossier (`PMU-Tracker` par défaut),
-   nombre de copies gardées (30). **Tester**, cocher **Activer**, **Enregistrer**.
+**Option Nextcloud (réglée dans l'appli, facultative) :** onglet **Santé → Sauvegarde quotidienne sur Nextcloud**
+(pas à pas détaillé, double authentification et messages d'erreur : [mode d'emploi, section 6](MODE_EMPLOI.md#6-sauvegarde-quotidienne-sur-nextcloud-facultative)).
+1. Dans Nextcloud : *Paramètres personnels → Sécurité → Appareils et sessions → Créer un nouveau mot de passe
+   d'application* (nom : « PMU Tracker »). **Indispensable avec la double authentification (2FA)** : le mot de passe
+   habituel et le code 2FA ne fonctionnent pas pour une connexion automatique.
+2. Dans l'appli : adresse du Nextcloud, **nom d'utilisateur** affiché par Nextcloud (pas forcément l'e-mail), ce mot de
+   passe d'application, dossier (`PMU-Tracker` par défaut), nombre de copies gardées (30).
+   **Tester**, cocher **Activer**, **Enregistrer**.
 3. Chaque nuit à 03:00 la base est compressée et envoyée ; les plus anciennes au-delà du nombre choisi sont supprimées.
    **Sauvegarder maintenant** fait un envoi immédiat. Le résultat du dernier envoi s'affiche sous le formulaire ; un échec
    apparaît aussi dans le journal de l'onglet Santé.
@@ -124,18 +136,27 @@ gunzip -c sauvegardes/quotidiennes/pmu_AAAAMMJJ_0300.db.gz > /tmp/pmu.db
 docker run --rm -v pmu_data:/data -v /tmp:/r --user 0 pmu-tracker:latest   sh -c 'cp /r/pmu.db /data/pmu.db && rm -f /data/pmu.db-wal /data/pmu.db-shm && chown 1000:1000 /data/pmu.db'
 docker compose up -d
 ```
+Une sauvegarde Nextcloud (`pmu_AAAAMMJJ_HHMM.db.gz`, téléchargée depuis Nextcloud) se restaure de la même façon.
 Au redémarrage, les jours manquants depuis la date de la sauvegarde sont retéléchargés automatiquement.
 
 ## 6. Réinstallation : que se passe-t-il ?
 
-À chaque démarrage, le collecteur regarde les 365 derniers jours et ne télécharge **que les jours qui manquent**
-(ni dans l'archive brute, ni dans la base). L'appli reste utilisable pendant ce temps.
+À chaque démarrage, le collecteur regarde les **365 jours qui précèdent** (d'hier à la même date l'an dernier ; ex.
+installation le 10/12/2026 → du 09/12/2026 au 10/12/2025, en commençant par les plus récents) et ne télécharge **que les
+jours qui manquent** (ni dans l'archive brute, ni dans la base). Le jour même est suivi en direct. L'appli reste
+utilisable pendant ce temps (avancement dans l'onglet Santé).
+
+Durée : ≈ 30 s par jour de courses, soit ≈ 3 h pour 12 mois. C'est volontaire : l'appli se limite à 6 demandes par
+seconde (`PMU_RATE_PER_SECOND`) pour ne pas se faire bloquer par le PMU (API non officielle).
+
+Réglage dans `.env` : `PMU_HISTORIQUE_JOURS=365` (730 = 2 ans à la première installation ; 0 = rien au démarrage).
+Ce réglage ne limite **pas** la durée conservée : rien n'est jamais effacé, la base grandit d'environ 350 Mo par an.
 
 | Situation | Ce qui est téléchargé | Durée |
 |---|---|---|
 | Mise à jour (`./update.sh`) ou réinstallation en gardant le volume `pmu_data` | rien (sauf les jours où le serveur était éteint) | immédiat |
 | Réinstallation avec `--seed` (copie du dossier `data/`) ou restauration d'une sauvegarde | seulement les jours postérieurs à la copie | quelques minutes |
-| Serveur neuf, sans rien | les 12 mois | ≈ 3 à 4 h, en arrière-plan |
+| Serveur neuf, sans rien, ou volume `pmu_data` supprimé | les 12 mois | ≈ 3 h, en arrière-plan |
 
 Ce qui ne se retélécharge **jamais** : les pronostics figés avant départ (onglet Bilan) et les instantanés de cotes.
 Ils ne vivent que dans `pmu.db` : c'est la partie à sauvegarder en priorité.
@@ -149,3 +170,6 @@ Ils ne vivent que dans `pmu.db` : c'est la partie à sauvegarder en priorité.
 | Probabilités = cotes | normal tant que le modèle n'est pas **adopté** (voir Santé) : il ne bat pas le marché de façon prouvée |
 | Le bilan reste vide | il se remplit au fil des jours : un pronostic n'est compté que s'il a été figé **avant** le départ |
 | Changer de port | modifier `PMU_PORT` dans `.env`, puis `docker compose up -d` |
+| `install.sh` : « --seed demande le dossier… » | donner le chemin du dossier `data` copié : `./install.sh --seed ~/pmu-seed`, ou lancer `./install.sh` sans option |
+| Nextcloud : bandeau rouge | voir le tableau des messages dans le [mode d'emploi](MODE_EMPLOI.md#en-cas-de-bandeau-rouge) (2FA : mot de passe d'application obligatoire) |
+| Après une mise à jour, l'ancienne interface s'affiche | fermer et rouvrir l'appli sur le téléphone ; la version est en bas de l'onglet Santé |

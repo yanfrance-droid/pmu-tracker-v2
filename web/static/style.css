@@ -103,3 +103,9 @@ td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: lef
 .courbe path.down { stroke: var(--bad); }
 .courbe .zero { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 .card.suivi { cursor: pointer; }
+
+/* aide dépliable (sauvegarde Nextcloud…) */
+details.aide { background: var(--chip); border-radius: 12px; padding: 8px 12px; margin: 10px 0 4px; }
+details.aide summary { cursor: pointer; font-weight: 600; }
+details.aide ol { padding-left: 20px; margin: 8px 0; }
+details.aide li { margin: 6px 0; }

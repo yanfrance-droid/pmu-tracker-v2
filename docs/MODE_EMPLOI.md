@@ -1,0 +1,194 @@
+# Mode d'emploi — PMU Tracker v2
+
+L'appli aide à **choisir les chevaux**. Elle ne s'occupe pas des mises et **ne garantit aucun gain** : elle dit
+honnêtement, chiffres à l'appui, quand elle fait mieux que le favori et quand elle ne fait pas mieux.
+
+Installation sur le serveur : voir le [guide de déploiement](GUIDE_DEPLOIEMENT.md).
+
+---
+
+## 1. Installer l'appli sur le téléphone
+
+Ouvrez l'adresse de l'appli (à la maison `http://IP-DU-SERVEUR:8502`, dehors l'adresse Tailscale en `https://…`), puis :
+
+- **iPhone (Safari)** : bouton Partager → **Sur l'écran d'accueil** ;
+- **Android (Chrome)** : menu ⋮ → **Installer l'application**.
+
+L'icône s'utilise ensuite comme une appli. Sans réseau, la dernière page vue reste consultable (bandeau « hors ligne »).
+
+Quatre onglets en bas : **Courses**, **Ticket**, **Bilan**, **Santé**.
+
+---
+
+## 2. Courses
+
+### Le programme du jour
+
+- Flèches ◀ ▶ ou calendrier pour changer de jour.
+- **⭐ Quinté+ du jour** en haut : un appui ouvre directement la course.
+- Une ligne par réunion (R1, R2…), puis une ligne par course : heure de départ (heure française, même pour
+  l'étranger), discipline, distance, nombre de partants.
+- **Pastille de potentiel** de la course (même formule que l'ancienne appli) :
+  🟢 haut potentiel · 🟠 intermédiaire · 🔴 faible. Elle tient compte du Quinté+, du nombre de partants,
+  de l'allocation, des paris proposés et de la discipline.
+
+### La page d'une course
+
+En haut : heure, discipline, distance, terrain, allocation, bandeau **Quinté+** le cas échéant, et :
+
+- **Degré de confiance** : 🟢 Élevé (bases solides, course lisible) · 🟡 Moyen (bataille entre favoris) ·
+  🔴 Spéculatif (course très ouverte). Le suivi de l'onglet Bilan montre que les courses 🟢 sont nettement plus
+  souvent touchées que les 🔴.
+- Le **message du modèle** : soit « probabilités du modèle (validé) », soit « probabilités du marché » quand le modèle
+  ne fait pas mieux que les cotes pour cette discipline (aujourd'hui : modèle validé en **trot**, marché en plat et
+  obstacle).
+
+Puis, pour chaque cheval (du plus probable au moins probable) :
+
+| Élément | Signification |
+|---|---|
+| **Rôle** | 🛡️ Base solide · ⚡ Challenger · 💣 Outsider spéculatif · 📋 Chance régulière · 🎲 Coup de poker · 📉 Second choix |
+| **Gagnant x %** | chance de gagner la course |
+| **Placé y %** | chance de finir dans les places payées (3 premiers, 2 de 4 à 7 partants) |
+| **📚 Historique** | chance selon l'historique seul, **sans regarder la cote** (forme, carrière, jockey/entraîneur, ferrure…), et son rang |
+| **Délaissé par les parieurs** | dans le top 3 de l'historique mais au-delà du 5ᵉ rang des cotes : un cheval à regarder |
+| **Sous-coté / Surcoté** | selon le modèle, la cote paie plus (ou moins) que le risque réel (seulement si le modèle est validé) |
+| **▼ / ▲ x %** | la cote a baissé (cheval joué) ou monté depuis le matin |
+| **Cote** | cote PMU en direct, et cote « tabac » en dessous |
+
+Un appui sur un cheval ouvre sa fiche : points forts, points de vigilance, musique décodée, dernières courses connues,
+entraîneur, âge.
+
+Le bouton **+** ajoute le cheval au ticket.
+
+### Les trois boutons de la page
+
+- **🎯 Sélections par pari** : les chevaux proposés pour chaque pari réellement ouvert sur la course
+  (Quinté+ 8 chevaux avec champ réduit « 2 bases + associés », Tiercé 5, Quarté+ 6, Trio 4, 2 sur 4, couplés,
+  simples, Multi, Super 4…), avec la chance d'obtenir un rapport et un bouton **Mettre dans mon ticket**.
+- **💡 Favoris & mouvements du marché** : les 3 favoris (cotes PMU.fr et tabac, poids, driver, musique, ferrure)
+  et les 3 chevaux les plus soutenus (plus forte baisse de cote depuis le matin).
+- **📚 Ce que dit l'historique** : le classement selon l'historique seul, comparé au rang des cotes, avec sa
+  fiabilité mesurée (sur 12 mois, le n°1 de l'historique gagne moins souvent que le favori : c'est un second avis).
+
+### Actualisation
+
+- La page d'une course se met à jour **toute seule chaque minute** jusqu'à l'arrivée (cotes, non-partants, arrivée).
+- Le bouton **⟳** en haut à droite actualise tout de suite.
+- Dans les deux cas, vous **restez où vous êtes** : panneaux ouverts, fiches dépliées et position dans la page sont gardés.
+
+---
+
+## 3. Ticket
+
+1. Ajoutez des chevaux avec **+** (ou « Mettre dans mon ticket » depuis les sélections).
+2. Choisissez le pari : seuls ceux **proposés sur cette course** sont listés.
+3. L'appli affiche la **chance d'obtenir un rapport** (avec le détail ordre / désordre / bonus) et le nombre de
+   combinaisons.
+4. Les numéros s'affichent **en très gros** pour les dicter ou les montrer au comptoir.
+
+---
+
+## 4. Bilan : l'appli est-elle fiable ?
+
+Tout est enregistré **automatiquement 3 minutes avant chaque départ**, sans pouvoir être modifié ensuite, puis
+comparé à l'arrivée et aux rapports officiels. Aucun jeu réel n'est nécessaire.
+
+- **Choix de l'appli / Favori / Sous-cotés** : 1 € joué en simple sur chaque cheval choisi ; taux de gagnants et
+  rendement.
+- **🎯 Fiabilité des sélections par pari** : pour chaque sélection (Quinté+, Tiercé, Trio, couplés, Multi…) :
+  - % de courses **touchées**, **rendement** théorique pour 1 € par combinaison, et les mêmes chiffres pour les mêmes
+    paris joués sur les favoris ;
+  - un appui ouvre le détail : **courbe** du résultat cumulé, résultats par degré de confiance 🟢/🟡/🔴, ce qui a été
+    touché (ordre, désordre, bonus…) et la marge d'incertitude (« gain prouvé », « perte prouvée » ou « pas d'écart
+    prouvé »).
+  - **En direct** : les courses suivies depuis l'installation. **Reconstitué** : les mêmes calculs refaits sans tricher
+    sur les mois passés (courses que le modèle n'avait jamais vues), pour avoir des chiffres dès le premier jour.
+- Filtres : 7 jours, 30 jours, 90 jours, tout ; Trot, Plat, Obstacle.
+
+Lecture : le PMU garde environ 15 à 30 % des mises, un rendement négatif est donc la norme. Ce qui compte : faire
+mieux que les favoris, et que les courses 🟢 réussissent mieux que les 🔴.
+
+---
+
+## 5. Santé
+
+- **Collecteur** : « ✅ En marche » s'il a donné signe de vie depuis moins de 5 minutes.
+- **Base** : nombre de courses connues et période couverte. Après une installation neuve, une ligne
+  « ⏳ Téléchargement de l'historique en cours : x/365 jours » montre l'avancement (≈ 3 h ; l'appli marche pendant ce temps).
+- **Modèle** : adopté ou non par discipline, avec ses résultats sur des courses jamais vues.
+- **Journal** : les derniers événements et erreurs.
+- **Sauvegarde Nextcloud** : voir ci-dessous.
+- Le numéro de **version** est en bas de page.
+
+---
+
+## 6. Sauvegarde quotidienne sur Nextcloud (facultative)
+
+Chaque nuit vers 3 h, l'appli envoie dans votre Nextcloud **une copie complète** de la base, compressée
+(≈ 55 Mo par année d'historique). Elle garde les **N dernières nuits** (30 par défaut) et supprime les plus anciennes.
+
+> « 30 copies » = les 30 dernières nuits, pas 30 jours de courses : **chaque copie contient tout l'historique**.
+> Une seule suffit pour restaurer ; les autres permettent de revenir en arrière si un problème passe inaperçu.
+> Place prise : environ 55 Mo × nombre de copies × années d'historique (30 copies ≈ 1,7 Go la 1ʳᵉ année).
+> 7 à 14 copies suffisent largement.
+
+### Étape 1 — Créer un mot de passe d'application dans Nextcloud
+
+**Obligatoire si la double authentification (2FA) est activée** sur votre compte, et conseillé dans tous les cas :
+votre mot de passe habituel et le code de votre téléphone **ne marchent pas** pour une appli qui se connecte seule
+la nuit. Le mot de passe d'application, lui, ne demande pas de code et se révoque en un clic.
+
+1. Ouvrez Nextcloud dans un navigateur et connectez-vous (avec votre code 2FA si vous en avez un).
+2. Avatar en haut à droite → **Paramètres personnels** → **Sécurité**.
+3. En bas, section **Appareils et sessions** : tapez `PMU Tracker` dans le champ du nom, puis
+   **Créer un nouveau mot de passe d'application**.
+4. Nextcloud affiche un **nom d'utilisateur** et un **mot de passe** (5 groupes de 5 caractères, ex.
+   `AbCdE-fGhIj-KlMnO-pQrSt-UvWxY`). **Copiez-les tout de suite** : le mot de passe ne sera plus affiché.
+
+### Étape 2 — Régler l'appli
+
+Onglet **Santé** → **Sauvegarde quotidienne sur Nextcloud** (l'aide « ❓ Comment faire ? » reprend ces étapes) :
+
+| Champ | Quoi mettre |
+|---|---|
+| Adresse | la page d'accueil de votre Nextcloud, ex. `https://cloud.exemple.fr` (l'adresse copiée depuis la barre du navigateur ou l'adresse WebDAV est acceptée et nettoyée) |
+| Utilisateur | le nom d'utilisateur affiché à l'étape 1 — **pas forcément votre e-mail**. En cas de doute : Fichiers → **Paramètres de Fichiers** (en bas à gauche) → WebDAV : l'identifiant est à la fin de l'adresse |
+| Mot de passe | le mot de passe d'application (une fois enregistré, il n'est plus jamais affiché) |
+| Dossier | `PMU-Tracker` par défaut (créé tout seul) |
+| Copies gardées | 30 par défaut (de 1 à 365) |
+
+Puis **Tester** → bandeau **vert** = tout va bien. Cochez **Activer**, **Enregistrer**, et éventuellement
+**Sauvegarder maintenant** pour un premier envoi immédiat. Le résultat de chaque envoi (✅ vert / ❌ rouge) s'affiche
+sous le formulaire et dans le journal.
+
+### En cas de bandeau rouge
+
+| Message | Que faire |
+|---|---|
+| Identifiants refusés | mot de passe habituel utilisé au lieu d'un mot de passe d'application (cas classique avec la 2FA), ou identifiant ≠ nom d'utilisateur Nextcloud |
+| Accès refusé (trop d'essais) | Nextcloud ralentit après plusieurs échecs : attendez quelques minutes, corrigez, retestez |
+| Adresse introuvable | adresse ou identifiant faux : prenez l'adresse de la page d'accueil et l'identifiant de l'écran WebDAV |
+| Certificat HTTPS refusé | certificat non valide (auto-signé) : utilisez une adresse avec un vrai certificat, ou l'adresse `http://` du réseau local |
+| Nextcloud injoignable | le serveur de l'appli n'atteint pas l'adresse (DNS, pare-feu, Nextcloud éteint) |
+| Espace plein | quota atteint : libérez de la place ou gardez moins de copies |
+
+**Sécurité** : le mot de passe reste sur votre serveur, n'est jamais réaffiché, et il est effacé automatiquement si vous
+changez l'adresse ou l'utilisateur. Pour couper l'accès : Nextcloud → Sécurité → supprimez « PMU Tracker ».
+
+Restaurer une sauvegarde Nextcloud : téléchargez le fichier `pmu_AAAAMMJJ_HHMM.db.gz` puis suivez
+« Restaurer une sauvegarde » dans le [guide de déploiement](GUIDE_DEPLOIEMENT.md#5-sauvegardes-et-restauration).
+
+---
+
+## 7. Questions fréquentes
+
+**Combien d'historique l'appli garde-t-elle ?** Tout, sans limite : 12 mois sont téléchargés à la première
+installation, puis chaque jour s'ajoute (≈ 350 Mo de plus par an sur le serveur). Le modèle s'entraîne chaque lundi
+sur tout l'historique.
+
+**Pourquoi les probabilités sont-elles égales aux cotes ?** Le modèle n'est utilisé que s'il fait mieux que les cotes
+sur des courses qu'il n'a jamais vues. Sinon l'appli affiche les cotes et le dit (aujourd'hui en plat et en obstacle).
+
+**L'appli peut-elle me faire gagner à coup sûr ?** Non. Elle aide à choisir et mesure honnêtement sa propre fiabilité
+dans l'onglet Bilan. Jouez avec modération.

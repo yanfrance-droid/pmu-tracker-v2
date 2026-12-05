@@ -203,6 +203,17 @@ baisses absolues (cote du moment − cote de référence du matin < 0), comme l'
 
 Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'eau, dans l'onglet **Bilan**.
 
+## 11 bis. Sauvegardes (`collector.backup`, `pmutracker/nextcloud.py`)
+
+- Nuit (03:00) : copie SQLite cohérente (API `backup`) → volume `data/backups` (7) ; gzip + modèle → `PMU_SAUVEGARDE_EXTERNE`
+  (30) ; gzip → Nextcloud si activé (N copies, 1 à 365). Chaque copie = base **complète** (≈ 55 Mo gz par année).
+- Nextcloud = WebDAV `{adresse}/remote.php/dav/files/{identifiant}/{dossier}` : `MKCOL`, `PUT`, `PROPFIND`, `DELETE`,
+  authentification Basic avec un **mot de passe d'application** (seul moyen avec la 2FA ; l'identifiant est le nom
+  d'utilisateur Nextcloud, pas forcément l'e-mail). `normalise_adresse` retire `/index.php…`, `/apps/…`, `/login`,
+  `/remote.php/…` et reprend l'identifiant d'une adresse WebDAV. Codes : 401 identifiants, 403 anti-force brute ou
+  droits, 404 adresse/identifiant, 405 sur `MKCOL` = dossier existant, 507 quota.
+- Non sauvegardé hors du volume : l'archive brute `raw/` (reconstruction seulement).
+
 ## 12. Glossaire
 
 - **Favori** : cheval à la cote la plus basse.

@@ -68,10 +68,8 @@ def mettre_a_jour(changes: dict) -> dict:
     for k in ("actif", "url", "utilisateur", "dossier", "garder"):
         if k in changes and changes[k] is not None:
             r[k] = changes[k]
-    r["url"] = str(r["url"]).strip().rstrip("/")
-    if r["url"] and not re.match(r"^https?://", r["url"]):
-        r["url"] = "https://" + r["url"]
-    r["utilisateur"] = str(r["utilisateur"]).strip()
+    r["url"], user_url = normalise_adresse(str(r["url"]))
+    r["utilisateur"] = str(r["utilisateur"]).strip() or user_url
     if (r["url"], r["utilisateur"]) != avant:
         r["mot_de_passe"] = ""                 # sécurité : jamais d'envoi du mot de passe vers une autre adresse
     if changes.get("mot_de_passe"):            # vide = on garde l'ancien (même adresse)
@@ -81,6 +79,22 @@ def mettre_a_jour(changes: dict) -> dict:
     r["actif"] = bool(r["actif"])
     ecrire(r)
     return public(r)
+
+
+def normalise_adresse(url: str) -> tuple[str, str]:
+    """Accepte l'adresse telle qu'on la copie depuis le navigateur ou l'adresse WebDAV de Nextcloud
+    (…/index.php/apps/files, …/remote.php/dav/files/IDENTIFIANT/) : renvoie (adresse de base, identifiant trouvé)."""
+    url = url.strip()
+    if not url:
+        return "", ""
+    if not re.match(r"^https?://", url, re.I):
+        url = "https://" + url
+    user = ""
+    m = re.match(r"^(https?://.+?)/(?:index\.php(?:/|$)|remote\.php/(?:dav/files/([^/]+)|webdav)|apps/|login)", url, re.I)
+    if m:
+        url = m.group(1)
+        user = urllib.parse.unquote(m.group(2) or "")
+    return url.rstrip("/"), user
 
 
 # ------------------------------------------------------------------ WebDAV
@@ -104,12 +118,29 @@ def _req(r: dict, methode: str, url: str, data: Optional[bytes] = None, headers:
     except urllib.error.HTTPError as e:
         return e.code, e.read()
     except (urllib.error.URLError, OSError) as e:
-        raise NextcloudError(f"Nextcloud injoignable : {getattr(e, 'reason', e)}")
+        raison = str(getattr(e, "reason", e))
+        if "CERTIFICATE" in raison.upper() or "SSL" in raison.upper():
+            raise NextcloudError("Certificat HTTPS refusé : l'adresse doit avoir un certificat valide "
+                                 "(Let's Encrypt…) ; sur le réseau local, essayez l'adresse en http://") from e
+        raise NextcloudError(f"Nextcloud injoignable depuis le serveur ({raison}) : vérifiez l'adresse "
+                             "et que le serveur peut l'atteindre.") from e
 
 
 def _verifie(code: int, quoi: str) -> None:
-    if code in (401, 403):
-        raise NextcloudError("Identifiants refusés par Nextcloud (vérifiez l'utilisateur et le mot de passe d'application).")
+    if code == 401:
+        raise NextcloudError(
+            "Identifiants refusés par Nextcloud. Avec la double authentification (2FA), votre mot de passe habituel "
+            "ne fonctionne pas : créez un mot de passe d'application (Paramètres personnels → Sécurité → "
+            "« Créer un nouveau mot de passe d'application »). L'identifiant est votre nom d'utilisateur Nextcloud, "
+            "pas forcément votre e-mail.")
+    if code == 403:
+        raise NextcloudError("Accès refusé par Nextcloud : trop d'essais ratés (attendez quelques minutes avant de "
+                             "réessayer) ou droits insuffisants sur le dossier.")
+    if code == 404:
+        raise NextcloudError("Adresse introuvable : vérifiez l'adresse (celle de la page d'accueil de votre Nextcloud) "
+                             "et l'identifiant (Fichiers → Paramètres de Fichiers → WebDAV).")
+    if code == 507:
+        raise NextcloudError("Espace Nextcloud plein (quota atteint) : libérez de la place ou gardez moins de copies.")
     if code >= 400:
         raise NextcloudError(f"{quoi} : erreur HTTP {code}")
 

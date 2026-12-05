@@ -1,6 +1,7 @@
 # AGENTS.md — consignes pour toute personne ou IA qui modifie PMU Tracker v2
 
 Lire aussi : `docs/BASE_DE_CONNAISSANCES.md` (règles métier, données PMU, méthodes) et `CHANGELOG.md`.
+Documentation utilisateur : `docs/MODE_EMPLOI.md` (l'appli, écran par écran) et `docs/GUIDE_DEPLOIEMENT.md` (serveur).
 
 ## Objectif de l'appli
 
@@ -58,7 +59,8 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 1. `python -m pytest -q` : tout doit passer.
 2. Ajouter une entrée en tête de `CHANGELOG.md` avec la version **qui sera créée** (version actuelle + 1 au dernier chiffre).
 3. Mettre à jour `docs/BASE_DE_CONNAISSANCES.md` si une règle, une donnée ou une méthode change, ce fichier si la
-   structure ou les règles changent, `README.md` / `docs/GUIDE_DEPLOIEMENT.md` si l'utilisation change.
+   structure ou les règles changent, `README.md` / `docs/GUIDE_DEPLOIEMENT.md` si l'installation ou l'administration
+   change, `docs/MODE_EMPLOI.md` si un écran ou son usage change (rédigé pour un utilisateur non technicien).
 4. Commit : le hook `.githooks/pre-commit` incrémente la version dans `pmutracker/__init__.py` (affichée dans Santé).
    Activer une fois par copie du dépôt : `git config core.hooksPath .githooks`.
    Pour une version mineure ou majeure, modifier `__version__` à la main : le hook la respecte.
