@@ -3,6 +3,22 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.24] — 2026-12-05
+### Ajouté
+- **🎯 Pari qui perd le moins** sur la page d'une course (avant le départ, cotes publiées, simple placé proposé) :
+  le simple placé sur le favori des parieurs, avec ce qu'il a donné sur l'historique pour la discipline et le nombre
+  de places payées (trot, 3 places : placé 61 fois sur 100, perte moyenne 1 % ; plat : 60 %, −8 % ; obstacle : 61 %,
+  −5 %), et la chance d'être placé calculée par l'appli pour cette course (`conseils.pari_moins_perdant`).
+- **Repère 🔎 « Parmi les plus rapides du lot »** (trot, outsiders de 10 à 50) : une des 3 meilleures réductions
+  kilométriques récentes de la course (meilleure des 5 dernières courses de l'année écoulée). À cote égale, ces
+  outsiders finissent dans les 3 premiers environ 15 % plus souvent (×1,14 en recherche, ×1,15 au contrôle). La
+  réduction kilométrique est désormais gardée dans l'historique en mémoire (`Run.red`, un entier).
+- Études versionnées (lecture seule) : `outils/etude_delaisses.py`, `etude_debusquer_outsiders.py`,
+  `etude_vitesse.py`, `etude_place_favori.py`, `etude_joueur_occasionnel.py`. Conclusions dans la base de
+  connaissances : les « délaissés » gagnent autant que leur cote l'annonce ; une vitesse corrigée (piste, distance,
+  départ) n'apporte rien de plus que la réduction brute ; aucune combinaison d'indices ne fait mieux que la cote pour
+  désigner l'outsider à jouer.
+
 ## [2.0.23] — 2026-12-05
 ### Documentation
 - README : lignes Courses (conseil 💡, repères outsiders, cotes non publiées), Bilan (examen sur l'historique, vrais

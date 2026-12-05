@@ -279,6 +279,7 @@ def course_view(cid: str, refresh: bool = False) -> dict:
     with db.session() as con:
         pr = con.execute("SELECT * FROM predictions WHERE course_id=?", (cid,)).fetchone()
         rap = [dict(r) for r in con.execute("SELECT type_pari, combinaison, dividende_1e FROM rapports WHERE course_id=? AND type_pari IN ('SIMPLE_GAGNANT','SIMPLE_PLACE','E_SIMPLE_GAGNANT','E_SIMPLE_PLACE')", (cid,))]
+    rapides = conseils.plus_rapides(partants, fb, d, c["groupe"])
     runners = []
     for p in partants:
         pr_ = probas.get(p["num"], {})
@@ -299,7 +300,7 @@ def course_view(cid: str, refresh: bool = False) -> dict:
             "rang_historique": rang_hist.get(p["num"]),
             "esperance": round(pm * cote, 2) if pm is not None and cote else None,
             "explications": _explications(p, feats.get(p["num"], {}), fb, d) if p["statut"] != "NON_PARTANT" else None,
-            "reperes": conseils.reperes(p, cote, fb, d),
+            "reperes": conseils.reperes(p, cote, fb, d, rapide=p["num"] in rapides),
         })
     # chances d'être placé (Harville escompté, λ calibrés sur nos arrivées)
     actifs = [r for r in runners if not r["non_partant"] and r["proba"]]
@@ -323,6 +324,8 @@ def course_view(cid: str, refresh: bool = False) -> dict:
     for r in runners:
         r["role"] = strategies.role(r) if r in classes else None
     difficulte = strategies.difficulte(classes) if len(classes) >= 2 else None
+    places_payees = arrivees.nb_places_payees(sum(1 for r in runners if not r["non_partant"]))
+    paris_proposes = arrivees.paris_proposes(json.loads(c["paris"] or "[]"))
     return {
         "course": {**{k: c[k] for k in ("course_id", "jour", "reunion", "course", "hippodrome", "pays", "libelle", "distance",
                                          "corde", "depart_type", "allocation", "terrain", "categorie", "conditions", "depart_ts")},
@@ -330,8 +333,7 @@ def course_view(cid: str, refresh: bool = False) -> dict:
                    "heure": time.strftime("%H:%M", time.localtime(c["depart_ts"] / 1000)) if c["depart_ts"] else None,
                    "terminee": terminee, "arrivee": json.loads(c["arrivee"] or "[]"), "quinte": bool(c["quinte"]),
                    "paris": json.loads(c["paris"] or "[]"),
-                   "paris_proposes": arrivees.paris_proposes(json.loads(c["paris"] or "[]")),
-                   "places_payees": arrivees.nb_places_payees(sum(1 for r in runners if not r["non_partant"])),
+                   "paris_proposes": paris_proposes, "places_payees": places_payees,
                    "potentiel": potentiel.evaluer(c), "difficulte": difficulte},
         "partants": runners,
         "modele": {"statut": statut_modele, "version": (mod or {}).get("version"),
@@ -341,6 +343,8 @@ def course_view(cid: str, refresh: bool = False) -> dict:
         "rapports": rap,
         "sans_cotes": sans_cotes and not terminee,
         "conseil": conseils.conseil_course((difficulte or {}).get("voyant")) if not terminee else None,
+        "pari_conseille": (conseils.pari_moins_perdant(runners, c["groupe"], places_payees, paris_proposes)
+                           if not terminee and not sans_cotes else None),
         "cotes_mises_a_jour": datetime.fromtimestamp(maj).strftime("%H:%M:%S") if maj else None,
         "erreur": erreur,
     }

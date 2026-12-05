@@ -28,6 +28,49 @@ def conseil_course(voyant: Optional[str]) -> Optional[dict]:
     return None
 
 
+# Simple placé sur le favori des parieurs, sur l'historique (déc. 2025 → déc. 2026, cotes du départ, vrais rapports) :
+# (discipline, places payées) → (% de fois dans les places, rendement moyen en %). C'est le pari qui perd le moins.
+PLACE_FAVORI = {("TROT", 3): (61, -1), ("TROT", 2): (70, -4), ("PLAT", 3): (60, -8), ("PLAT", 2): (67, -9),
+                ("OBSTACLE", 3): (61, -5), ("OBSTACLE", 2): (68, 0)}
+
+
+def pari_moins_perdant(runners: list[dict], groupe: Optional[str], places: int, proposes: list[str]) -> Optional[dict]:
+    """Le pari qui perd le moins sur l'historique : le simple placé sur le favori des parieurs (plus petite cote)."""
+    ref = PLACE_FAVORI.get((groupe, places))
+    if not ref or "SIMPLE_PLACE" not in (proposes or []):
+        return None
+    fav = next((r for r in runners if r.get("rang_marche") == 1 and not r.get("non_partant")), None)
+    if not fav:
+        return None
+    pct, rdt = ref
+    perte = "à peu près à l’équilibre" if rdt == 0 else f"une perte moyenne de {-rdt} %"
+    texte = (f"Pari qui perd le moins : simple placé sur le n°{fav['num']} {fav.get('nom') or ''} (favori des parieurs). "
+             f"Sur l’historique, le favori finit dans les {places} premiers {pct} fois sur 100, pour {perte} des mises.")
+    if fav.get("p_place"):
+        texte += f" Ici, l’appli lui donne {round(100 * fav['p_place'])} % de chances d’être placé."
+    return {"num": fav["num"], "places": places, "pct_historique": pct, "rendement": rdt,
+            "p_place": fav.get("p_place"), "texte": texte}
+
+
+def plus_rapides(partants: list[dict], fb, jour: date, groupe: Optional[str]) -> set:
+    """Trot : les 3 partants aux meilleures réductions kilométriques récentes (meilleure des 5 dernières courses de
+    l'année écoulée). À cote égale, les outsiders concernés se placent environ 15 % plus souvent (étude « vitesse »)."""
+    if groupe != "TROT":
+        return set()
+    best = {}
+    for p in partants:
+        if p.get("statut") == "NON_PARTANT" or not p.get("cheval_id"):
+            continue
+        dq = fb.s.chevaux.get(p["cheval_id"])            # .get : ne crée rien dans l'état partagé
+        runs = [r for r in (dq or ()) if 0 < (jour - r.jour).days <= 365][-5:]
+        temps = [r.red for r in runs if r.red]
+        if temps:
+            best[p["num"]] = min(temps)
+    if len(best) < 4:                                    # trop peu de chronos pour comparer le lot
+        return set()
+    return set(sorted(best, key=lambda n: (best[n], n))[:3])
+
+
 def _entraineur_30j(fb, key: Optional[str], jour: date) -> tuple[int, int]:
     dq = fb.s.entraineurs.get(key) if key else None          # .get : ne crée rien dans l'état partagé
     if not dq:
@@ -36,7 +79,7 @@ def _entraineur_30j(fb, key: Optional[str], jour: date) -> tuple[int, int]:
     return sum(recents), len(recents)
 
 
-def reperes(p: dict, cote: Optional[float], fb, jour: date) -> list[dict]:
+def reperes(p: dict, cote: Optional[float], fb, jour: date, rapide: bool = False) -> list[dict]:
     """Repères sur un outsider (cote 10 à 50) ou un tocard (> 50). `type` : 'signal' (plutôt favorable) ou 'piege'."""
     if not cote or cote < OUTSIDER_MIN or p.get("statut") == "NON_PARTANT":
         return []
@@ -61,6 +104,10 @@ def reperes(p: dict, cote: Optional[float], fb, jour: date) -> list[dict]:
     if last and p.get("ferrure") in DEFERRE and last.ferrure not in DEFERRE:
         out.append({"type": "signal", "court": "Déferré pour l’occasion",
                     "texte": "Déferré alors qu’il ne l’était pas à sa dernière course : signal un peu favorable."})
+    if rapide:
+        out.append({"type": "signal", "court": "Parmi les plus rapides du lot",
+                    "texte": "Une des 3 meilleures réductions kilométriques récentes de la course : à cote égale, ces "
+                             "outsiders finissent dans les 3 premiers environ 15 % plus souvent que les autres."})
     w, n = _entraineur_30j(fb, p.get("entraineur_key"), jour)
     if n >= 10 and w / n >= 0.20:
         out.append({"type": "signal", "court": "Entraîneur en forme",

@@ -22,8 +22,8 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/bilan.py` | bilan réel sur pronostics figés |
 | `pmutracker/collector.py` | collecteur 24 h/24 (cotes, résultats, nuit, lundi, amorçage) |
 | `pmutracker/strategies.py` | rôles des chevaux, degré de confiance 🟢/🟡/🔴, sélections par pari (fonctions de l'origine) |
-| `pmutracker/conseils.py` | conseil de jeu par degré de confiance, repères outsiders 🔎/⚠️ (issus des études, sans promesse) |
-| `outils/etude_*.py` | études reproductibles en lecture seule (niches, signaux outsiders) : `PYTHONPATH=. python outils/etude_niches.py sortie.json` |
+| `pmutracker/conseils.py` | conseil de jeu par degré de confiance, 🎯 pari qui perd le moins (simple placé favori, chiffres de `PLACE_FAVORI`), repères outsiders 🔎/⚠️ dont « Parmi les plus rapides du lot » (issus des études, sans promesse) |
+| `outils/etude_*.py` | études reproductibles en lecture seule (niches, signaux outsiders, délaissés, débusquer les outsiders, vitesse, simple placé favori, joueur occasionnel) : `PYTHONPATH=. python outils/etude_niches.py sortie.json` |
 | `pmutracker/potentiel.py` | pastille de potentiel d'une course (formule de l'appli d'origine) |
 | `pmutracker/suivi.py` | suivi de fiabilité des sélections par pari (figées, reconstituées, gains réels) |
 | `pmutracker/restauration.py` | restauration depuis l'appli : vérification, reprise des pronostics récents, copie de sécurité, remplacement à chaud |

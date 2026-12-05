@@ -25,6 +25,8 @@ Après la mise en service (versions 2.0.1 → 2.0.22, détail dans `CHANGELOG.md
 - [x] Mémoire bornée et pages rapides même si le PMU est lent (2.0.18) ; pas de classement sans cotes
 - [x] Bilan et Santé en langage simple, examen sur l'historique d'abord (2.0.20 → 2.0.21)
 - [x] Études niches et signaux outsiders ; conseil 💡 et repères 🔎/⚠️ (2.0.22)
+- [x] Études délaissés, débusquer les outsiders, vitesse, joueur occasionnel ; 🎯 pari qui perd le moins et repère
+      « Parmi les plus rapides du lot » (2.0.24)
 
 En attente (décision de l'utilisateur, « pas maintenant ») : documentation de l'onglet Ticket, suppression du champ
 « Mise de base ».

@@ -167,6 +167,7 @@ async function renderCourse(refresh = false, silencieux = false) {
       ${c.difficulte ? `<div class="difficulte">${c.difficulte.voyant} <b>Degré de confiance : ${esc(c.difficulte.label)}</b>
         <div class="muted">${esc(c.difficulte.commentaire)}</div></div>` : ""}
       ${v.conseil && !v.sans_cotes ? `<div class="conseil">💡 ${esc(v.conseil.texte)}</div>` : ""}
+      ${v.pari_conseille ? `<div class="conseil">🎯 ${esc(v.pari_conseille.texte)}</div>` : ""}
       ${c.potentiel ? `<div class="muted" style="margin-top:6px">Indicateur de potentiel de la course : ${c.potentiel.voyant}
         <b>${esc(c.potentiel.label.toUpperCase())}</b> (score ${c.potentiel.score}/100 · ${esc(c.potentiel.motifs)})</div>` : ""}
       <div style="margin-top:6px">

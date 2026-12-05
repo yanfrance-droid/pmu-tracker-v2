@@ -313,3 +313,37 @@ attendues, −28 / −34 %), placé la dernière fois (0,79–0,86×, −26 / �
 → `pmutracker/conseils.py` : 💡 conseil par degré de confiance ; repères 🔎 (les 3 premiers ci-dessus, hors descente
 de catégorie, faute d'allocation dans l'état) et ⚠️ (surjoués, tocards > 50). Jamais de promesse de gain.
 
+**Favori fautif** (trot, recherche < 01/08/2026) : un favori avec 2 fautes ou plus sur 5 est disqualifié 24–28 % du
+temps (13–14 % sans faute), mais aucune des 30 stratégies « jouer contre lui » n'est positive : c'est déjà dans les
+cotes, et les outsiders réguliers sans faute sont surjoués (−24 à −31 %).
+
+**Délaissés** (`etude_delaisses.py`, note historique apprise sur les courses anciennes puis appliquée à des courses
+jamais vues, A = 40–70 %, B = 30 % les plus récentes, 127 000 chevaux) : top 3 de l'historique et au-delà du 5ᵉ des
+cotes → 111 victoires pour 112 attendues (A), 119 pour 123 (B) : **la foule les estime correctement**. Gagnant −23 /
+−20 %, placé −26 / −18 % (autres outsiders −30 %, favoris placé −5 %). Couplé favori + délaissé : placé −17 / −18 %,
+gagnant −8 / −30 %. Aucune case positive sur A et B.
+
+**Débusquer les outsiders placés** (`etude_debusquer_outsiders.py`, 16 583 courses ≥ 8 partants, 132 107 outsiders
+cote ≥ 10) : au moins un outsider dans les 3 premiers dans **81 %** des courses (89 % à 14 partants et plus, 73 % de
+8 à 10). Placés par tranche : 10–20 ≈ 25 %, 20–40 ≈ 15 %, > 40 ≈ 6 %. À cote égale (×, recherche / contrôle) :
+top 3 des réductions km récentes (trot) ×1,16 / ×1,17 ; + cote en baisse ×1,20 / ×1,18 ; déferré nouveau ×1,13 /
+×1,08 ; top 3 des gains de l'année ×1,05 / ×1,10 ; cote −30 % ×1,07 / ×1,08. Défavorables : rentrée ≥ 60 j ×0,95 /
+×0,91, montée de catégorie, cote en hausse, 2 fautes sur 5. Sans effet (déjà vus de tous) : placé la dernière fois,
+2 podiums sur 5, % de places en carrière, avis PMU. **Désignation d'un outsider par course** (note apprise sur A) :
+placé 28 % en contrôle, contre **27 % pour la plus petite cote des outsiders** et 16 % au hasard.
+
+**Indice de vitesse corrigé** (`etude_vitesse.py`, trot, 8 796 courses) : réduction km comparée au temps habituel
+(spécialité, départ, hippodrome, tranche de 250 m, appris sur le passé) ou au vainqueur de chaque course. Outsiders
+dans le top 3 de l'indice : brute ×1,14 / ×1,15 ; corrigée ×1,18 / ×1,15 ; écart au vainqueur ×1,11 / ×1,07.
+**La correction n'ajoute rien** ; désigner l'outsider le plus rapide donne 20 % de placés contre 27 % pour la plus
+petite cote. → repère 🔎 « Parmi les plus rapides du lot » (réduction brute, meilleure des 5 dernières sur 365 j).
+
+**Simple placé sur le favori** (`etude_place_favori.py`, % placé / rendement, toute l'année) : trot 3 places 61 % /
+−1 % (A −1,6 %, B −1,1 %), 2 places 70 % / −4 % ; plat 60 % / −8 %, 67 % / −9 % ; obstacle 61 % / −5 %, 68 % / 0 %
+(366 courses seulement). → 🎯 « Pari qui perd le moins » (`conseils.PLACE_FAVORI`).
+
+**Joueur occasionnel** (`etude_joueur_occasionnel.py`, séries de N paris de 1 € tirées au hasard parmi les vrais
+paris) : chance de finir gagnant après 10 / 30 / 100 paris — simple placé favori trot 47 / 45 / 43 % ; simple placé
+favori 43 / 40 / 32 % ; couplé placé des 2 favoris 38 / 34 / 26 % ; simple placé outsider 10–20 32 / 25 / 12 % ;
+simple placé tocard 24 / 16 / 6 %. Jouer rarement ne change pas la moyenne d'un pari, seulement la part de hasard.
+

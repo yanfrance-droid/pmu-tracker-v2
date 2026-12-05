@@ -117,6 +117,19 @@ course (−26 / −33 %).
 moins ; Mini Multi, Quinté+ et couplé ordre le plus) et des repères 🔎/⚠️ sur les outsiders, formulés comme des
 tendances, jamais comme des promesses de gain.
 
+**Suite des études (2.0.24) : dénicher la grosse cote placée.** Au moins un outsider (≥ 10 contre 1) finit dans les
+3 premiers dans 81 % des courses, mais il y en a 8 par course en moyenne : pris au hasard, un outsider se place
+16 fois sur 100. Les indices utiles, à cote égale : la vitesse déjà montrée au trot (top 3 des réductions km du lot,
+×1,15 environ), la cote en baisse depuis le matin, le déferrage nouveau. Une vitesse corrigée (piste, distance,
+départ) ne fait pas mieux que la réduction brute. En combinant tout, l'outsider désigné se place 28 fois sur 100,
+contre 27 pour le simple « outsider le moins coté » : **la foule voit presque tout**. Les « délaissés par les
+parieurs » gagnent exactement autant que leur cote l'annonce. Pour un joueur occasionnel, le pari le plus sûr reste
+le simple placé sur le favori au trot (placé 61 fois sur 100, perte moyenne 1 % ; gagnant après 10 paris 47 fois sur
+100).
+
+**Ce qui en est fait dans l'appli** (2.0.24) : l'encadré 🎯 « Pari qui perd le moins » (simple placé sur le favori,
+avec ses chiffres) et le repère 🔎 « Parmi les plus rapides du lot ».
+
 **Pour aller plus loin** : 3 à 5 ans d'historique permettraient de trancher les signaux rares ; les vrais pronostics
 accumulés dans le Bilan confirmeront (ou non) ces chiffres sur les courses réellement suivies.
 

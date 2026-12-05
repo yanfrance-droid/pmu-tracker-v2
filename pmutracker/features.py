@@ -81,6 +81,7 @@ class Run:
     hippo: Optional[str]
     jockey: Optional[str]
     ferrure: Optional[str] = None
+    red: Optional[int] = None        # réduction kilométrique (trot), en millièmes de seconde : 73800 = 1'13"8
 
 
 @dataclass
@@ -89,6 +90,15 @@ class State:
     jockeys: dict = field(default_factory=lambda: defaultdict(deque))   # (jour, gagne)
     entraineurs: dict = field(default_factory=lambda: defaultdict(deque))
     jour_courant: Optional[date] = None
+
+
+def _reduction(v) -> Optional[int]:
+    """Réduction kilométrique en millièmes de seconde (73800 = 1'13"8) ; None si absente ou aberrante."""
+    try:
+        x = int(v)
+    except (TypeError, ValueError):
+        return None
+    return x if 60000 <= x <= 100000 else None
 
 
 def _court(v):
@@ -121,7 +131,7 @@ class FeatureBuilder:
                 jour=jour, score=perf_score(pos, n), gagne=pos == 1, top3=pos is not None and pos <= 3,
                 incident=pos is None, distance=course.get("distance") or 0, groupe=_court(course.get("groupe")),
                 hippo=_court(course.get("hippodrome_code")), jockey=_court(p.get("jockey_key")),
-                ferrure=_court(p.get("ferrure")))))
+                ferrure=_court(p.get("ferrure")), red=_reduction(p.get("red_km")))))
 
     def flush_before(self, jour: date) -> None:
         """Intègre les résultats des jours strictement antérieurs à `jour`."""

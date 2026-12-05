@@ -57,6 +57,12 @@ En haut : heure, discipline, distance, terrain, allocation, bandeau **Quinté+**
   même les favoris y perdent beaucoup. Aucun pari n'est gagnant à coup sûr : le conseil dit seulement où l'on perd le
   moins.
 
+- **🎯 Pari qui perd le moins** (avant le départ, quand les cotes sont publiées) : le **simple placé sur le favori des
+  parieurs**, nommé avec son numéro. L'encadré rappelle ce qu'il a donné sur l'année d'historique (au trot, il finit
+  dans les 3 premiers **61 fois sur 100**, pour une perte moyenne d'environ **1 %** des mises ; en plat 60 fois sur
+  100 et −8 % ; en obstacle 61 fois sur 100 et −5 %) et la chance d'être placé que l'appli lui donne pour cette
+  course. C'est le pari le moins coûteux, pas un pari gagnant.
+
 Puis, pour chaque cheval (du plus probable au moins probable ; selon l'historique quand les cotes manquent) :
 
 | Élément | Signification |
@@ -78,6 +84,7 @@ d'historique. Ce sont des tendances mesurées, **pas des promesses** :
 | 🔎 **Cote en forte baisse** (−30 % depuis le matin) | ces outsiders gagnent un peu plus souvent que les autres |
 | 🔎 **Déferré pour l'occasion** | déferré alors qu'il ne l'était pas à sa dernière course : un peu favorable |
 | 🔎 **Entraîneur en forme** (≥ 20 % de victoires sur 30 jours) | un peu favorable |
+| 🔎 **Parmi les plus rapides du lot** (trot) | une des 3 meilleures réductions kilométriques récentes de la course : à cote égale, ces outsiders finissent dans les 3 premiers environ 15 % plus souvent |
 | ⚠️ **Souvent surjoué** | avis PMU positif ou placé à sa dernière course : tout le monde le voit, il gagne **moins** souvent que sa cote ne l'annonce |
 | ⚠️ **Tocard surjoué** | cote au-delà de 50 : les plus surjoués de tous (−43 % en moyenne) |
 
@@ -277,6 +284,18 @@ les chevaux sont classés d'après leur historique seulement. Revenez le jour de
 
 **Pourquoi les probabilités sont-elles égales aux cotes ?** Le modèle n'est utilisé que s'il fait mieux que les cotes
 sur des courses qu'il n'a jamais vues. Sinon l'appli affiche les cotes et le dit (aujourd'hui en plat et en obstacle).
+
+**Comment dénicher la grosse cote qui va se placer ?** Dans 8 courses sur 10 (9 sur 10 à partir de 14 partants), au
+moins un cheval à plus de 10 contre 1 finit dans les 3 premiers ; la difficulté est de savoir lequel (il y en a 8 en
+moyenne par course). Pris au hasard, un outsider se place 16 fois sur 100. Les repères 🔎 aident un peu : au trot,
+privilégiez un outsider entre 10 et 20 contre 1, **parmi les plus rapides du lot**, dont la cote baisse depuis le
+matin ; évitez ceux qui reviennent d'une longue absence ou montent de catégorie. On atteint alors environ 28 fois sur
+100, mais la cote seule en donne déjà 27 : les parieurs voient presque tout. Les « délaissés par les parieurs » gagnent
+autant que leur cote l'annonce, pas plus.
+
+**Je ne joue que de temps en temps : est-ce différent ?** La moyenne de chaque pari est la même, mais le hasard pèse
+plus sur peu de paris. Avec le simple placé sur le favori au trot, on finit gagnant environ 47 fois sur 100 après 10
+paris, 43 après 100. Avec un tocard (> 50), 24 fois sur 100 après 10 paris, presque jamais après 100.
 
 **L'appli peut-elle me faire gagner à coup sûr ?** Non. Elle aide à choisir et mesure honnêtement sa propre fiabilité
 dans l'onglet Bilan. Jouez avec modération.

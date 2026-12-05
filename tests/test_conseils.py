@@ -55,3 +55,29 @@ def test_reperes_ne_modifient_pas_l_etat():
     avant = set(fb.s.entraineurs)
     conseils.reperes({"cheval_id": "INCONNU", "entraineur_key": "NOUVEAU"}, 20.0, fb, JOUR)
     assert set(fb.s.entraineurs) == avant
+
+
+def test_plus_rapides_du_lot_trot_seulement():
+    fb = FeatureBuilder()
+    course = {"course_id": "R", "jour": "2026-06-01", "distance": 2700, "groupe": "TROT", "hippodrome_code": "VIN"}
+    temps = {1: "74500", 2: "73100", 3: "75000", 4: "72900", 5: "73500", 6: None}
+    fb.add_result(course, [{"num": n, "cheval_id": f"C{n}", "position": n, "statut": "PARTANT", "red_km": t}
+                           for n, t in temps.items()])
+    fb.flush_before(JOUR)
+    partants = [{"num": n, "cheval_id": f"C{n}", "statut": "PARTANT"} for n in temps]
+    assert conseils.plus_rapides(partants, fb, JOUR, "TROT") == {2, 4, 5}
+    assert conseils.plus_rapides(partants, fb, JOUR, "PLAT") == set()
+    # le repère ne concerne que les outsiders
+    assert conseils.reperes(partants[1], 4.0, fb, JOUR, rapide=True) == []
+    r = conseils.reperes(partants[1], 15.0, fb, JOUR, rapide=True)
+    assert "Parmi les plus rapides du lot" in [x["court"] for x in r]
+
+
+def test_pari_moins_perdant_sur_le_favori():
+    runners = [{"num": 3, "nom": "ALPHA", "rang_marche": 2, "non_partant": False},
+               {"num": 7, "nom": "BETA", "rang_marche": 1, "non_partant": False, "p_place": 0.642}]
+    r = conseils.pari_moins_perdant(runners, "TROT", 3, ["SIMPLE_GAGNANT", "SIMPLE_PLACE"])
+    assert r["num"] == 7 and r["pct_historique"] == 61
+    assert "simple placé sur le n°7" in r["texte"] and "64 %" in r["texte"]
+    assert conseils.pari_moins_perdant(runners, "TROT", 3, ["SIMPLE_GAGNANT"]) is None     # pas de simple placé
+    assert conseils.pari_moins_perdant(runners, "TROT", 1, ["SIMPLE_PLACE"]) is None       # moins de 4 partants
