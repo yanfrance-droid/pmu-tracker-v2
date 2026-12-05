@@ -202,6 +202,22 @@ def parse_rapports(defs: Optional[list], cid: str) -> list[dict]:
     return rows
 
 
+def parse_rapports_detail(defs: Optional[list], cid: str) -> list[dict]:
+    """Tous les rapports payés (ordre, désordre, bonus, Multi en 4…7), sans en écraser aucun."""
+    rows = []
+    for b in defs or []:
+        if b.get("rembourse"):
+            continue
+        t = b.get("typePari")
+        for i, x in enumerate(b.get("rapports", []) or []):
+            div = x.get("dividendePourUnEuro")
+            if div is None or x.get("combinaison") is None:
+                continue
+            rows.append(dict(course_id=cid, type_pari=t, rang=int(x.get("rangCombinaisonPayable") or i + 1),
+                             libelle=x.get("libelle"), combinaison=str(x["combinaison"]), dividende_1e=div / 100.0))
+    return rows
+
+
 def depart_local(ts_ms: Optional[int], tz_offset_ms: int = 0) -> Optional[str]:
     if not ts_ms:
         return None

@@ -17,6 +17,7 @@ def base():
     """Base vide et initialisée pour chaque test."""
     db.init()
     with db.session() as con:
-        for t in ("courses", "partants", "rapports", "cotes_snapshots", "predictions", "sante", "meta"):
+        for t in ("courses", "partants", "rapports", "cotes_snapshots", "predictions", "sante", "meta",
+                  "rapports_detail", "selections_figees"):
             con.execute(f"DELETE FROM {t}")
     return db.DB_PATH

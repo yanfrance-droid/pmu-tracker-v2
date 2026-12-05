@@ -22,7 +22,7 @@ import time
 import traceback
 from datetime import date, datetime, timedelta
 
-from . import api, backfill, db, ingest, model, nextcloud, service
+from . import api, backfill, db, ingest, model, nextcloud, service, suivi
 from .config import BACKUP_DIR, DB_PATH, FREEZE_MINUTES, RAW_DIR, SNAPSHOT_MINUTES
 
 log = logging.getLogger("collecteur")
@@ -160,6 +160,37 @@ def retrain() -> None:
     statuts = {g: v.get("statut") for g, v in rapport["groupes"].items()}
     with db.session() as con:
         db.log_sante(con, "INFO", "modele", f"Réentraînement {rapport['version']} : {statuts}")
+    try:                                              # suivi des sélections reconstitué avec ce modèle
+        n = suivi.reconstituer()
+        with db.session() as con:
+            db.log_sante(con, "INFO", "suivi", f"Suivi des sélections reconstitué : {n} courses")
+    except Exception as e:
+        log.error("Reconstitution du suivi : %s", traceback.format_exc())
+        with db.session() as con:
+            db.log_sante(con, "ERREUR", "suivi", f"{type(e).__name__}: {e}")
+
+
+def migrer_rapports_si_besoin() -> None:
+    """Bases créées avant la v2.0.7 : la table `rapports_detail` est vide alors que l'archive contient les rapports.
+    On recharge l'archive brute (source de vérité) en arrière-plan, puis on reconstitue le suivi."""
+    with db.session() as con:
+        vide = con.execute("SELECT 1 FROM rapports_detail LIMIT 1").fetchone() is None
+        a_des_rapports = con.execute("SELECT 1 FROM rapports LIMIT 1").fetchone() is not None
+    if not (vide and a_des_rapports):
+        return
+
+    def _job():
+        try:
+            ingest.ingest_all()
+            service.invalidate_state()
+            suivi.reconstituer()
+            with db.session() as con:
+                db.log_sante(con, "INFO", "migration", "Rapports complets rechargés depuis l'archive, suivi reconstitué")
+        except Exception as e:
+            log.error("Migration des rapports : %s", traceback.format_exc())
+            with db.session() as con:
+                db.log_sante(con, "ERREUR", "migration", f"{type(e).__name__}: {e}")
+    threading.Thread(target=_job, name="migration_rapports", daemon=True).start()
 
 
 def jours_manquants(jours: int) -> list[date]:
@@ -210,6 +241,7 @@ def lancer_amorcage_si_besoin() -> None:
 def run_forever() -> None:
     db.init()
     lancer_amorcage_si_besoin()
+    migrer_rapports_si_besoin()
     last_prog = 0.0
     while True:
         t0 = time.time()

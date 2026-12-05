@@ -95,3 +95,11 @@ td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: lef
 .nums-mini span.base { background: #b7791f; }
 .marche-ligne { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .marche-ligne:last-child { border-bottom: 0; }
+
+/* suivi des sélections : courbe des résultats cumulés */
+.courbe { width: 100%; height: 120px; display: block; margin: 6px 0 2px; }
+.courbe path { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.courbe path.up { stroke: var(--good); }
+.courbe path.down { stroke: var(--bad); }
+.courbe .zero { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.card.suivi { cursor: pointer; }

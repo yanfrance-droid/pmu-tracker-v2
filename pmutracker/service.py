@@ -366,4 +366,9 @@ def freeze_prediction(cid: str, minutes_avant: int) -> bool:
         con.execute("INSERT OR IGNORE INTO predictions VALUES (?,?,?,?,?,?,?,?)",
                     (cid, now_ms(), minutes_avant, v["modele"]["version"] or "marche", json.dumps(probas),
                      choix_modele, choix_favori, choix_value))
+    try:                                              # suivi de fiabilité des sélections par pari
+        from . import suivi
+        suivi.figer(v)
+    except Exception as e:                            # jamais bloquant pour le pronostic figé
+        log.warning("Sélections non figées pour %s : %s", cid, e)
     return True

@@ -10,7 +10,8 @@
 - [x] API web + appli mobile installable (PWA) + écran « Mon ticket »
 - [x] Tests automatiques
 - [x] Docker, install.sh, update.sh, guide de déploiement Proxmox/Tailscale
-- [ ] Rapport final v2
+- [x] Note historique, suivi de fiabilité des sélections par pari
+- [x] Rapport final v2 (`RAPPORT_V2.md`)
 
 Reprise : relancer `python -m pmutracker.backfill --days 183 --end 2026-12-03` puis
 `python -m pmutracker.backfill --days 182 --end 2026-06-03` (chacun reprend où il s'est arrêté),

@@ -9,7 +9,7 @@ from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from pmutracker import __version__, api, bilan, collector, db, model, nextcloud, service
+from pmutracker import __version__, api, bilan, collector, db, model, nextcloud, service, suivi
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
@@ -52,6 +52,13 @@ def ticket_proba(t: dict = Body(...)):
         raise HTTPException(404, "Course inconnue")
     except (TypeError, ValueError) as e:
         raise HTTPException(400, str(e))
+
+
+@app.get("/api/suivi")
+def get_suivi(source: str = "direct", jours: int | None = None, groupe: str | None = None):
+    if source not in ("direct", "reconstitue"):
+        raise HTTPException(400, "source : direct ou reconstitue")
+    return suivi.statistiques(source, jours or None, groupe or None)
 
 
 @app.get("/api/bilan")
@@ -138,6 +145,16 @@ def sw():
     with open(os.path.join(STATIC, "sw.js"), encoding="utf-8") as f:
         js = f.read().replace("__VERSION__", __version__)
     return Response(js, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.middleware("http")
+async def revalider_statiques(request, call_next):
+    """Les fichiers de l'appli sont revalidés à chaque chargement (ETag, réponse 304 si inchangés) : une mise à jour
+    du serveur est visible tout de suite, sans vieux app.js resté dans le cache du navigateur."""
+    reponse = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        reponse.headers["Cache-Control"] = "no-cache"
+    return reponse
 
 
 app.mount("/static", StaticFiles(directory=STATIC), name="static")

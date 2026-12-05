@@ -22,6 +22,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/collector.py` | collecteur 24 h/24 (cotes, résultats, nuit, lundi, amorçage) |
 | `pmutracker/strategies.py` | rôles des chevaux, degré de confiance 🟢/🟡/🔴, sélections par pari (fonctions de l'origine) |
 | `pmutracker/potentiel.py` | pastille de potentiel d'une course (formule de l'appli d'origine) |
+| `pmutracker/suivi.py` | suivi de fiabilité des sélections par pari (figées, reconstituées, gains réels) |
 | `pmutracker/nextcloud.py` | sauvegarde Nextcloud facultative (WebDAV) |
 | `web/server.py`, `web/static/` | API FastAPI + appli mobile (PWA, sans framework) |
 | `tests/` | tests automatiques (pytest) |
@@ -33,7 +34,8 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
    `ordreArrivee`, `tempsObtenu`, `reductionKilometrique`, `incident` du jour, rapports, cote finale d'une course
    passée utilisée comme « cote avant départ ». `FeatureBuilder.flush_before(jour)` n'intègre que les jours
    strictement antérieurs : ne pas contourner. Test : `tests/test_features.py`.
-2. **Pronostics figés** : table `predictions` en `INSERT OR IGNORE`, jamais après `depart_ts`, jamais réécrits.
+2. **Pronostics figés** : tables `predictions` et `selections_figees` en `INSERT OR IGNORE`, jamais après `depart_ts`,
+   jamais réécrits. Le suivi « reconstitué » reste séparé du direct (colonne `source`) et sans fuite.
 3. **Adoption du modèle** : seulement si l'IC 95 % du gain de log-vraisemblance face au marché, sur les 30 % de
    courses les plus récentes, est > 0. Sinon `non_adopte` → probabilités du marché. Ne pas assouplir ce critère.
    La **note historique** (sans la cote) est un avis affiché à côté, toujours avec sa fiabilité mesurée ; elle ne doit

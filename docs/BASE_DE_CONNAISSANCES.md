@@ -176,6 +176,24 @@ C(5,3) = 10 combinaisons), Tiercé 5, Quarté+ 6, Trio 4, 2 sur 4 3, couplé sé
 **Favoris & mouvements du marché** : Top 3 = cotes du moment les plus basses ; chevaux soutenus = les 3 plus fortes
 baisses absolues (cote du moment − cote de référence du matin < 0), comme l'origine.
 
+## 10 bis. Suivi de fiabilité des sélections (`pmutracker/suivi.py`)
+
+- **En direct** : à 3 min du départ, `service.freeze_prediction` appelle `suivi.figer` → table `selections_figees`
+  (source `direct`, `INSERT OR IGNORE`, jamais réécrite) : sélections `{titre, type, nums}`, favoris par cote, voyant.
+- **Reconstitué** : `suivi.reconstituer()` après chaque entraînement, sur la période de test (début = plus ancien
+  `validation.debut_test` du modèle) : `FeatureBuilder` (jours antérieurs seulement), coefficients `validation`
+  (appris sans ces courses) si la discipline est adoptée, sinon marché ; cotes de départ (`cote_finale`), placé par
+  2 000 simulations. Ne remplace jamais une sélection directe.
+- **Gains** (`suivi.evaluer`) : sélection jouée en combiné, **1 € par combinaison**. Combinaisons : C(n,k) ; paris
+  dans l'ordre (couplé ordre, trio ordre, Super 4) joués avec n = k chevaux → 1 combinaison ; Multi / Mini Multi en n
+  → 1 ticket payé au rapport « en n ». Une combinaison reçoit le meilleur rapport dont les chevaux sont tous dedans
+  (bonus compris) ; un rapport « Ordre » exige notre ordre (classement de l'appli). Lignes « NP » ignorées. Convention :
+  le rendement par euro ne dépend pas de la mise de base.
+- **Rapports** : `rapports_detail` (clé course, pari, rang, combinaison) garde ordre, désordre, bonus, Multi en 4…7.
+  `rapports` (une ligne par combinaison) ne sert qu'au simple gagnant / placé.
+- Référence : mêmes paris sur les n premiers favoris PMU. Si le modèle n'est pas adopté, l'appli classe par les cotes :
+  ses sélections sont alors proches de celles des favoris, c'est normal.
+
 ## 11. Repères chiffrés (audit, 2 301 courses, août–déc. 2026)
 
 | Méthode | Gagnant | Placé | Rendement simple gagnant |

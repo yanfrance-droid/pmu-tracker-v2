@@ -190,6 +190,8 @@ def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) ->
             "gain_logvrais_par_course_vs_marche": float(diff.mean()),
             "ic95": [float(lo), float(hi)],
             "coefficients": {f: float(v) for f, v in zip(FEATURES, b)},
+            # modèle appris SANS les courses de test : sert à reconstituer le suivi passé sans tricher
+            "validation": {"debut_test": te[0].jour, "mu": mu.tolist(), "sd": sd.tolist(), "coef": b.tolist()},
         })
         rapport["groupes"][g] = ev
         all_test += te

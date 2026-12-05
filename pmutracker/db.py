@@ -47,6 +47,24 @@ CREATE TABLE IF NOT EXISTS rapports (
     PRIMARY KEY (course_id, type_pari, combinaison)
 );
 
+-- Rapports complets (ordre, désordre, bonus, Multi en 4/5/6/7…) : une ligne par rapport payé.
+-- `rapports` ci-dessus garde une ligne par combinaison (suffisant pour le simple gagnant / placé).
+CREATE TABLE IF NOT EXISTS rapports_detail (
+    course_id TEXT NOT NULL, type_pari TEXT NOT NULL, rang INTEGER NOT NULL, libelle TEXT,
+    combinaison TEXT NOT NULL, dividende_1e REAL,       -- dividende pour 1 € misé
+    PRIMARY KEY (course_id, type_pari, rang, combinaison)
+);
+
+-- Sélections par pari figées AVANT le départ (source 'direct'), ou reconstituées sur le passé
+-- sans fuite (source 'reconstitue'), pour le suivi de fiabilité. Jamais réécrites (INSERT OR IGNORE).
+CREATE TABLE IF NOT EXISTS selections_figees (
+    course_id TEXT PRIMARY KEY,
+    fige_a INTEGER NOT NULL, source TEXT NOT NULL, modele_version TEXT,
+    groupe TEXT, voyant TEXT, quinte INTEGER,
+    selections TEXT NOT NULL,            -- JSON [{titre, type, nums}]
+    favoris TEXT NOT NULL                -- JSON numéros classés par cote croissante
+);
+
 -- Instantanés de cotes AVANT départ (horodatés) : base du bilan honnête
 CREATE TABLE IF NOT EXISTS cotes_snapshots (
     course_id TEXT NOT NULL, pris_a INTEGER NOT NULL,   -- ms epoch

@@ -3,6 +3,26 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.7] — 2026-12-05
+### Ajouté
+- **Suivi de fiabilité des sélections par pari** (onglet Bilan) : chaque sélection proposée (Quinté+ 8 chevaux,
+  Tiercé, Quarté+, Trio, 2 sur 4, couplés, simples, Multi, Super 4…) est figée automatiquement 3 min avant le départ,
+  puis comparée à l'arrivée et aux rapports officiels. Par sélection : % de courses touchées, rendement théorique pour
+  1 € par combinaison (aucun jeu réel), comparaison avec les mêmes paris joués sur les favoris, détail par degré de
+  confiance 🟢/🟡/🔴, ce qui a été touché (ordre, désordre, bonus), marge d'incertitude et courbe du résultat cumulé.
+- **Suivi reconstitué** sur les courses récentes jamais vues par le modèle (historique arrêté à la veille, modèle de
+  validation ou marché, cotes de départ), clairement séparé du suivi en direct. Recalculé après chaque entraînement.
+### Corrigé
+- Les rapports qui partagent la même combinaison s'écrasaient en base (Quinté+/Quarté+/Tiercé ordre remplacé par le
+  désordre, Multi en 4/5/6/7 confondus). Nouvelle table `rapports_detail` : un rapport par ligne. Les bases existantes
+  sont rechargées automatiquement depuis l'archive brute au démarrage du collecteur. (Le bilan simple gagnant / placé
+  n'était pas touché.)
+- Les fichiers de l'appli sont revalidés à chaque ouverture : après une mise à jour, plus d'ancienne interface restée
+  dans le cache du navigateur.
+- Message d'erreur lisible au lieu de « [object Object] ».
+### Documentation
+- `RAPPORT_V2.md` : résultats complets sur 12 mois (modèle, note historique, suivi des sélections).
+
 ## [2.0.6] — 2026-12-05
 ### Ajouté
 - **Note historique** de chaque cheval : chance de victoire calculée **sans regarder la cote** (forme, carrière,

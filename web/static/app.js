@@ -18,7 +18,7 @@ async function getJSON(url) {
   $("#offline").hidden = !fromCache;
   if (fromCache) $("#offline-time").textContent = new Date(+fromCache).toLocaleTimeString("fr-FR");
   const data = await r.json();
-  if (!r.ok) throw new Error(data.erreur || data.detail || "Erreur " + r.status);
+  if (!r.ok) throw new Error(data.erreur || (typeof data.detail === "string" ? data.detail : "") || "Erreur " + r.status);
   return data;
 }
 const loading = () => ($("#view").innerHTML = '<div class="spinner"></div>');
@@ -367,8 +367,81 @@ async function renderBilan(jours = st.bilanJours ?? 30) {
     ${bloc("value", "💎 Chevaux sous-cotés", "On ne joue que si proba × cote ≥ 1,15")}
     <div class="card"><b>Dernières courses</b><table><tr><th>Course</th><th>Appli</th><th>Favori</th><th>Arrivée</th></tr>
       ${b.detail.slice(0, 40).map((d) => `<tr><td>${esc(d.jour.slice(5))} ${esc(d.course)}</td><td>${d.modele ?? "–"}</td>
-        <td>${d.favori ?? "–"}</td><td>${d.arrivee.join("-")}</td></tr>`).join("")}</table></div>`;
+        <td>${d.favori ?? "–"}</td><td>${d.arrivee.join("-")}</td></tr>`).join("")}</table></div>
+    <div id="suivi"></div>`;
   document.querySelectorAll("[data-j]").forEach((x) => (x.onclick = () => renderBilan(+x.dataset.j || 0)));
+  renderSuivi();
+}
+
+// ---------------------------------------------------------------- suivi de fiabilité des sélections par pari
+function courbeSVG(pts) {
+  if (!pts || pts.length < 2) return "";
+  const W = 320, H = 110, ys = pts.map((p) => p[1]);
+  const lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), sp = hi - lo || 1;
+  const X = (i) => (i / (pts.length - 1)) * W, Y = (y) => H - ((y - lo) / sp) * H;
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
+  const fin = ys[ys.length - 1];
+  return `<svg class="courbe" viewBox="-2 -4 ${W + 4} ${H + 8}" preserveAspectRatio="none" role="img"
+      aria-label="Résultat cumulé : ${euros(fin)}">
+    <line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" class="zero"/>
+    <path d="${d}" class="${fin >= 0 ? "up" : "down"}"/></svg>
+    <div class="muted" style="display:flex;justify-content:space-between"><span>${esc(pts[0][0])}</span>
+      <span>${euros(fin)}</span><span>${esc(pts[pts.length - 1][0])}</span></div>`;
+}
+
+async function renderSuivi(reutiliser = false) {
+  const box = $("#suivi"); if (!box) return;
+  st.suiviSource ??= "direct"; st.suiviGroupe ??= "";
+  let s = reutiliser ? st.lastSuivi : null;
+  if (!s) {
+    box.innerHTML = '<div class="card muted">Calcul du suivi des sélections…</div>';
+    const j = st.bilanJours || 0;
+    try { s = await getJSON(`/api/suivi?source=${st.suiviSource}&jours=${j}&groupe=${st.suiviGroupe}`); }
+    catch (e) { box.innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; return; }
+    st.lastSuivi = s;
+  }
+  const rc = s.reconstitution;
+  const chips = (k, items) => `<div class="chips">${items.map(([v, l]) =>
+    `<button class="chip ${st[k] === v ? "active" : ""}" data-${k}="${v}">${l}</button>`).join("")}</div>`;
+  const ligne = (x) => {
+    const f = x.favoris, open = st.suiviOpen === x.titre;
+    return `<div class="card suivi" data-titre="${esc(x.titre)}">
+      <div style="font-weight:800">${esc(x.titre)}</div>
+      <div class="grid3" style="margin-top:8px">
+        <div class="stat"><b>${x.courses}</b>courses</div>
+        <div class="stat"><b>${pct(x.taux)}</b>touchées</div>
+        <div class="stat"><b>${roiTxt(x.rendement)}</b>rendement</div></div>
+      <div class="muted" style="margin-top:6px">Mêmes paris sur les favoris PMU : touchés ${pct(f.taux)}, rendement ${roiTxt(f.rendement)}
+        · Résultat pour 1 € par combinaison : <b>${euros(x.resultat)}</b> (contre ${euros(f.resultat)})</div>
+      ${open ? `<div class="details">
+        ${courbeSVG(x.courbe)}
+        <b>Par degré de confiance de la course</b><table><tr><th></th><th>Courses</th><th>Touchées</th><th>Rendement</th></tr>
+          ${Object.entries(x.par_voyant).map(([v, r]) => `<tr><td>${esc(v)}</td><td>${r.courses}</td><td>${pct(r.taux)}</td><td>${roiTxt(r.rendement)}</td></tr>`).join("")}</table>
+        ${Object.keys(x.niveaux).length ? `<b>Ce qui a été touché</b><ul>${Object.entries(x.niveaux).map(([k, n]) =>
+          `<li>${esc(k)} : ${n} fois</li>`).join("")}</ul>` : ""}
+        ${x.ic95_rendement ? `<div class="muted">Marge d’incertitude du rendement (95 %) : ${roiTxt(x.ic95_rendement[0])} à ${roiTxt(x.ic95_rendement[1])}.
+          ${x.ic95_rendement[0] > 0 ? "Gain prouvé sur cette période." : x.ic95_rendement[1] < 0 ? "Perte prouvée sur cette période." : "Pas d’écart prouvé : le hasard peut l’expliquer."}</div>` : ""}
+      </div>` : '<div class="muted" style="margin-top:4px">Toucher pour voir la courbe et le détail</div>'}
+    </div>`;
+  };
+  box.innerHTML = `
+    <h3 style="margin:16px 4px 6px">🎯 Fiabilité des sélections par pari</h3>
+    ${chips("suiviSource", [["direct", "En direct"], ["reconstitue", "Reconstitué"]])}
+    ${chips("suiviGroupe", [["", "Toutes"], ["TROT", "Trot"], ["PLAT", "Plat"], ["OBSTACLE", "Obstacle"]])}
+    <div class="banner info" style="margin:0 0 10px">${st.suiviSource === "direct"
+      ? "Sélections enregistrées automatiquement 3 min avant chaque départ, jamais modifiées, puis comparées à l’arrivée et aux rapports officiels."
+      : `Sélections <b>reconstituées</b> sur des courses que le modèle n’avait jamais vues${rc ? ` (depuis le ${esc(rc.debut)}, ${rc.courses} courses)` : ""} :
+         historique arrêté à la veille, cotes au départ. Le mouvement de cote du matin n’est pas toujours connu pour le passé.`}
+      Rendement théorique pour 1 € par combinaison, sans aucun jeu réel. ${s.courses_evaluees} course(s) évaluée(s)${s.du ? ` du ${esc(s.du)} au ${esc(s.au)}` : ""}${s.en_attente ? `, ${s.en_attente} en attente d’arrivée` : ""}.</div>
+    ${s.avertissement ? `<div class="banner warn" style="margin:0 0 10px">${esc(s.avertissement)}</div>` : ""}
+    ${s.selections.length ? s.selections.map(ligne).join("") : `<div class="card muted">${st.suiviSource === "direct"
+      ? "Pas encore de sélection figée avec son arrivée : le suivi en direct démarre avec le collecteur. Voir « Reconstitué » pour le passé."
+      : "Pas encore de reconstitution : elle est calculée après chaque entraînement du modèle."}</div>`}`;
+  box.querySelectorAll("[data-suiviSource]").forEach((b) => (b.onclick = () => { st.suiviSource = b.dataset.suivisource; renderSuivi(); }));
+  box.querySelectorAll("[data-suiviGroupe]").forEach((b) => (b.onclick = () => { st.suiviGroupe = b.dataset.suivigroupe; renderSuivi(); }));
+  box.querySelectorAll("[data-titre]").forEach((c) => (c.onclick = () => {
+    st.suiviOpen = st.suiviOpen === c.dataset.titre ? null : c.dataset.titre; const y = window.scrollY; renderSuivi(true).then(() => window.scrollTo(0, y));
+  }));
 }
 
 // ---------------------------------------------------------------- écran : santé

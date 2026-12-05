@@ -40,8 +40,11 @@ def ingest_day(con: sqlite3.Connection, d: date, root: str = RAW_DIR) -> int:
                 r["position"] = arr.index(r["num"]) + 1 if r["num"] in arr else None
             _upsert(con, "partants", r)
         if api.has_raw(root, d, base + "_def"):
-            for rp in parsing.parse_rapports(api.load_raw(root, d, base + "_def"), c["course_id"]):
+            defs = api.load_raw(root, d, base + "_def")
+            for rp in parsing.parse_rapports(defs, c["course_id"]):
                 _upsert(con, "rapports", rp)
+            for rp in parsing.parse_rapports_detail(defs, c["course_id"]):
+                _upsert(con, "rapports_detail", rp)
         n += 1
     return n
 

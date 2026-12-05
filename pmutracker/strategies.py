@@ -62,7 +62,8 @@ def _outsider(classes: list[dict], exclure: int, p_min: float) -> Optional[dict]
     return classes[2] if len(classes) >= 3 else None
 
 
-def selections(classes: list[dict], paris_proposes: list[str], quinte: bool, lambdas: Optional[list] = None) -> list[dict]:
+def selections(classes: list[dict], paris_proposes: list[str], quinte: bool, lambdas: Optional[list] = None,
+               avec_proba: bool = True) -> list[dict]:
     """Sélections par pari (tailles de l'origine), limitées aux paris proposés, avec la chance d'obtenir un rapport."""
     n = len(classes)
     if n < 2:
@@ -81,7 +82,7 @@ def selections(classes: list[dict], paris_proposes: list[str], quinte: bool, lam
         sel = sel[:maxi]
         if len(sel) < mini:
             return
-        res = arrivees.proba_ticket(p, [idx[x] for x in sel], type_pari, lambdas)
+        res = arrivees.proba_ticket(p, [idx[x] for x in sel], type_pari, lambdas) if avec_proba else {}
         out.append({"titre": titre, "type": type_pari, "nums": sel, "aide": aide, "proba": res.get("proba"),
                     "detail": res.get("detail", []), "combinaisons": res.get("combinaisons"), **(extra or {})})
 
