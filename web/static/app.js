@@ -806,8 +806,8 @@ async function renderNextcloud() {
   try { r = await getJSON("/api/reglages/nextcloud"); } catch (e) { return; }
   const ok = r.dernier_resultat && r.dernier_resultat.startsWith("OK");
   $("#nc").innerHTML = `
-    <b>Sauvegarde quotidienne sur Nextcloud</b>
-    <div class="muted">Facultatif. Chaque nuit à 3 h, la base est compressée et envoyée dans votre Nextcloud
+    <b>Sauvegarde sur Nextcloud</b>
+    <div class="muted">Facultatif. Aux jours et à l'heure choisis ci-dessous, la base est compressée et envoyée dans votre Nextcloud
       (${esc(r.garder)} dernières copies gardées). Utilisez un <i>mot de passe d'application</i> Nextcloud
       (Paramètres → Sécurité), pas votre mot de passe principal.</div>
     <details class="aide">
@@ -832,7 +832,7 @@ async function renderNextcloud() {
         Nextcloud ralentit les connexions : attendez quelques minutes avant de réessayer.</div>
     </details>
     <label class="row" style="margin:10px 0"><input type="checkbox" id="nc-actif" ${r.actif ? "checked" : ""}
-      style="width:24px;height:24px"> Activer la sauvegarde quotidienne</label>
+      style="width:24px;height:24px"> Activer la sauvegarde automatique</label>
     <label class="nc-lib" for="nc-url"><b>Adresse</b> — le plus simple : ouvrez dans Nextcloud le dossier voulu et
       collez ici le lien de la barre d'adresse (l'appli en tire l'adresse et le dossier)</label>
     <input id="nc-url" placeholder="ex. http://192.168.0.59:8080" value="${esc(r.url)}" autocomplete="off">
@@ -847,6 +847,11 @@ async function renderNextcloud() {
       <div><label class="nc-lib" for="nc-garder"><b>Copies gardées</b></label>
         <input id="nc-garder" type="number" min="1" max="365" value="${esc(r.garder)}"></div>
     </div>
+    <div class="nc-lib"><b>Jours de sauvegarde</b> — touchez un jour pour le cocher ou le décocher</div>
+    <div class="nc-jours">${["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((j, i) =>
+      `<label><input type="checkbox" class="nc-jour" value="${i}" ${(r.jours || []).includes(i) ? "checked" : ""}><span>${j}</span></label>`).join("")}</div>
+    <label class="nc-lib" for="nc-heure"><b>Heure de sauvegarde</b> — si le serveur est éteint à cette heure-là, l'envoi se fait à son retour, le même jour</label>
+    <input id="nc-heure" type="time" value="${esc(r.heure || "03:00")}">
     <button class="btn" id="nc-save">Enregistrer</button>
     <div class="grid3" style="grid-template-columns:1fr 1fr">
       <button class="btn ghost" id="nc-test">Tester</button>
@@ -867,6 +872,7 @@ async function renderNextcloud() {
   const save = () => post("/api/reglages/nextcloud", {
     actif: $("#nc-actif").checked, url: $("#nc-url").value, utilisateur: $("#nc-user").value,
     mot_de_passe: $("#nc-pass").value, dossier: $("#nc-dossier").value, garder: +$("#nc-garder").value || 30,
+    jours: [...document.querySelectorAll(".nc-jour:checked")].map((c) => +c.value), heure: $("#nc-heure").value || "03:00",
   });
   $("#nc-save").onclick = async () => {
     try { const r2 = await save(); $("#nc-pass").value = ""; $("#nc-url").value = r2.url; $("#nc-dossier").value = r2.dossier;

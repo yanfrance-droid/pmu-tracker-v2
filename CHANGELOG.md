@@ -3,6 +3,15 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.33] — 2026-12-05
+### Ajouté
+- **Sauvegarde Nextcloud : jours et heure au choix** (onglet 💾 Sauvegarde) : 7 boutons Lun … Dim à cocher et une
+  heure (par défaut tous les jours à 03:00, comme avant). Serveur éteint à l'heure prévue : envoi à son retour, le même
+  jour, jamais deux fois par jour. Chaque envoi part d'une copie fraîche de la base, sans toucher aux 7 copies de la
+  nuit sur le serveur. Jour ou heure invalides : message clair à l'enregistrement.
+### Modifié
+- La sauvegarde de la nuit (3 h) n'envoie plus elle-même sur Nextcloud : l'envoi suit le nouveau réglage.
+
 ## [2.0.32] — 2026-12-05
 ### Corrigé
 - **Sauvegarde Nextcloud** : un nom de dossier mis dans la case « Adresse » faisait planter le test (« Internal Server

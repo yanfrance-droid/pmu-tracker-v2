@@ -233,16 +233,22 @@ Ce qu'on **fait** : copier, restaurer, régler Nextcloud.
     pour annuler, restaurez-la ;
   - les jours manquants sont rechargés tout seuls, puis le modèle est réentraîné (bandeau ♻️, environ 2 minutes).
   - Pour vérifier sans risque qu'une copie est bonne : choisissez-la, regardez sa description, puis **Abandonner**.
-- **Sauvegarde quotidienne sur Nextcloud** : réglage ci-dessous.
+- **Sauvegarde automatique sur Nextcloud** : réglage ci-dessous (jours et heure au choix).
 
 ---
 
-## 7. Sauvegarde quotidienne sur Nextcloud (facultative)
+## 7. Sauvegarde automatique sur Nextcloud (facultative)
 
-Chaque nuit vers 3 h, l'appli envoie dans votre Nextcloud **une copie complète** de la base, compressée
-(≈ 55 Mo par année d'historique). Elle garde les **N dernières nuits** (30 par défaut) et supprime les plus anciennes.
+Aux **jours** et à l'**heure** que vous choisissez (par défaut **tous les jours à 03:00**), l'appli envoie dans votre
+Nextcloud **une copie complète** de la base, compressée (≈ 55 Mo par année d'historique). Elle garde les **N dernières
+copies** (30 par défaut) et supprime les plus anciennes.
 
-> « 30 copies » = les 30 dernières nuits, pas 30 jours de courses : **chaque copie contient tout l'historique**.
+- **Jours** : touchez Lun … Dim pour les cocher (vert) ou les décocher ; au moins un jour.
+- **Heure** : ex. `03:00`. Si le serveur est éteint à cette heure-là, l'envoi se fait à son retour, le même jour
+  (jamais deux fois le même jour).
+- Les 7 copies de la nuit sur le serveur (3 h) ne changent pas ; ce réglage ne concerne que Nextcloud.
+
+> « 30 copies » = les 30 derniers envois, pas 30 jours de courses : **chaque copie contient tout l'historique**.
 > Une seule suffit pour restaurer ; les autres permettent de revenir en arrière si un problème passe inaperçu.
 > Place prise : environ 55 Mo × nombre de copies × années d'historique (30 copies ≈ 1,7 Go la 1ʳᵉ année).
 > 7 à 14 copies suffisent largement.
@@ -262,7 +268,7 @@ la nuit. Le mot de passe d'application, lui, ne demande pas de code et se révoq
 
 ### Étape 2 — Régler l'appli
 
-Onglet **Sauvegarde** → **Sauvegarde quotidienne sur Nextcloud** (l'aide « ❓ Comment faire ? » reprend ces étapes) :
+Onglet **Sauvegarde** → **Sauvegarde sur Nextcloud** (l'aide « ❓ Comment faire ? » reprend ces étapes) :
 
 **Le plus simple** : dans Nextcloud, ouvrez le dossier où ranger les sauvegardes, copiez le lien de la barre
 d'adresse du navigateur (ex. `http://192.168.0.59:8080/apps/files/files/54804?dir=/Sauvegarde%20BD/Pmu%20Tracker/Auto`)
@@ -276,6 +282,8 @@ et collez-le dans la case **Adresse** : à l'enregistrement, l'appli garde l'adr
 | Mot de passe | le mot de passe d'application (une fois enregistré, il n'est plus jamais affiché) |
 | Dossier | `PMU-Tracker` par défaut, ou le chemin voulu avec de vrais espaces, ex. `Sauvegarde BD/Pmu Tracker/Auto` (créé tout seul s'il n'existe pas ; `%20` est compris comme un espace) |
 | Copies gardées | 30 par défaut (de 1 à 365) |
+| Jours de sauvegarde | tous cochés par défaut ; touchez un jour pour le retirer (au moins un) |
+| Heure de sauvegarde | `03:00` par défaut |
 
 Puis **Tester** → bandeau **vert** = tout va bien. Cochez **Activer**, **Enregistrer**, et éventuellement
 **Sauvegarder maintenant** pour un premier envoi immédiat. Le résultat de chaque envoi (✅ vert / ❌ rouge) s'affiche
@@ -291,6 +299,7 @@ sous le formulaire et dans le journal.
 | Certificat HTTPS refusé | certificat non valide (auto-signé) : utilisez une adresse avec un vrai certificat, ou l'adresse `http://` du réseau local |
 | Nextcloud injoignable | le serveur de l'appli n'atteint pas l'adresse (DNS, pare-feu, Nextcloud éteint) |
 | Réglage invalide : la case « Adresse » attend l'adresse du serveur | le nom du dossier a été mis dans la case Adresse : mettez-y `http://…:port` (ou collez le lien du dossier) et le dossier dans la case Dossier |
+| Réglage invalide : cochez au moins un jour / l'heure doit être de la forme 03:00 | cochez un jour, ou corrigez l'heure |
 | Espace plein | quota atteint : libérez de la place ou gardez moins de copies |
 
 **Sécurité** : le mot de passe reste sur votre serveur, n'est jamais réaffiché, et il est effacé automatiquement si vous

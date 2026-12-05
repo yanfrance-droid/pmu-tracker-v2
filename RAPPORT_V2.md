@@ -97,7 +97,7 @@ Ce qu'on en retient :
 1. Relire puis publier sur GitHub (`git push`) : je ne l'ai pas fait.
 2. Sur le serveur : `./install.sh --seed` (premier démarrage) ; ensuite `./update.sh` pour chaque mise à jour.
 3. Ouvrir l'appli via Tailscale (HTTPS) sur le téléphone, puis « Ajouter à l'écran d'accueil ».
-4. Onglet Sauvegarde : régler la sauvegarde Nextcloud (bandeau vert = OK).
+4. Onglet Sauvegarde : régler la sauvegarde Nextcloud, jours et heure compris (bandeau vert = OK).
 5. Sur toute autre copie du dépôt : `git config core.hooksPath .githooks` (version automatique à chaque commit).
 
 Le suivi **en direct** démarre dès que le collecteur tourne sur le serveur : chaque course y sera ajoutée 3 min avant

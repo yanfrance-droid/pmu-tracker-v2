@@ -138,3 +138,41 @@ def test_dossier_mis_dans_adresse_refuse_clairement(base, faux):
 
 def test_dossier_avec_pourcent_20_decode(base):
     assert nextcloud.mettre_a_jour({"dossier": "/Sauvegarde%20BD/Auto/"})["dossier"] == "Sauvegarde BD/Auto"
+
+
+def test_jours_et_heure_par_defaut_et_enregistres(base):
+    r = nextcloud.public()
+    assert r["jours"] == [0, 1, 2, 3, 4, 5, 6] and r["heure"] == "03:00"
+    r = nextcloud.mettre_a_jour({"url": "cloud.exemple.fr", "jours": [6, 2, 2], "heure": "7:05"})
+    assert r["jours"] == [2, 6] and r["heure"] == "07:05"
+
+
+@pytest.mark.parametrize("changes", [{"jours": []}, {"jours": [7]}, {"heure": "25:00"}, {"heure": "midi"}])
+def test_jours_ou_heure_invalides_refuses(base, changes):
+    from fastapi.testclient import TestClient
+    from web.server import app
+    rep = TestClient(app).post("/api/reglages/nextcloud", json={"url": "cloud.exemple.fr", **changes})
+    assert rep.status_code == 400 and "Réglage invalide" in rep.json()["detail"]
+
+
+def test_a_envoyer_selon_jour_heure_et_deja_fait():
+    from datetime import datetime
+    r = {"actif": True, "jours": [0, 3], "heure": "14:30"}     # lundi et jeudi
+    lundi = datetime(2026, 12, 7, 14, 30)
+    assert nextcloud.a_envoyer(lundi, None, r)
+    assert nextcloud.a_envoyer(datetime(2026, 12, 7, 22, 0), "2026-12-04", r)     # serveur revenu plus tard
+    assert not nextcloud.a_envoyer(datetime(2026, 12, 7, 14, 29), None, r)        # trop tôt
+    assert not nextcloud.a_envoyer(lundi, "2026-12-07", r)                         # déjà fait aujourd'hui
+    assert not nextcloud.a_envoyer(datetime(2026, 12, 8, 15, 0), None, r)          # mardi non coché
+    assert not nextcloud.a_envoyer(lundi, None, r | {"actif": False})
+
+
+def test_envoi_programme_copie_fraiche_puis_effacee(base, monkeypatch):
+    import os
+    from pmutracker import collector
+    vus = []
+    monkeypatch.setattr(nextcloud, "sauvegarde_quotidienne", lambda gz: vus.append((gz, os.path.exists(gz))) or "pmu_x.db.gz")
+    assert collector.envoi_nextcloud_programme()
+    assert vus and vus[0][1] and not os.path.exists(vus[0][0])
+    with db.session() as con:
+        assert con.execute("SELECT 1 FROM sante WHERE message='Sauvegarde envoyée sur Nextcloud'").fetchone()

@@ -245,8 +245,14 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
 ## 11 bis. Sauvegardes (`collector.backup`, `pmutracker/nextcloud.py`)
 
 - Nuit (03:00) : `db.sauvegarde_gz` (API `backup` SQLite → gzip niveau 6 → relecture complète, contrôle CRC → renommage
-  atomique) → volume `data/backups/pmu_*.db.gz` (7) ; même fichier + modèle → `PMU_SAUVEGARDE_EXTERNE` (30) ; même
-  fichier → Nextcloud si activé (N copies, 1 à 365 ; `envoyer` ne recompresse pas un gzip). Chaque copie = base
+  atomique) → volume `data/backups/pmu_*.db.gz` (7) ; même fichier + modèle → `PMU_SAUVEGARDE_EXTERNE` (30).
+- Nextcloud (2.0.33) : **jours et heure au choix** (`reglages.json` → `nextcloud.jours` 0 = lundi … 6 = dimanche,
+  `heure` « HH:MM », défaut tous les jours 03:00 ; `verifie_jours` / `verifie_heure` → 400 lisible). La boucle du
+  collecteur (chaque minute) appelle `nextcloud.a_envoyer(maintenant, meta « nextcloud »)` : activé, jour coché, heure
+  atteinte, pas déjà fait ce jour → `collector.envoi_nextcloud_programme()` : copie fraîche via `copie_a_telecharger`
+  (dossier temporaire, n'use pas les 7 copies de la nuit), `sauvegarde_quotidienne` puis effacement ; meta « nextcloud »
+  = date du jour (serveur éteint à l'heure prévue → envoi à son retour, même jour). N copies gardées, 1 à 365 ;
+  `envoyer` ne recompresse pas un gzip. `nightly()` n'envoie plus rien sur Nextcloud. Chaque copie = base
   **complète** (≈ 55 Mo gz par année, contre ≈ 166 Mo non compressée). Toutes les copies sont compressées depuis la
   2.0.15 ; `compresser_anciennes_copies` convertit les `.db` laissées par les versions précédentes (au démarrage du
   collecteur et chaque nuit), l'original n'étant effacé qu'après contrôle.

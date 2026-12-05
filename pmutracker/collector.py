@@ -5,6 +5,7 @@ Toutes les minutes :
 - cotes photographiées à 30, 10 et 3 minutes du départ ; prédiction figée au dernier instantané ;
 - arrivées et rapports officiels récupérés après la course, puis chargés en base.
 Chaque nuit (03:00) : sauvegarde de la base, rattrapage des 7 derniers jours.
+Nextcloud (si activé) : aux jours et à l'heure choisis dans l'onglet 💾 Sauvegarde (par défaut chaque jour à 03:00).
 Chaque lundi (04:30) : réentraînement et validation du modèle.
 Au démarrage : les jours manquants de l'historique (PMU_HISTORIQUE_JOURS, 365 par défaut) sont téléchargés
 en arrière-plan, sans bloquer la surveillance des courses du jour, puis le modèle est réentraîné.
@@ -170,16 +171,29 @@ def copie_a_telecharger() -> tuple[str, str]:
         _VERROU_TELECHARGEMENT.release()
 
 
-def nightly() -> None:
-    compresser_anciennes_copies()
-    dest = backup()
+def envoi_nextcloud_programme() -> bool:
+    """Envoi Nextcloud aux jours et à l'heure choisis dans l'onglet 💾 Sauvegarde : copie fraîche de la base
+    (dossier temporaire, sans toucher aux 7 copies de la nuit), envoyée puis effacée. Faux si une autre copie
+    est déjà en préparation (on réessaie à la minute suivante)."""
     try:
-        if nextcloud.sauvegarde_quotidienne(dest):
+        gz, dossier = copie_a_telecharger()
+    except RuntimeError:
+        return False
+    try:
+        if nextcloud.sauvegarde_quotidienne(gz):
             with db.session() as con:
                 db.log_sante(con, "INFO", "sauvegarde", "Sauvegarde envoyée sur Nextcloud")
-    except nextcloud.NextcloudError as e:
+    except Exception as e:                     # NextcloudError ou autre : noté dans Santé, le collecteur continue
         with db.session() as con:
             db.log_sante(con, "ERREUR", "sauvegarde", f"Nextcloud : {e}")
+    finally:
+        shutil.rmtree(dossier, ignore_errors=True)
+    return True
+
+
+def nightly() -> None:
+    compresser_anciennes_copies()
+    backup()
     for i in range(1, 8):
         d = date.today() - timedelta(days=i)
         backfill.fetch_day(d, refresh_programme=not api.has_raw(RAW_DIR, d, "programme") or i <= 2)
@@ -361,6 +375,10 @@ def run_forever() -> None:
                     con.commit()
                     nightly()
                     db.log_sante(con, "INFO", "nuit", "Sauvegarde et rattrapage effectués")
+                maintenant = datetime.now()
+                if nextcloud.a_envoyer(maintenant, _meta_get(con, "nextcloud")) and envoi_nextcloud_programme():
+                    _meta_set(con, "nextcloud", maintenant.date().isoformat())
+                    con.commit()
                 if now.weekday() == 0 and now.hour == 4 and now.minute >= 30 and _meta_get(con, "retrain") != today.isoformat():
                     _meta_set(con, "retrain", today.isoformat())
                     con.commit()

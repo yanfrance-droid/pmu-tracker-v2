@@ -27,7 +27,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/potentiel.py` | pastille de potentiel d'une course (formule de l'appli d'origine) |
 | `pmutracker/suivi.py` | suivi de fiabilité des sélections par pari (figées, reconstituées, gains réels) |
 | `pmutracker/restauration.py` | restauration depuis l'appli : vérification, reprise des pronostics récents, copie de sécurité, remplacement à chaud |
-| `pmutracker/nextcloud.py` | sauvegarde Nextcloud facultative (WebDAV) ; sauvegarde à télécharger : `collector.copie_a_telecharger` + `GET /api/sauvegarde/telecharger` |
+| `pmutracker/nextcloud.py` | sauvegarde Nextcloud facultative (WebDAV), jours et heure au choix (`a_envoyer`, envoi par `collector.envoi_nextcloud_programme`) ; sauvegarde à télécharger : `collector.copie_a_telecharger` + `GET /api/sauvegarde/telecharger` |
 | `web/server.py`, `web/static/` | API FastAPI + appli mobile (PWA, sans framework) |
 | `tests/` | tests automatiques (pytest) |
 | `Dockerfile`, `docker-compose.yml`, `*.sh` | déploiement, mise à jour, nettoyage, sauvegarde |

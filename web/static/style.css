@@ -195,3 +195,10 @@ table.journal td:first-child { white-space: nowrap; }
 }
 .nc-lib { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--muted, #666); line-height: 1.3; }
 .nc-lib b { color: var(--text); }
+.nc-jours { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
+.nc-jours label { display: block; position: relative; }
+.nc-jours input { position: absolute; opacity: 0; pointer-events: none; }
+.nc-jours span { display: block; text-align: center; padding: 10px 0; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 13px; cursor: pointer; user-select: none; }
+.nc-jours input:checked + span { background: var(--brand2); border-color: var(--brand2); color: #fff; font-weight: 600; }
+.nc-jours input:focus-visible + span { outline: 2px solid var(--brand2); }

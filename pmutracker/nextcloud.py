@@ -1,4 +1,5 @@
-"""Sauvegarde quotidienne facultative vers Nextcloud (WebDAV), réglée depuis l'appli.
+"""Sauvegarde facultative vers Nextcloud (WebDAV), réglée depuis l'appli : jours de la semaine et heure au choix
+(par défaut tous les jours à 03:00).
 
 Réglages dans data/reglages.json (hors base, donc jamais inclus dans les sauvegardes elles-mêmes).
 Le mot de passe n'est jamais renvoyé par l'API : utiliser un « mot de passe d'application » Nextcloud
@@ -23,7 +24,7 @@ from .config import DATA_DIR
 
 REGLAGES = os.path.join(DATA_DIR, "reglages.json")
 DEFAUT = {"actif": False, "url": "", "utilisateur": "", "mot_de_passe": "", "dossier": "PMU-Tracker", "garder": 30,
-          "dernier_envoi": None, "dernier_resultat": None}
+          "jours": [0, 1, 2, 3, 4, 5, 6], "heure": "03:00", "dernier_envoi": None, "dernier_resultat": None}
 
 
 class NextcloudError(Exception):
@@ -65,7 +66,7 @@ def public(r: Optional[dict] = None) -> dict:
 def mettre_a_jour(changes: dict) -> dict:
     r = lire()
     avant = (r["url"], r["utilisateur"])
-    for k in ("actif", "url", "utilisateur", "dossier", "garder"):
+    for k in ("actif", "url", "utilisateur", "dossier", "garder", "jours", "heure"):
         if k in changes and changes[k] is not None:
             r[k] = changes[k]
     if "url" in changes and changes["url"]:
@@ -82,8 +83,43 @@ def mettre_a_jour(changes: dict) -> dict:
     r["dossier"] = urllib.parse.unquote(str(r["dossier"] or "PMU-Tracker")).strip("/ ") or "PMU-Tracker"
     r["garder"] = max(1, min(365, int(r.get("garder") or 30)))
     r["actif"] = bool(r["actif"])
+    r["jours"] = verifie_jours(r["jours"])
+    r["heure"] = verifie_heure(r["heure"])
     ecrire(r)
     return public(r)
+
+
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+
+
+def verifie_jours(jours) -> list[int]:
+    """Jours d'envoi : 0 = lundi … 6 = dimanche. Au moins un jour."""
+    j = sorted({int(x) for x in (jours or [])})
+    if not j or j[0] < 0 or j[-1] > 6:
+        raise ValueError("cochez au moins un jour de sauvegarde")
+    return j
+
+
+def verifie_heure(heure) -> str:
+    """Heure d'envoi « HH:MM » (00:00 à 23:59)."""
+    m = re.fullmatch(r"\s*(\d{1,2})[:hH](\d{2})?\s*", str(heure or ""))
+    if not m or int(m.group(1)) > 23 or int(m.group(2) or 0) > 59:
+        raise ValueError("l'heure de sauvegarde doit être de la forme 03:00")
+    return f"{int(m.group(1)):02d}:{int(m.group(2) or 0):02d}"
+
+
+def a_envoyer(maintenant, deja_fait: Optional[str], r: Optional[dict] = None) -> bool:
+    """Vrai si l'envoi programmé est dû : option activée, jour coché, heure atteinte, pas encore fait ce jour-là
+    (`deja_fait` = date ISO du dernier envoi programmé). Serveur arrêté à l'heure prévue : envoi à son retour,
+    le même jour."""
+    r = r or lire()
+    if not r.get("actif") or deja_fait == maintenant.date().isoformat():
+        return False
+    try:
+        jours, heure = verifie_jours(r.get("jours", DEFAUT["jours"])), verifie_heure(r.get("heure", DEFAUT["heure"]))
+    except (TypeError, ValueError):
+        return False
+    return maintenant.weekday() in jours and f"{maintenant:%H:%M}" >= heure
 
 
 def normalise_adresse(url: str) -> tuple[str, str]:
@@ -250,7 +286,7 @@ def envoyer(chemin_db: str, r: Optional[dict] = None) -> str:
 
 
 def sauvegarde_quotidienne(chemin_db: str) -> Optional[str]:
-    """Appelée chaque nuit par le collecteur. Ne fait rien si l'option n'est pas activée."""
+    """Appelée par le collecteur aux jours et à l'heure choisis. Ne fait rien si l'option n'est pas activée."""
     r = lire()
     if not r["actif"]:
         return None

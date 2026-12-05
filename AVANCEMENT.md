@@ -36,6 +36,7 @@ Après la mise en service (versions 2.0.1 → 2.0.22, détail dans `CHANGELOG.md
       (note 📚 Historique, plat), testée chaque lundi dans chaque discipline (2.0.29)
 - [x] Mode d'emploi : tableau de tous les paramètres et mise à jour des drivers/entraîneurs/écuries (2.0.30)
 - [x] Nextcloud : lien du dossier collé compris, adresse vérifiée (plus de plantage), cases étiquetées (2.0.32)
+- [x] Nextcloud : jours et heure de sauvegarde au choix (2.0.33)
 
 En attente (décision de l'utilisateur, « pas maintenant ») : documentation de l'onglet Ticket, suppression du champ
 « Mise de base ».
