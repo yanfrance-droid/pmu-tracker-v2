@@ -3,6 +3,18 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.14] — 2026-12-05
+### Ajouté
+- Onglet Santé : **♻️ Restaurer une sauvegarde**, sans ligne de commande. Sources : fichier de l'appareil, copies de la
+  nuit sur le serveur, copies Nextcloud. La copie est vérifiée et décrite avant toute action (intégrité, base PMU
+  Tracker, contenu comparé à la base actuelle), puis remplacée après confirmation, sans arrêter l'appli.
+  Les pronostics figés plus récents sont conservés ; une copie de sécurité de la base d'avant permet d'annuler ;
+  le collecteur recharge ensuite les jours manquants, réentraîne le modèle et reconstitue le suivi (bandeau ♻️).
+- `docker-compose.yml` : le conteneur web lit le dossier des copies de la nuit en lecture seule.
+### Corrigé
+- Après la restauration d'une copie ancienne (y compris en ligne de commande), les jours présents dans l'archive brute
+  mais absents de la base n'étaient pas rechargés (sauf les 7 derniers) : ils le sont désormais au démarrage.
+
 ## [2.0.13] — 2026-12-05
 ### Ajouté
 - Onglet Santé : bouton **⬇️ Télécharger une sauvegarde maintenant**. Copie à jour et cohérente de la base, compressée

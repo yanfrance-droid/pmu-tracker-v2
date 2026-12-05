@@ -24,6 +24,16 @@ services:
     container_name: pmu-web
     ports:
       - "${PMU_PORT:-8502}:8000"
+    environment:
+      TZ: Europe/Paris
+      PMU_DATA_DIR: /data
+      PMU_HISTORIQUE_JOURS: ${PMU_HISTORIQUE_JOURS:-365}
+      PMU_RATE_PER_SECOND: ${PMU_RATE_PER_SECOND:-6}
+      PMU_SAUVEGARDE_LECTURE: /sauvegarde-externe
+    volumes:
+      - pmu_data:/data
+      # Lecture seule : pour proposer les copies de la nuit dans « Restaurer une sauvegarde » (onglet Santé)
+      - ${PMU_SAUVEGARDE_DOSSIER:-./sauvegardes/quotidiennes}:/sauvegarde-externe:ro
     mem_limit: 768m
 
   collector:

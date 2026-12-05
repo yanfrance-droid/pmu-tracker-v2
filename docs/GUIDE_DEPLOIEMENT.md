@@ -131,10 +131,22 @@ révoque à tout moment depuis Nextcloud sans toucher à votre mot de passe prin
 
 **Sur votre ordinateur ou téléphone, sans ligne de commande :** onglet **Santé → ⬇️ Télécharger une sauvegarde
 maintenant**. Le navigateur enregistre `pmu_sauvegarde_AAAAMMJJ_HHMM.db.gz` (copie à jour de la base, ≈ 55 Mo par
-année). Pour la restaurer, copiez-la d'abord sur le serveur, par exemple depuis PowerShell :
-`scp pmu_sauvegarde_AAAAMMJJ_HHMM.db.gz root@192.168.0.59:/tmp/`, puis suivez la procédure ci-dessous avec ce fichier.
+année).
 
-**Restaurer une sauvegarde quotidienne :**
+**Restaurer depuis l'appli (recommandé) :** onglet **Santé → ♻️ Restaurer une sauvegarde**. Trois sources : un fichier
+de l'appareil (celui du bouton Télécharger, ou une copie récupérée sur Nextcloud), une copie de la nuit présente sur le
+serveur (volume et dossier `sauvegardes/quotidiennes`, monté en lecture seule dans le conteneur web), ou une copie du
+dossier Nextcloud (récupérée par le serveur). Déroulé :
+1. la copie est **vérifiée** (intégrité SQLite, tables PMU Tracker, aucune vue ni déclencheur, au moins une course) puis
+   décrite à côté de la base actuelle ; rien n'est modifié avant confirmation ;
+2. à la confirmation : les pronostics figés, sélections figées et instantanés de cotes **plus récents** que la copie
+   sont repris de la base actuelle (données réelles impossibles à recréer), une **copie de sécurité**
+   `avant_restauration_AAAAMMJJ_HHMM.db` est faite (les 2 dernières sont gardées et apparaissent dans la liste : c'est
+   le moyen d'annuler), puis la base est remplacée sans arrêter l'appli ;
+3. le collecteur recharge les jours manquants depuis l'archive brute (sinon les retélécharge), réentraîne le modèle et
+   reconstitue le suivi ; l'avancement s'affiche dans Santé.
+
+**Restaurer en ligne de commande (si l'appli ne démarre plus) :**
 ```bash
 docker compose down
 gunzip -c sauvegardes/quotidiennes/pmu_AAAAMMJJ_0300.db.gz > /tmp/pmu.db
@@ -143,7 +155,10 @@ docker compose up -d
 ```
 Une sauvegarde Nextcloud (`pmu_AAAAMMJJ_HHMM.db.gz`, téléchargée depuis Nextcloud) ou téléchargée depuis l'onglet Santé
 (`pmu_sauvegarde_….db.gz`) se restaure de la même façon.
-Au redémarrage, les jours manquants depuis la date de la sauvegarde sont retéléchargés automatiquement.
+Au redémarrage, les jours manquants depuis la date de la sauvegarde sont rechargés depuis l'archive brute du volume, ou
+retéléchargés s'ils n'y sont pas. Contrairement à la restauration depuis l'appli, les pronostics figés plus récents que
+la copie sont perdus. Pour un fichier téléchargé sur votre PC, copiez-le d'abord sur le serveur, par ex. depuis
+PowerShell : `scp pmu_sauvegarde_AAAAMMJJ_HHMM.db.gz root@192.168.0.59:/tmp/`.
 
 ## 6. Réinstallation : que se passe-t-il ?
 

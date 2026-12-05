@@ -13,7 +13,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  if (url.pathname.startsWith("/api/sauvegarde/")) return;   // gros fichier : jamais mis en cache
+  if (url.pathname.startsWith("/api/sauvegarde/") || url.pathname.startsWith("/api/restauration")) return;   // jamais en cache
   if (url.pathname.startsWith("/api/")) {
     e.respondWith((async () => {
       try {

@@ -121,8 +121,16 @@ mieux que les favoris, et que les courses 🟢 réussissent mieux que les 🔴.
 - **Sauvegarde sur cet appareil** : le bouton **⬇️ Télécharger une sauvegarde maintenant** enregistre une copie à jour
   de la base (historique, sélections figées, suivi) dans les Téléchargements de l'ordinateur ou du téléphone, quand vous
   voulez. Fichier `pmu_sauvegarde_AAAAMMJJ_HHMM.db.gz`, ≈ 55 Mo par année d'historique, prêt en quelques secondes.
-  Pour le restaurer : copiez-le sur le serveur puis suivez « Restaurer une sauvegarde » dans le
-  [guide de déploiement](GUIDE_DEPLOIEMENT.md#5-sauvegardes-et-restauration).
+- **♻️ Restaurer une sauvegarde** (bloc à déplier) : remet la base dans l'état d'une copie, sans ligne de commande.
+  Choisissez un **fichier** de l'appareil (« Vérifier ce fichier »), une **copie de la nuit** sur le serveur, ou une
+  **copie Nextcloud** (« Afficher les copies Nextcloud »). L'appli vérifie la copie et l'affiche à côté de la base
+  actuelle (nombre de courses, période, pronostics) : rien ne change tant que vous n'avez pas appuyé sur
+  **Restaurer cette copie** puis confirmé. Ensuite :
+  - les pronostics figés plus récents que la copie sont **gardés** ;
+  - la base d'avant est gardée en **copie de sécurité** (« Copie de sécurité (avant restauration) » dans la liste) :
+    pour annuler, restaurez-la ;
+  - les jours manquants sont rechargés tout seuls, puis le modèle est réentraîné (bandeau ♻️ en haut de Santé,
+    quelques minutes).
 - **Sauvegarde Nextcloud** : voir ci-dessous.
 - Le numéro de **version** est en bas de page.
 
@@ -181,8 +189,8 @@ sous le formulaire et dans le journal.
 **Sécurité** : le mot de passe reste sur votre serveur, n'est jamais réaffiché, et il est effacé automatiquement si vous
 changez l'adresse ou l'utilisateur. Pour couper l'accès : Nextcloud → Sécurité → supprimez « PMU Tracker ».
 
-Restaurer une sauvegarde Nextcloud : téléchargez le fichier `pmu_AAAAMMJJ_HHMM.db.gz` puis suivez
-« Restaurer une sauvegarde » dans le [guide de déploiement](GUIDE_DEPLOIEMENT.md#5-sauvegardes-et-restauration).
+Restaurer une sauvegarde Nextcloud : onglet Santé → **♻️ Restaurer une sauvegarde** → **Afficher les copies Nextcloud**
+→ **Choisir** (voir section 5). Si l'appli ne démarre plus : [guide de déploiement](GUIDE_DEPLOIEMENT.md#5-sauvegardes-et-restauration).
 
 ---
 

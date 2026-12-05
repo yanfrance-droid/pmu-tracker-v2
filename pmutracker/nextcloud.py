@@ -106,24 +106,44 @@ def _base(r: dict) -> str:
     return f"{r['url']}/remote.php/dav/files/{u}"
 
 
-def _req(r: dict, methode: str, url: str, data: Optional[bytes] = None, headers: Optional[dict] = None,
-         timeout: int = 120) -> tuple[int, bytes]:
+def _requete(r: dict, methode: str, url: str, data: Optional[bytes] = None,
+             headers: Optional[dict] = None) -> urllib.request.Request:
     h = {"Authorization": "Basic " + base64.b64encode(f"{r['utilisateur']}:{r['mot_de_passe']}".encode()).decode(),
          "User-Agent": "PMU-Tracker"}
     h.update(headers or {})
-    req = urllib.request.Request(url, data=data, method=methode, headers=h)
+    return urllib.request.Request(url, data=data, method=methode, headers=h)
+
+
+def _erreur_reseau(e: Exception) -> NextcloudError:
+    raison = str(getattr(e, "reason", e))
+    if "CERTIFICATE" in raison.upper() or "SSL" in raison.upper():
+        return NextcloudError("Certificat HTTPS refusé : l'adresse doit avoir un certificat valide "
+                              "(Let's Encrypt…) ; sur le réseau local, essayez l'adresse en http://")
+    return NextcloudError(f"Nextcloud injoignable depuis le serveur ({raison}) : vérifiez l'adresse "
+                          "et que le serveur peut l'atteindre.")
+
+
+def _req(r: dict, methode: str, url: str, data: Optional[bytes] = None, headers: Optional[dict] = None,
+         timeout: int = 120) -> tuple[int, bytes]:
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urllib.request.urlopen(_requete(r, methode, url, data, headers), timeout=timeout) as resp:
             return resp.status, resp.read()
     except urllib.error.HTTPError as e:
         return e.code, e.read()
     except (urllib.error.URLError, OSError) as e:
-        raison = str(getattr(e, "reason", e))
-        if "CERTIFICATE" in raison.upper() or "SSL" in raison.upper():
-            raise NextcloudError("Certificat HTTPS refusé : l'adresse doit avoir un certificat valide "
-                                 "(Let's Encrypt…) ; sur le réseau local, essayez l'adresse en http://") from e
-        raise NextcloudError(f"Nextcloud injoignable depuis le serveur ({raison}) : vérifiez l'adresse "
-                             "et que le serveur peut l'atteindre.") from e
+        raise _erreur_reseau(e) from e
+
+
+def telecharger(nom: str, dest: str, r: Optional[dict] = None) -> None:
+    """Récupère une sauvegarde du dossier Nextcloud vers `dest`, au fil de l'eau (pas tout en mémoire)."""
+    r = r or lire()
+    try:
+        with urllib.request.urlopen(_requete(r, "GET", _dossier(r) + "/" + urllib.parse.quote(nom)), timeout=600) as resp,                 open(dest, "wb") as f:
+            shutil.copyfileobj(resp, f, 1024 * 1024)
+    except urllib.error.HTTPError as e:
+        _verifie(e.code, "Téléchargement de la sauvegarde")
+    except (urllib.error.URLError, OSError) as e:
+        raise _erreur_reseau(e) from e
 
 
 def _verifie(code: int, quoi: str) -> None:

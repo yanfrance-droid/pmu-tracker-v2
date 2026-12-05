@@ -22,6 +22,7 @@ import threading
 import time
 import traceback
 from datetime import date, datetime, timedelta
+from typing import Optional
 
 from . import api, backfill, db, ingest, model, nextcloud, service, suivi
 from .config import BACKUP_DIR, DB_PATH, FREEZE_MINUTES, RAW_DIR, SNAPSHOT_MINUTES
@@ -230,50 +231,101 @@ def migrer_rapports_si_besoin() -> None:
 
 def jours_manquants(jours: int) -> list[date]:
     """Jours des `jours` derniers jours absents à la fois de l'archive et de la base (du plus récent au plus ancien)."""
-    with db.session() as con:
-        en_base = {r[0] for r in con.execute(
-            "SELECT DISTINCT jour FROM courses WHERE arrivee_definitive=1 AND jour >= ?",
-            ((date.today() - timedelta(days=jours)).isoformat(),))}
+    en_base = _jours_en_base(jours)
     return [d for d in (date.today() - timedelta(days=i) for i in range(1, jours + 1))
             if d.isoformat() not in en_base and not api.has_raw(RAW_DIR, d, "programme")]
 
 
-def amorcage(manquants: list[date]) -> None:
-    """Télécharge seulement les jours manquants, les charge en base, puis réentraîne le modèle."""
+def jours_a_recharger(jours: int) -> list[date]:
+    """Jours présents dans l'archive brute mais absents de la base (ex. après la restauration d'une copie
+    ancienne) : on les recharge depuis l'archive, sans rien retélécharger."""
+    en_base = _jours_en_base(jours)
+    return [d for d in (date.today() - timedelta(days=i) for i in range(1, jours + 1))
+            if d.isoformat() not in en_base and api.has_raw(RAW_DIR, d, "programme")]
+
+
+def _jours_en_base(jours: int) -> set[str]:
+    with db.session() as con:
+        return {r[0] for r in con.execute(
+            "SELECT DISTINCT jour FROM courses WHERE arrivee_definitive=1 AND jour >= ?",
+            ((date.today() - timedelta(days=jours)).isoformat(),))}
+
+
+def amorcage(manquants: list[date], a_recharger: list[date] = (), reentrainer: bool = False,
+             motif: str = "historique") -> None:
+    """Recharge depuis l'archive les jours qui y sont, télécharge les autres, puis réentraîne le modèle
+    (toujours après une restauration ; sinon seulement si des jours ont réellement été ajoutés)."""
+    total, fait, ajoutes = len(a_recharger) + len(manquants), 0, 0
     try:
-        for i, d in enumerate(manquants, 1):
+        for d in list(a_recharger) + list(manquants):
             try:
-                backfill.fetch_day(d, workers=4)
+                if d in manquants:
+                    backfill.fetch_day(d, workers=4)
                 with db.session() as con:
                     ingest.ingest_day(con, d)
-                    _meta_set(con, "amorcage_progression", f"{i}/{len(manquants)}")
+                    ajoutes += con.execute("SELECT 1 FROM courses WHERE jour=? AND arrivee_definitive=1 LIMIT 1",
+                                           (d.isoformat(),)).fetchone() is not None
+                    fait += 1
+                    _meta_set(con, "amorcage_progression", f"{fait}/{total}")
             except api.PMUError as e:
                 log.warning("Amorçage %s : %s", d, e)
         service.invalidate_state()
-        retrain()
+        if reentrainer or ajoutes:
+            retrain()
         with db.session() as con:
             _meta_set(con, "amorcage", "termine")
-            db.log_sante(con, "INFO", "amorcage", f"{len(manquants)} jour(s) d'historique récupéré(s), modèle réentraîné")
+            if motif == "restauration":
+                _meta_set(con, "restauration", "termine")
+                db.log_sante(con, "INFO", "restauration", f"Rattrapage après restauration terminé : {ajoutes} jour(s) "
+                             "rechargé(s) ou téléchargé(s), modèle réentraîné et suivi reconstitué")
+            elif ajoutes:
+                db.log_sante(con, "INFO", "amorcage", f"{ajoutes} jour(s) d'historique récupéré(s), modèle réentraîné")
     except Exception as e:
         log.error("Amorçage interrompu : %s", traceback.format_exc())
         with db.session() as con:
             db.log_sante(con, "ERREUR", "amorcage", f"{type(e).__name__}: {e} (reprise au prochain démarrage)")
 
 
-def lancer_amorcage_si_besoin() -> None:
-    """Au démarrage : complète l'historique là où il a des trous (base vide, sauvegarde ancienne, serveur
-    resté éteint…). Ce qui est déjà archivé n'est jamais retéléchargé."""
+_rattrapage: Optional[threading.Thread] = None
+
+
+def lancer_amorcage_si_besoin(motif: str = "historique") -> bool:
+    """Complète l'historique là où il a des trous (base vide, sauvegarde ancienne restaurée, serveur resté
+    éteint…) : au démarrage, et après une restauration faite depuis l'appli. Ce qui est déjà archivé n'est jamais
+    retéléchargé, seulement rechargé. Renvoie False si un rattrapage tourne déjà (on réessaiera plus tard)."""
+    global _rattrapage
+    if _rattrapage is not None and _rattrapage.is_alive():
+        return False
     jours = int(os.environ.get("PMU_HISTORIQUE_JOURS", "365"))
     manquants = jours_manquants(jours) if jours > 0 else []
-    if manquants:
-        log.info("Historique : %d jour(s) manquant(s) sur %d, téléchargement en arrière-plan", len(manquants), jours)
+    a_recharger = jours_a_recharger(jours) if jours > 0 else []
+    restauration = motif == "restauration"
+    if manquants or a_recharger or restauration:
+        log.info("Historique (%s) : %d jour(s) à recharger depuis l'archive, %d à télécharger",
+                 motif, len(a_recharger), len(manquants))
         with db.session() as con:
             _meta_set(con, "amorcage", "en_cours")
-            _meta_set(con, "amorcage_progression", f"0/{len(manquants)}")
-        threading.Thread(target=amorcage, args=(manquants,), name="amorcage", daemon=True).start()
+            _meta_set(con, "amorcage_motif", motif)
+            _meta_set(con, "amorcage_progression", f"0/{len(manquants) + len(a_recharger)}")
+        _rattrapage = threading.Thread(target=amorcage, args=(manquants, a_recharger, restauration, motif),
+                                       name="amorcage", daemon=True)
+        _rattrapage.start()
     else:
         with db.session() as con:
             _meta_set(con, "amorcage", "termine")
+    return True
+
+
+def verifier_restauration() -> None:
+    """Une restauration faite depuis l'appli (processus web) pose `restauration=a_rattraper` : le collecteur
+    oublie ses caches et lance le rattrapage des jours manquants."""
+    with db.session() as con:
+        demande = _meta_get(con, "restauration") == "a_rattraper"
+    if demande:
+        service.invalidate_state()
+        if lancer_amorcage_si_besoin("restauration"):
+            with db.session() as con:
+                _meta_set(con, "restauration", "rattrapage")
 
 
 def run_forever() -> None:
@@ -288,6 +340,7 @@ def run_forever() -> None:
             if time.time() - last_prog > 600:
                 service.ensure_programme(today, force=True)
                 last_prog = time.time()
+            verifier_restauration()
             tick_courses(today)
             if datetime.now().minute % 10 == 0:
                 tick_resultats(today)

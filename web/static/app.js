@@ -464,9 +464,14 @@ async function renderSante() {
       ${s.collecteur.ok ? "✅ En marche" : "⚠️ Arrêté ou en retard"} ${s.collecteur.dernier_signe_de_vie_s != null ? `(il y a ${s.collecteur.dernier_signe_de_vie_s} s)` : ""}</div>
       <div class="muted">Base : ${s.base.courses_terminees} courses (${esc(s.base.du || "")} → ${esc(s.base.au || "")}),
         ${s.base.predictions_figees} pronostics figés.</div>
-      ${s.historique && s.historique.etat === "en_cours" ? `<div class="banner info" style="margin:8px 0 0">⏳ Téléchargement de
+      ${s.restauration && s.restauration.etat === "a_rattraper" ? `<div class="banner info" style="margin:8px 0 0">♻️ Sauvegarde
+        restaurée : le collecteur lance le rattrapage des jours manquants dans la minute.</div>` : ""}
+      ${s.historique && s.historique.etat === "en_cours" ? (s.historique.motif === "restauration"
+        ? `<div class="banner info" style="margin:8px 0 0">♻️ Rattrapage après restauration : ${esc(s.historique.progression || "")}
+          jours rechargés. Le modèle sera ensuite réentraîné et le suivi reconstitué (quelques minutes).</div>`
+        : `<div class="banner info" style="margin:8px 0 0">⏳ Téléchargement de
         l’historique en cours : ${esc(s.historique.progression || "")} jours. L’appli fonctionne déjà (probabilités du marché) ;
-        le modèle sera entraîné automatiquement à la fin.</div>` : ""}</div>
+        le modèle sera entraîné automatiquement à la fin.</div>`) : ""}</div>
     <div class="card"><b>Modèle ${esc(m.version || "")}</b>
       ${m.statut === "absent" ? '<div class="muted">Pas encore entraîné : les probabilités affichées sont celles du marché (cotes). Le collecteur l’entraîne automatiquement.</div>' : ""}
       ${Object.entries(g).map(([k, v]) => `<div style="margin-top:8px"><b>${esc(k)}</b> :
@@ -477,9 +482,11 @@ async function renderSante() {
     <div class="card"><b>Journal</b><table>${(s.journal || []).map((j) =>
       `<tr><td>${new Date(j.ts).toLocaleString("fr-FR")}</td><td>${esc(j.niveau)}</td><td>${esc(j.message)}</td></tr>`).join("") || "<tr><td>Rien à signaler</td></tr>"}</table></div>
     <div class="card" id="dl"></div>
+    <div class="card" id="rs"></div>
     <div class="card" id="nc"></div>
     <p class="muted">Version ${esc(s.version)}</p>`;
   renderSauvegardeLocale();
+  renderRestauration();
   renderNextcloud();
 }
 
@@ -497,6 +504,118 @@ function renderSauvegardeLocale() {
     $("#dl-msg").innerHTML = '<div class="banner info" style="margin:0">⏳ Préparation de la copie… le téléchargement ' +
       "démarre tout seul dans quelques secondes. Ne lancez pas une deuxième fois.</div>";
     setTimeout(() => { if ($("#dl-msg")) $("#dl-msg").innerHTML = ""; }, 30000);
+  };
+}
+
+// ---------------------------------------------------------------- restauration d'une sauvegarde
+const tailleTxt = (o) => (o >= 1e9 ? (o / 1e9).toFixed(1) + " Go" : Math.max(1, Math.round(o / 1e6)) + " Mo");
+const jourFr = (j) => (j ? new Date(j + "T12:00").toLocaleDateString("fr-FR") : "?");
+const rsMsg = (t, genre) => ($("#rs-msg").innerHTML = t ? `<div class="banner ${genre}" style="margin:8px 0 0">${
+  genre === "info" ? "⏳" : genre === "ok" ? "✅" : "❌"} ${esc(t)}</div>` : "");
+async function rsPost(url, body) {
+  const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Erreur " + resp.status);
+  return data;
+}
+function renderRestauration() {
+  $("#rs").innerHTML = `<details id="rs-det"><summary style="cursor:pointer"><b>♻️ Restaurer une sauvegarde</b></summary>
+    <div id="rs-corps"></div><div id="rs-msg"></div></details>`;
+  $("#rs-det").ontoggle = () => { if ($("#rs-det").open) chargerRestauration(); };
+}
+async function chargerRestauration() {
+  $("#rs-corps").innerHTML = '<div class="spinner"></div>';
+  let r;
+  try { r = await getJSON("/api/restauration"); } catch (e) { $("#rs-corps").innerHTML = ""; return rsMsg(e.message, "bad"); }
+  if (r.candidat) return afficherCandidat(r.candidat);
+  const ligne = (c, src) => `<tr><td>${esc(c.date || c.nom)}<div class="muted">${esc(c.lieu || "Nextcloud")}${
+    c.taille ? " · " + tailleTxt(c.taille) : ""}</div></td>
+    <td style="width:1%"><button class="btn ghost rs-choix" style="min-height:40px;padding:0 14px" data-src="${src}"
+      data-id="${esc(c.id)}">Choisir</button></td></tr>`;
+  $("#rs-corps").innerHTML = `
+    <div class="muted" style="margin:8px 0">Remplace la base par une copie. Rien n'est remplacé avant votre confirmation :
+      la copie est d'abord vérifiée et décrite. La base actuelle est gardée en <i>copie de sécurité</i> (pour revenir en
+      arrière), et les pronostics figés plus récents que la copie sont conservés. Les jours manquants sont ensuite
+      rechargés automatiquement.</div>
+    <b>Depuis un fichier de cet appareil</b>
+    <div class="muted">Fichier <i>pmu_sauvegarde_….db.gz</i> (bouton Télécharger ci-dessus) ou <i>pmu_….db.gz</i> récupéré sur Nextcloud.</div>
+    <input type="file" id="rs-fichier" accept=".gz,.db" style="margin:8px 0">
+    <button class="btn ghost" id="rs-envoyer">Vérifier ce fichier</button>
+    <div style="margin-top:12px"><b>Copies sur le serveur</b></div>
+    ${r.serveur.length ? `<table>${r.serveur.map((c) => ligne(c, "serveur")).join("")}</table>`
+      : '<div class="muted">Aucune pour l’instant (la première copie est faite la nuit, à 3 h).</div>'}
+    <div style="margin-top:12px"><b>Copies sur Nextcloud</b></div>
+    <div id="rs-nc"><button class="btn ghost" id="rs-nc-btn">Afficher les copies Nextcloud</button></div>`;
+  const brancher = () => document.querySelectorAll(".rs-choix").forEach((b) => (b.onclick = () => preparer(b.dataset.src, b.dataset.id)));
+  brancher();
+  $("#rs-nc-btn").onclick = async () => {
+    $("#rs-nc").innerHTML = '<div class="spinner"></div>';
+    try {
+      const n = await getJSON("/api/restauration/nextcloud");
+      $("#rs-nc").innerHTML = n.copies.length ? `<table>${n.copies.map((c) => ligne(c, "nextcloud")).join("")}</table>`
+        : '<div class="muted">Aucune copie dans le dossier Nextcloud.</div>';
+      brancher();
+    } catch (e) { $("#rs-nc").innerHTML = `<div class="banner bad" style="margin:0">❌ ${esc(e.message)}</div>`; }
+  };
+  $("#rs-envoyer").onclick = async () => {
+    const f = $("#rs-fichier").files[0];
+    if (!f) return rsMsg("Choisissez d’abord un fichier.", "bad");
+    try { afficherCandidat(await envoyerFichier(f)); } catch (e) { rsMsg(e.message, "bad"); }
+  };
+}
+async function preparer(source, id) {
+  rsMsg(source === "nextcloud" ? "Récupération sur Nextcloud et vérification…" : "Vérification de la copie…", "info");
+  try { afficherCandidat(await rsPost("/api/restauration/preparer", { source, id })); } catch (e) { rsMsg(e.message, "bad"); }
+}
+function envoyerFichier(f) {
+  return new Promise((ok, ko) => {
+    const x = new XMLHttpRequest();
+    x.open("PUT", "/api/restauration/fichier");
+    x.setRequestHeader("Content-Type", "application/octet-stream");
+    x.setRequestHeader("X-Nom-Fichier", encodeURIComponent(f.name));
+    x.upload.onprogress = (e) => { if (e.lengthComputable) rsMsg(`Envoi du fichier : ${Math.round((e.loaded * 100) / e.total)} %…`, "info"); };
+    x.upload.onload = () => rsMsg("Fichier reçu, vérification en cours…", "info");
+    x.onload = () => {
+      let d = {};
+      try { d = JSON.parse(x.responseText); } catch (e) { /* réponse non JSON */ }
+      x.status < 300 ? ok(d) : ko(new Error(typeof d.detail === "string" ? d.detail : "Erreur " + x.status));
+    };
+    x.onerror = () => ko(new Error("Envoi interrompu (connexion perdue)."));
+    rsMsg("Envoi du fichier…", "info");
+    x.send(f);
+  });
+}
+function afficherCandidat(c) {
+  rsMsg("");
+  const a = c.actuelle || {};
+  const plusAncienne = a.au && c.au < a.au;
+  $("#rs-corps").innerHTML = `
+    <div class="banner ok" style="margin:8px 0">✅ Copie vérifiée : ${esc(c.nom)}</div>
+    <table>
+      <tr><td></td><td><b>Copie</b></td><td><b>Base actuelle</b></td></tr>
+      <tr><td>Courses terminées</td><td>${c.courses}</td><td>${a.courses ?? "?"}</td></tr>
+      <tr><td>Période</td><td>${jourFr(c.du)} → ${jourFr(c.au)}</td><td>${a.courses ? jourFr(a.du) + " → " + jourFr(a.au) : "vide"}</td></tr>
+      <tr><td>Pronostics figés</td><td colspan="2">${c.pronostics}${c.dernier_pronostic ? ` (dernier le ${new Date(c.dernier_pronostic).toLocaleDateString("fr-FR")})` : ""}</td></tr>
+    </table>
+    <div class="muted" style="margin:8px 0">${plusAncienne
+      ? `La copie s’arrête au ${jourFr(c.au)}, la base actuelle au ${jourFr(a.au)} : les jours entre les deux seront rechargés
+         automatiquement (depuis l’archive du serveur, sinon retéléchargés). `
+      : ""}Les pronostics figés en direct absents de la copie sont repris de la base actuelle. La base actuelle est
+      d’abord gardée en copie de sécurité : elle apparaîtra dans « Copies sur le serveur » pour revenir en arrière.</div>
+    <button class="btn" id="rs-go" style="background:#b42318">Restaurer cette copie</button>
+    <button class="btn ghost" id="rs-non">Abandonner</button>`;
+  $("#rs-non").onclick = async () => { try { await rsPost("/api/restauration/abandonner"); chargerRestauration(); } catch (e) { rsMsg(e.message, "bad"); } };
+  $("#rs-go").onclick = async () => {
+    if (!confirm(`Remplacer la base actuelle (${a.courses ?? "?"} courses) par la copie « ${c.nom} » (${c.courses} courses) ?\n\n`
+      + "Une copie de sécurité de la base actuelle est faite juste avant.")) return;
+    $("#rs-go").disabled = $("#rs-non").disabled = true;
+    rsMsg("Restauration en cours (copie de sécurité puis remplacement)…", "info");
+    try {
+      const b = await rsPost("/api/restauration/appliquer", { jeton: c.jeton });
+      rsMsg(`Restauration faite : ${b.courses} courses jusqu’au ${jourFr(b.au)}. Copie de sécurité : ${b.copie_securite || "impossible"}. `
+        + "Le rattrapage des jours manquants démarre dans la minute.", "ok");
+      setTimeout(renderSante, 4000);
+    } catch (e) { rsMsg(e.message, "bad"); $("#rs-go").disabled = $("#rs-non").disabled = false; }
   };
 }
 

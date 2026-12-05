@@ -1,17 +1,22 @@
 """Serveur web : API JSON + appli mobile (PWA) servie en fichiers statiques."""
 from __future__ import annotations
 
+import asyncio
+import json
 import os
 import shutil
+import tempfile
 import time
+import urllib.parse
 from datetime import date
 
-from fastapi import Body, FastAPI, HTTPException, Query
+from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
 
-from pmutracker import __version__, api, bilan, collector, db, model, nextcloud, service, suivi
+from pmutracker.config import DATA_DIR
+from pmutracker import __version__, api, bilan, collector, db, model, nextcloud, restauration, service, suivi
 
 STATIC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
@@ -84,14 +89,17 @@ def sante():
         nb = con.execute("SELECT COUNT(*), MIN(jour), MAX(jour) FROM courses WHERE arrivee_definitive=1").fetchone()
         np_ = con.execute("SELECT COUNT(*) FROM predictions").fetchone()[0]
         am = {r[0]: r[1] for r in con.execute(
-            "SELECT cle, valeur FROM meta WHERE cle IN ('amorcage', 'amorcage_progression')")}
+            "SELECT cle, valeur FROM meta WHERE cle IN ('amorcage', 'amorcage_progression', 'amorcage_motif', "
+            "'restauration', 'restauration_bilan')")}
     age = int(time.time() - int(hb[0])) if hb else None
     m = model.load()
     return {
         "version": __version__,
         "collecteur": {"dernier_signe_de_vie_s": age, "ok": age is not None and age < 300},
         "base": {"courses_terminees": nb[0], "du": nb[1], "au": nb[2], "predictions_figees": np_},
-        "historique": {"etat": am.get("amorcage"), "progression": am.get("amorcage_progression")},
+        "historique": {"etat": am.get("amorcage"), "progression": am.get("amorcage_progression"),
+                       "motif": am.get("amorcage_motif")},
+        "restauration": {"etat": am.get("restauration"), "bilan": _json(am.get("restauration_bilan"))},
         "modele": {"version": (m or {}).get("version"),
                    "statuts": {g: v.get("statut") for g, v in (m or {}).get("groupes", {}).items()}},
         "journal": err,
@@ -143,6 +151,72 @@ def sauvegarde_telecharger():
     return FileResponse(gz, media_type="application/gzip", filename=os.path.basename(gz),
                         headers={"Cache-Control": "no-store"},
                         background=BackgroundTask(shutil.rmtree, dossier, ignore_errors=True))
+
+
+# ------------------------------------------------------------------ restauration d'une sauvegarde
+def _json(txt):
+    try:
+        return json.loads(txt) if txt else None
+    except ValueError:
+        return None
+
+
+def _restauration(f, *args):
+    try:
+        return f(*args)
+    except restauration.RestaurationError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/restauration")
+def restauration_etat():
+    return {"candidat": restauration.candidat(), "serveur": restauration.copies_serveur()}
+
+
+@app.get("/api/restauration/nextcloud")
+def restauration_nextcloud():
+    return {"copies": _restauration(restauration.copies_nextcloud)}
+
+
+@app.post("/api/restauration/preparer")
+def restauration_preparer(choix: dict = Body(...)):
+    if choix.get("source") == "serveur":
+        return _restauration(restauration.preparer_serveur, str(choix.get("id", "")))
+    if choix.get("source") == "nextcloud":
+        return _restauration(restauration.preparer_nextcloud, str(choix.get("id", "")))
+    raise HTTPException(400, "source : serveur ou nextcloud")
+
+
+@app.put("/api/restauration/fichier")
+async def restauration_fichier(request: Request):
+    """Fichier envoyé tel quel dans le corps (pas de formulaire) : écrit sur disque au fil de l'eau, puis vérifié."""
+    fd, tmp = tempfile.mkstemp(prefix="envoi_", dir=DATA_DIR)
+    try:
+        total = 0
+        with os.fdopen(fd, "wb") as f:
+            async for m in request.stream():
+                total += len(m)
+                if total > restauration.TAILLE_MAX:
+                    raise HTTPException(413, "Fichier trop gros pour être une sauvegarde PMU Tracker.")
+                f.write(m)
+        if not total:
+            raise HTTPException(400, "Fichier vide.")
+        nom = urllib.parse.unquote(request.headers.get("x-nom-fichier", ""))
+        return await asyncio.to_thread(_restauration, restauration.preparer_fichier, nom, tmp)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+@app.post("/api/restauration/appliquer")
+def restauration_appliquer(choix: dict = Body(...)):
+    return _restauration(restauration.appliquer, str(choix.get("jeton", "")))
+
+
+@app.post("/api/restauration/abandonner")
+def restauration_abandonner():
+    _restauration(restauration.abandonner)
+    return {"ok": True}
 
 
 @app.get("/healthz")

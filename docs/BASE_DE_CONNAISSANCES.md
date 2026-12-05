@@ -216,6 +216,22 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
   cohérente + gzip dans `data/telechargement_XXXX/` (dossier unique, effacé après l'envoi par une `BackgroundTask` ;
   restes > 1 h purgés à l'appel suivant), une préparation à la fois (sinon 429). N'affecte pas les rotations nocturnes.
   Le service worker ne met jamais `/api/sauvegarde/` en cache (fichier de plusieurs dizaines de Mo).
+- Restauration (`pmutracker/restauration.py`, onglet Santé) : `preparer_fichier|serveur|nextcloud` décompresse dans
+  `data/restauration/candidat.db` (gzip ou SQLite reconnus par leur contenu, 8 Go max) et vérifie : `quick_check`,
+  tables requises, aucune vue/déclencheur/table inconnue (`trusted_schema=OFF`), ≥ 1 course terminée ; infos + jeton
+  dans `candidat.json`. `appliquer(jeton)` : `db.init` sur le candidat, reprise `INSERT OR IGNORE` de `predictions`,
+  `selections_figees`, `cotes_snapshots` depuis la base actuelle (ATTACH), copie de sécurité
+  `backups/avant_restauration_*.db` (2 gardées), puis `candidat.backup(base)` (API SQLite, verrouillée, sans arrêt),
+  meta `restauration=a_rattraper`. Un seul traitement à la fois (verrou). Copies proposées : identifiants `volume:nom` /
+  `externe:nom` issus de la liste seulement (aucun chemin libre). Le conteneur web lit `sauvegardes/quotidiennes` en
+  lecture seule (`PMU_SAUVEGARDE_LECTURE`). API : `GET /api/restauration`, `GET /api/restauration/nextcloud`,
+  `POST …/preparer {source,id}`, `PUT …/fichier` (corps brut, en-tête `X-Nom-Fichier`), `POST …/appliquer {jeton}`,
+  `POST …/abandonner`. Hors cache du service worker.
+- Rattrapage (`collector`) : `verifier_restauration()` à chaque tour voit le drapeau et lance
+  `lancer_amorcage_si_besoin("restauration")` → `amorcage(manquants, a_recharger, reentrainer=True)`. `jours_a_recharger`
+  = jours dans l'archive brute mais absents de la base (rechargés sans téléchargement, aussi au démarrage : corrige
+  une restauration manuelle d'une copie ancienne) ; réentraînement si restauration ou si des jours ont été ajoutés.
+  Meta `amorcage_motif` (historique / restauration) pour le bandeau de Santé.
 - Non sauvegardé hors du volume : l'archive brute `raw/` (reconstruction seulement).
 
 ## 12. Glossaire
