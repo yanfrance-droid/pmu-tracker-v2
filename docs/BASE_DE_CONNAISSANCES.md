@@ -68,7 +68,10 @@ Une variable n'entre dans le modèle que si elle est **connue avant le départ**
 - Les statistiques historiques n'utilisent que les **jours strictement antérieurs** (`FeatureBuilder.flush_before`).
 - Les pronostics du Bilan sont **figés 3 min avant le départ** et jamais réécrits.
 
-## 6. Variables du modèle (31)
+## 6. Variables du modèle (31 de base + variantes)
+
+Liste en français simple, avec l'usage de chaque variable : `docs/MODE_EMPLOI.md`, section 9 (à tenir à jour à chaque
+ajout ou retrait de variable).
 
 | Famille | Variables |
 |---|---|
@@ -79,6 +82,21 @@ Une variable n'entre dans le modèle que si elle est **connue avant le départ**
 | Hommes | `j_victoire_90j` (jockey/driver), `e_victoire_90j` (entraîneur), `jh_deja` (le jockey connaît le cheval) |
 | Course | `age`, `poids` (écart à la moyenne), `recul` (en échelons de 25 m), `corde` (plat), `avis_pos`, `avis_neg`, `oeilleres` |
 | Ferrure | `d4`, `d_partiel`, `premier_d4` |
+
+Variables hors `FEATURES` (colonnes supplémentaires de `COLONNES`, utilisées selon le calcul) :
+
+| Famille | Variables | Calcul des chances | Note historique |
+|---|---|---|---|
+| Vitesse (trot) | `v_rang`, `v_ecart`, `v_sans` | variante « vitesse » du lundi (écartée au 05/12) | toujours (`FEATURES_HISTORIQUE`) |
+| Autostart (trot) | `ca_2_3`, `ca_4_6`, `ca_9`, `ca_2e_ligne` | variante « corde » (retenue au 05/12) | toujours |
+| Ferrure (trot) | `regarni`, `def_jour_j` | variante « ferrure » (écartée au 05/12) | jamais (aucun apport) |
+| Sexe | `fem_males` | jamais (aucun apport) | variante « sexe » du lundi, chaque discipline (retenue en plat au 05/12) |
+
+Mise à jour des hommes : clé = `parsing.normalise_nom` (accents, points, casse et suffixe entre parenthèses retirés),
+aucune liste figée ; `State.jockeys` / `State.entraineurs` = (jour, gagne) par course, fenêtre glissante de 90 jours
+(`_rate_90j`), lissage `shrink(·, ·, 0,1, 20)` ; résultats intégrés en fin de journée (`flush_before`) ; état
+reconstruit par `service.state_for` quand la signature de l'historique change (rattrapage nocturne 03:00 sur 7 jours).
+`ecurie` (lettre de couplage) et `proprietaire` : stockés, hors calcul.
 
 Les taux sont **lissés** (rétrécissement bayésien vers une moyenne a priori) pour ne pas sur-réagir à 1 course sur 1.
 

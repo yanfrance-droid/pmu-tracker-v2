@@ -39,6 +39,11 @@ sauvegarde Nextcloud pas à pas.
    λ calibrés sur nos arrivées réelles par discipline. Sert aux chances « Placé » et aux chances de chaque ticket.
 6. Réentraînement automatique chaque lundi à 04:30.
 
+**La liste complète des paramètres** (ce que chacun mesure, s'il sert aux chances, à la note 📚 Historique ou aux
+deux, ceux testés chaque lundi et ceux écartés) et **la mise à jour des drivers, jockeys, entraîneurs et écuries** sont
+dans le [mode d'emploi, section 9](docs/MODE_EMPLOI.md#9-sur-quoi-lappli-se-base--tous-les-paramètres). Règle : un
+paramètre n'est utilisé que s'il apporte une plus-value prouvée sur des courses jamais vues.
+
 ## Installation (serveur Docker)
 
 ```bash

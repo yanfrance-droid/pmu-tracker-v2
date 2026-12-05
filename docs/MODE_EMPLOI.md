@@ -4,6 +4,8 @@ L'appli aide à **choisir les chevaux**. Elle ne s'occupe pas des mises et **ne 
 honnêtement, chiffres à l'appui, quand elle fait mieux que le favori et quand elle ne fait pas mieux.
 
 Installation sur le serveur : voir le [guide de déploiement](GUIDE_DEPLOIEMENT.md).
+Tous les paramètres sur lesquels l'appli se base, et la mise à jour des drivers et entraîneurs : voir la
+[section 9](#9-sur-quoi-lappli-se-base--tous-les-paramètres).
 
 ---
 
@@ -317,7 +319,8 @@ autant que leur cote l'annonce, pas plus.
 calcul, mis à jour chaque jour. Une étude montre que ce qui compte surtout, c'est le **changement** : un driver qui
 réussit mieux que le précédent est un bon signe (au trot, environ 10 % de victoires en plus à cote égale) ; un grand
 driver qui prend un outsider est un piège (la foule le surjoue). Les chevaux « en écurie » (deux chevaux du même
-propriétaire couplés) sont un peu surjoués.
+propriétaire couplés) sont un peu surjoués. Comment ces statistiques se mettent à jour : voir la
+[section 9](#comment-se-mettent-à-jour-les-drivers-jockeys-entraîneurs-et-écuries).
 
 **Le déferrage est-il pris en compte ?** Oui : déferré des 4 pieds, déferré partiel, et premier déferrage des 4 pieds
 entrent dans le calcul. Deux repères s'y ajoutent au trot : ⚠️ **Regarni** (le cheval était déferré la dernière fois
@@ -330,3 +333,83 @@ paris, 43 après 100. Avec un tocard (> 50), 24 fois sur 100 après 10 paris, pr
 
 **L'appli peut-elle me faire gagner à coup sûr ?** Non. Elle aide à choisir et mesure honnêtement sa propre fiabilité
 dans l'onglet Bilan. Jouez avec modération.
+
+---
+
+## 9. Sur quoi l'appli se base : tous les paramètres
+
+L'appli ne devine rien : elle compare chaque cheval au reste du lot avec les paramètres ci-dessous, tous tirés des
+données du PMU et de l'historique des courses déjà courues (**jamais celles du jour même** : pas de triche avec le
+futur). Deux calculs les utilisent :
+
+- **Chances** : le calcul des chances affiché, qui part de la **cote** et la corrige avec l'historique. Il n'est
+  utilisé que s'il fait mieux que la cote seule sur des courses qu'il n'a jamais vues (onglet Santé : au 5 décembre
+  2026, au **trot** seulement ; en plat et en obstacle, les chances affichées sont celles des cotes).
+- **📚 Historique** : la note qui trie les chevaux **sans regarder la cote ni ce que jouent les parieurs**.
+
+Règle de l'appli : **un paramètre n'est utilisé que s'il apporte une plus-value prouvée** sur des courses jamais
+vues. Ceux qui sont « testés chaque lundi » ne sont gardés que la semaine où ce gain est sûr (résultat dans Santé).
+
+### Les paramètres utilisés
+
+| Famille | Paramètre | Ce qu'il mesure | Chances | 📚 Historique |
+|---|---|---|---|---|
+| **Marché** | Cote | chance donnée par les parieurs (cote du moment) | ✅ | ❌ jamais |
+| | Mouvement de cote | cote en baisse (cheval « joué ») ou en hausse depuis le matin | ✅ | ❌ jamais |
+| **Forme du cheval** (ses courses connues, jusqu'aux 30 dernières) | Nombre de courses connues | cheval connu ou débutant dans nos données | ✅ | ✅ |
+| | % de victoires, % de podiums | sa réussite passée (lissée : 1 victoire sur 1 course ne fait pas 100 %) | ✅ | ✅ |
+| | Forme récente | ses 5 dernières courses, la plus récente compte le plus | ✅ | ✅ |
+| | Repos | jours depuis sa dernière course | ✅ | ✅ |
+| | Distance | ses résultats sur une distance proche (± 12 %) | ✅ | ✅ |
+| | Hippodrome | ses résultats sur cet hippodrome | ✅ | ✅ |
+| | Incidents | disqualifications, arrêts, chutes sur ses 10 dernières courses | ✅ | ✅ |
+| **Musique** (6 dernières courses, données PMU) | Forme, victoires, incidents, musique vide | les mêmes idées, lues dans la musique (utile pour un cheval peu connu de nos données) | ✅ | ✅ |
+| **Carrière** (données PMU) | % de victoires, % de podiums | sur toute sa carrière | ✅ | ✅ |
+| | Gains par course | comparés au reste du lot | ✅ | ✅ |
+| **Hommes** | Driver / jockey | son % de victoires sur 90 jours | ✅ | ✅ |
+| | Entraîneur | son % de victoires sur 90 jours | ✅ | ✅ |
+| | Le driver connaît le cheval | il l'a déjà mené ou monté | ✅ | ✅ |
+| **Course** | Âge | âge du cheval | ✅ | ✅ |
+| | Poids porté (plat, obstacle) | écart à la moyenne du lot | ✅ | ✅ |
+| | Recul (trot) | mètres de recul au départ | ✅ | ✅ |
+| | Corde (plat) | numéro de corde | ✅ | ✅ |
+| | Œillères | porte des œillères ou non | ✅ | ✅ |
+| | Avis PMU | avis positif ou négatif du PMU | ✅ | ✅ |
+| **Ferrure** | Déferré des 4 pieds, déferré partiel | ferrure du jour (relue jusqu'au départ) | ✅ | ✅ |
+| | Premier déferrage des 4 pieds | jamais vu D4 dans ses courses connues | ✅ | ✅ |
+| | Regarni, déferré pour le jour J (trot) | voir les repères ⚠️ / 🔎 | testé chaque lundi : **pas retenu** au 05/12 | ❌ (aucune plus-value) |
+| **Vitesse** (trot) | Chronos | meilleure réduction kilométrique des 5 dernières courses de l'année, comparée au lot | testé chaque lundi : **pas retenu** au 05/12 | ✅ |
+| **Autostart** (trot) | Place derrière l'autostart | n°2-3, n°4-6, n°9, 2ᵉ ligne | testé chaque lundi : **retenu** au 05/12 | ✅ |
+| **Sexe** | Femelle face aux mâles | jument courant contre des mâles ou des hongres | ❌ (aucune plus-value) | testé chaque lundi : **retenu en plat** au 05/12 |
+
+Le poids de chaque paramètre n'est pas fixé à la main : il est **appris chaque lundi** sur les courses connues,
+séparément pour le trot, le plat et l'obstacle.
+
+### Les paramètres étudiés puis écartés (pas de plus-value prouvée)
+
+Vieux cheval, poids léger en plat (l'âge et le poids sont déjà dans le calcul) ; pose ou retrait des œillères ;
+cheval allégé ou alourdi ; météo (pluie, froid, chaleur), y compris avec le déferrage ; aptitude au terrain lourd, à la
+PSF, au bon terrain, à la pluie ; chevaux « délaissés par les parieurs » (gagnent autant que leur cote l'annonce).
+Changement de driver, grand driver sur un outsider, chevaux en écurie : effets mesurés, **pas encore** dans le calcul.
+Non disponibles dans les données du PMU : décharge des apprentis, poids du cheval, terrain au trot.
+
+### Comment se mettent à jour les drivers, jockeys, entraîneurs et écuries
+
+- **Il n'y a pas de liste à tenir à jour.** L'appli lit le nom du driver ou jockey et de l'entraîneur sur chaque
+  partant fourni par le PMU. Un nouveau driver est pris en compte **dès sa première course** : son % de victoires part
+  d'une valeur moyenne (10 %) et s'ajuste au fil de ses courses (il faut une vingtaine de courses pour que son vrai
+  niveau pèse vraiment).
+- **Les noms sont uniformisés** : « C.DEMURO », « C. DEMURO » et « c demuro » sont la même personne (accents, points
+  et majuscules ignorés). Deux orthographes vraiment différentes d'un même nom restent deux personnes.
+- **Chaque jour** : le collecteur récupère les arrivées au fil de la journée ; le % de victoires sur **90 jours**
+  glissants est recalculé avec tous les résultats **jusqu'à la veille** (les courses du jour comptent dès le
+  lendemain). Les courses de plus de 90 jours sortent du calcul, ce qui suit la forme du moment (un driver qui change
+  d'écurie, un entraîneur qui se met à gagner). Le repère « Entraîneur en forme » regarde, lui, les 30 derniers jours.
+- **Chaque nuit à 03:00** : rattrapage des 7 derniers jours (arrivées corrigées, courses manquées), puis les
+  statistiques sont recalculées si l'historique a changé.
+- **Chaque lundi à 04:30** : le calcul réapprend combien chaque paramètre doit peser, et refait les tests de plus-value.
+- **Écuries** : pour le PMU, l'« écurie » est seulement la lettre qui couple deux chevaux du même propriétaire dans une
+  course. Elle est enregistrée mais n'entre pas dans le calcul (étude : couple un peu surjoué, pas assez net). Le
+  propriétaire n'entre pas non plus dans le calcul.
+- **Entraîneurs et ferrure** : pour le repère « Déferré pour le jour J », l'appli garde aussi, pour chaque entraîneur,
+  la part de ses partants courus déferrés sur **un an**.

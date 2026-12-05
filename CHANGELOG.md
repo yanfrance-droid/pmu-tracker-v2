@@ -3,6 +3,16 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.30] — 2026-12-05
+### Documentation
+- Mode d'emploi, nouvelle **section 9 « Sur quoi l'appli se base »** : tableau de **tous** les paramètres en français
+  simple (ce qu'ils mesurent ; utilisés dans les chances, la note 📚 Historique ou les deux ; testés chaque lundi et
+  leur résultat au 05/12), paramètres étudiés puis écartés, et **mise à jour des drivers, jockeys, entraîneurs et
+  écuries** (pas de liste figée, noms uniformisés, 90 jours glissants jusqu'à la veille, rattrapage nocturne,
+  réapprentissage le lundi ; écurie et propriétaire hors calcul).
+- README : renvoi vers cette section. Base de connaissances : tableau des variables complété (vitesse, autostart,
+  ferrure, sexe et leur usage) et mise à jour des jockeys/entraîneurs.
+
 ## [2.0.29] — 2026-12-05
 ### Ajouté
 - **Règle « une plus-value prouvée, sinon poubelle »** appliquée à l'âge, au poids porté, au sexe, à la météo et au
