@@ -205,8 +205,12 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
 
 ## 11 bis. Sauvegardes (`collector.backup`, `pmutracker/nextcloud.py`)
 
-- Nuit (03:00) : copie SQLite cohérente (API `backup`) → volume `data/backups` (7) ; gzip + modèle → `PMU_SAUVEGARDE_EXTERNE`
-  (30) ; gzip → Nextcloud si activé (N copies, 1 à 365). Chaque copie = base **complète** (≈ 55 Mo gz par année).
+- Nuit (03:00) : `db.sauvegarde_gz` (API `backup` SQLite → gzip niveau 6 → relecture complète, contrôle CRC → renommage
+  atomique) → volume `data/backups/pmu_*.db.gz` (7) ; même fichier + modèle → `PMU_SAUVEGARDE_EXTERNE` (30) ; même
+  fichier → Nextcloud si activé (N copies, 1 à 365 ; `envoyer` ne recompresse pas un gzip). Chaque copie = base
+  **complète** (≈ 55 Mo gz par année, contre ≈ 166 Mo non compressée). Toutes les copies sont compressées depuis la
+  2.0.15 ; `compresser_anciennes_copies` convertit les `.db` laissées par les versions précédentes (au démarrage du
+  collecteur et chaque nuit), l'original n'étant effacé qu'après contrôle.
 - Nextcloud = WebDAV `{adresse}/remote.php/dav/files/{identifiant}/{dossier}` : `MKCOL`, `PUT`, `PROPFIND`, `DELETE`,
   authentification Basic avec un **mot de passe d'application** (seul moyen avec la 2FA ; l'identifiant est le nom
   d'utilisateur Nextcloud, pas forcément l'e-mail). `normalise_adresse` retire `/index.php…`, `/apps/…`, `/login`,
@@ -221,7 +225,7 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
   tables requises, aucune vue/déclencheur/table inconnue (`trusted_schema=OFF`), ≥ 1 course terminée ; infos + jeton
   dans `candidat.json`. `appliquer(jeton)` : `db.init` sur le candidat, reprise `INSERT OR IGNORE` de `predictions`,
   `selections_figees`, `cotes_snapshots` depuis la base actuelle (ATTACH), copie de sécurité
-  `backups/avant_restauration_*.db` (2 gardées), puis `candidat.backup(base)` (API SQLite, verrouillée, sans arrêt),
+  `backups/avant_restauration_*.db.gz` (2 gardées), puis `candidat.backup(base)` (API SQLite, verrouillée, sans arrêt),
   meta `restauration=a_rattraper`. Un seul traitement à la fois (verrou). Copies proposées : identifiants `volume:nom` /
   `externe:nom` issus de la liste seulement (aucun chemin libre). Le conteneur web lit `sauvegardes/quotidiennes` en
   lecture seule (`PMU_SAUVEGARDE_LECTURE`). API : `GET /api/restauration`, `GET /api/restauration/nextcloud`,

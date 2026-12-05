@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import logging
 import os
-import gzip
 import shutil
 import sqlite3
 import tempfile
@@ -105,27 +104,36 @@ def _rotation(dossier: str, prefixe: str, garder: int) -> None:
         os.remove(os.path.join(dossier, f))
 
 
+def compresser_anciennes_copies(dossier: str = BACKUP_DIR) -> int:
+    """Copies non compressées laissées par les versions ≤ 2.0.14 (`pmu_*.db`, `avant_restauration_*.db`) :
+    compressées une fois pour toutes (≈ 3 fois plus petites), l'original n'est effacé qu'après contrôle."""
+    n = 0
+    for nom in sorted(os.listdir(dossier)):
+        if (nom.startswith("pmu_") or nom.startswith("avant_restauration_")) and nom.endswith(".db"):
+            chemin = os.path.join(dossier, nom)
+            try:
+                db.sauvegarde_gz(chemin + ".gz", source=chemin)
+                os.remove(chemin)
+                n += 1
+            except (OSError, sqlite3.DatabaseError) as e:
+                log.warning("Compression de %s impossible : %s", nom, e)
+    return n
+
+
 def backup() -> str:
-    """Copie cohérente de la base (API de sauvegarde SQLite) dans data/backups (7 copies).
-    Si PMU_SAUVEGARDE_EXTERNE est défini (dossier monté vers un NAS, un disque USB…), une copie compressée
-    y est aussi déposée, avec les modèles, et PMU_SAUVEGARDE_JOURS copies sont gardées (30 par défaut)."""
+    """Copie cohérente et compressée de la base dans data/backups (7 copies, `pmu_AAAAMMJJ_HHMM.db.gz`).
+    Si PMU_SAUVEGARDE_EXTERNE est défini (dossier monté vers un NAS, un disque USB…), la même copie y est
+    aussi déposée, avec les modèles, et PMU_SAUVEGARDE_JOURS copies sont gardées (30 par défaut)."""
     os.makedirs(BACKUP_DIR, exist_ok=True)
     stamp = f"{datetime.now():%Y%m%d_%H%M}"
-    dest = os.path.join(BACKUP_DIR, f"pmu_{stamp}.db")
-    src = sqlite3.connect(DB_PATH)
-    dst = sqlite3.connect(dest)
-    with dst:
-        src.backup(dst)
-    src.close()
-    dst.close()
+    dest = db.sauvegarde_gz(os.path.join(BACKUP_DIR, f"pmu_{stamp}.db.gz"))
     _rotation(BACKUP_DIR, "pmu_", 7)
     externe = os.environ.get("PMU_SAUVEGARDE_EXTERNE")
     if externe:
         try:
             os.makedirs(externe, exist_ok=True)
             tmp = os.path.join(externe, f".pmu_{stamp}.db.gz.part")
-            with open(dest, "rb") as fi, gzip.open(tmp, "wb", compresslevel=6) as fo:
-                shutil.copyfileobj(fi, fo)
+            shutil.copyfile(dest, tmp)
             os.replace(tmp, os.path.join(externe, f"pmu_{stamp}.db.gz"))
             modeles = os.path.join(os.path.dirname(DB_PATH), "models", "modele_actif.json")
             if os.path.exists(modeles):
@@ -153,16 +161,7 @@ def copie_a_telecharger() -> tuple[str, str]:
             shutil.rmtree(chemin, ignore_errors=True)
     dossier = tempfile.mkdtemp(prefix="telechargement_", dir=racine)
     try:
-        brut = os.path.join(dossier, "pmu.db")
-        src, dst = sqlite3.connect(DB_PATH), sqlite3.connect(brut)
-        with dst:
-            src.backup(dst)
-        src.close()
-        dst.close()
-        gz = os.path.join(dossier, f"pmu_sauvegarde_{datetime.now():%Y%m%d_%H%M}.db.gz")
-        with open(brut, "rb") as fi, gzip.open(gz, "wb", compresslevel=6) as fo:
-            shutil.copyfileobj(fi, fo)
-        os.remove(brut)
+        gz = db.sauvegarde_gz(os.path.join(dossier, f"pmu_sauvegarde_{datetime.now():%Y%m%d_%H%M}.db.gz"))
         return gz, dossier
     except Exception:
         shutil.rmtree(dossier, ignore_errors=True)
@@ -172,6 +171,7 @@ def copie_a_telecharger() -> tuple[str, str]:
 
 
 def nightly() -> None:
+    compresser_anciennes_copies()
     dest = backup()
     try:
         if nextcloud.sauvegarde_quotidienne(dest):
@@ -328,8 +328,16 @@ def verifier_restauration() -> None:
                 _meta_set(con, "restauration", "rattrapage")
 
 
+def _compresser_au_demarrage() -> None:
+    n = compresser_anciennes_copies()
+    if n:
+        with db.session() as con:
+            db.log_sante(con, "INFO", "sauvegarde", f"{n} ancienne(s) copie(s) de sauvegarde compressée(s) (≈ 3 fois plus petites)")
+
+
 def run_forever() -> None:
     db.init()
+    threading.Thread(target=_compresser_au_demarrage, name="compression", daemon=True).start()
     lancer_amorcage_si_besoin()
     migrer_rapports_si_besoin()
     last_prog = 0.0

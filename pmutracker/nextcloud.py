@@ -196,13 +196,16 @@ def tester(r: Optional[dict] = None) -> str:
 
 
 def envoyer(chemin_db: str, r: Optional[dict] = None) -> str:
-    """Compresse la sauvegarde et l'envoie, puis ne garde que les `garder` plus récentes."""
+    """Envoie la sauvegarde (compressée si elle ne l'est pas déjà), puis ne garde que les `garder` plus récentes."""
     r = r or lire()
     nom = "pmu_" + time.strftime("%Y%m%d_%H%M") + ".db.gz"
     with tempfile.TemporaryDirectory() as tmp:
-        gz = os.path.join(tmp, nom)
-        with open(chemin_db, "rb") as fi, gzip.open(gz, "wb", compresslevel=6) as fo:
-            shutil.copyfileobj(fi, fo)
+        with open(chemin_db, "rb") as f:
+            deja_gz = f.read(2) == b"\x1f\x8b"
+        gz = chemin_db if deja_gz else os.path.join(tmp, nom)
+        if not deja_gz:
+            with open(chemin_db, "rb") as fi, gzip.open(gz, "wb", compresslevel=6) as fo:
+                shutil.copyfileobj(fi, fo)
         _creer_dossier(r)
         with open(gz, "rb") as f:
             code, _ = _req(r, "PUT", _dossier(r) + "/" + nom, data=f.read(), timeout=600)

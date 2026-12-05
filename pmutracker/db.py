@@ -117,6 +117,36 @@ def session(path: str = DB_PATH):
         con.close()
 
 
+def sauvegarde_gz(dest: str, source: str = DB_PATH) -> str:
+    """Copie cohérente de la base (API de sauvegarde SQLite, sûre pendant l'écriture), compressée en gzip dans
+    `dest`. Fichiers intermédiaires cachés (« . ») puis renommage : jamais de copie à moitié écrite sous le nom
+    final. La copie compressée est relue entièrement (somme de contrôle gzip) avant d'être validée."""
+    import gzip
+    import os
+    import shutil
+    dossier, nom = os.path.split(dest)
+    brut, part = os.path.join(dossier, f".{nom}.tmp"), os.path.join(dossier, f".{nom}.part")
+    try:
+        src, dst = sqlite3.connect(source, timeout=60), sqlite3.connect(brut)
+        try:
+            with dst:
+                src.backup(dst)
+        finally:
+            src.close()
+            dst.close()
+        with open(brut, "rb") as fi, gzip.open(part, "wb", compresslevel=6) as fo:
+            shutil.copyfileobj(fi, fo, 1024 * 1024)
+        with gzip.open(part, "rb") as f:            # contrôle : lève une erreur si le fichier est abîmé
+            while f.read(4 * 1024 * 1024):
+                pass
+        os.replace(part, dest)
+        return dest
+    finally:
+        for f in (brut, part):
+            if os.path.exists(f):
+                os.remove(f)
+
+
 def log_sante(con: sqlite3.Connection, niveau: str, source: str, message: str) -> None:
     import time
     con.execute("INSERT INTO sante(ts, niveau, source, message) VALUES (?,?,?,?)",

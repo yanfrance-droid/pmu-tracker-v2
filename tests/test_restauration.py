@@ -51,8 +51,12 @@ def test_cycle_complet_reprend_les_pronostics_recents(propre):
     assert _compte("courses") == 2                              # la copie est en place
     assert _compte("predictions") == 2                          # le pronostic figé récent est conservé
     assert bilan["repris"]["predictions"] == 1
-    securite = os.path.join(BACKUP_DIR, bilan["copie_securite"])
+    assert bilan["copie_securite"].endswith(".db.gz")           # copie de sécurité compressée
+    securite = os.path.join(os.path.dirname(dossier), "securite.db")
+    with gzip.open(os.path.join(BACKUP_DIR, bilan["copie_securite"]), "rb") as fi, open(securite, "wb") as fo:
+        fo.write(fi.read())
     assert _compte("courses", securite) == 3                    # on peut revenir en arrière
+    os.remove(securite)
     with db.session() as con:
         assert con.execute("SELECT valeur FROM meta WHERE cle='restauration'").fetchone()[0] == "a_rattraper"
     assert restauration.candidat() is None

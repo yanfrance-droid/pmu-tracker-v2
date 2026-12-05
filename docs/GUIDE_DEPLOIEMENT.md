@@ -88,12 +88,14 @@ sur la box). Tailscale ou un proxy authentifié uniquement.
 ## 5. Sauvegardes et restauration
 
 **Automatique, chaque nuit à 03:00 :**
-1. copie de la base dans le volume (`/data/backups`, 7 copies) : protège contre une erreur ou une base abîmée ;
+1. copie compressée de la base dans le volume (`/data/backups`, 7 copies) : protège contre une erreur ou une base abîmée ;
 2. copie compressée de la base et du modèle **hors du volume**, dans `PMU_SAUVEGARDE_DOSSIER` (30 copies) :
    protège contre la perte du volume. Par défaut `./sauvegardes/quotidiennes` à côté de l'appli.
 
 **« N copies gardées »** = les N dernières nuits, pas N jours de courses : **chaque copie contient tout l'historique**
-(≈ 55 Mo compressés par année d'historique : 30 copies ≈ 1,7 Go la 1ʳᵉ année, ≈ 3,3 Go la 2ᵉ). Une seule copie suffit
+(≈ 55 Mo compressés par année d'historique : 30 copies ≈ 1,7 Go la 1ʳᵉ année, ≈ 3,3 Go la 2ᵉ ; les 7 copies du volume
+≈ 0,4 Go la 1ʳᵉ année). Toutes les copies sont compressées (gzip, sans perte) et relues après écriture pour vérifier
+qu'elles sont intactes. Une seule copie suffit
 pour restaurer ; les autres servent à revenir en arrière.
 
 **Ce qui n'est sauvegardé que dans le volume** : l'archive brute `raw/` (réponses PMU d'origine, ≈ 190 Mo/an). Elle
@@ -141,7 +143,7 @@ dossier Nextcloud (récupérée par le serveur). Déroulé :
    décrite à côté de la base actuelle ; rien n'est modifié avant confirmation ;
 2. à la confirmation : les pronostics figés, sélections figées et instantanés de cotes **plus récents** que la copie
    sont repris de la base actuelle (données réelles impossibles à recréer), une **copie de sécurité**
-   `avant_restauration_AAAAMMJJ_HHMM.db` est faite (les 2 dernières sont gardées et apparaissent dans la liste : c'est
+   `avant_restauration_AAAAMMJJ_HHMM.db.gz` est faite (les 2 dernières sont gardées et apparaissent dans la liste : c'est
    le moyen d'annuler), puis la base est remplacée sans arrêter l'appli ;
 3. le collecteur recharge les jours manquants depuis l'archive brute (sinon les retélécharge), réentraîne le modèle et
    reconstitue le suivi ; l'avancement s'affiche dans Santé.

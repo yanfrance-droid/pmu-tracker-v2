@@ -3,6 +3,15 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.15] — 2026-12-05
+### Modifié
+- Les 7 copies de la nuit gardées dans le volume et les copies de sécurité avant restauration sont désormais
+  **compressées** comme les autres (≈ 55 Mo au lieu de ≈ 166 Mo par année d'historique : ≈ 0,8 Go libérés la 1ʳᵉ
+  année). Chaque copie compressée est relue en entier (somme de contrôle) avant d'être validée.
+- Les anciennes copies non compressées sont converties automatiquement au démarrage du collecteur (l'original n'est
+  effacé qu'après contrôle).
+- Une seule compression par nuit : la même copie sert au volume, au dossier externe et à Nextcloud.
+
 ## [2.0.14] — 2026-12-05
 ### Ajouté
 - Onglet Santé : **♻️ Restaurer une sauvegarde**, sans ligne de commande. Sources : fichier de l'appareil, copies de la

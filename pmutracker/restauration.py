@@ -237,14 +237,7 @@ def _reprendre_recent(chemin_candidat: str) -> dict:
 
 
 def _copie_securite() -> str:
-    dest = os.path.join(BACKUP_DIR, f"avant_restauration_{time.strftime('%Y%m%d_%H%M')}.db")
-    src, dst = sqlite3.connect(DB_PATH, timeout=60), sqlite3.connect(dest)
-    try:
-        with dst:
-            src.backup(dst)
-    finally:
-        src.close()
-        dst.close()
+    dest = db.sauvegarde_gz(os.path.join(BACKUP_DIR, f"avant_restauration_{time.strftime('%Y%m%d_%H%M')}.db.gz"))
     anciennes = sorted(n for n in os.listdir(BACKUP_DIR) if n.startswith("avant_restauration_"))
     for n in anciennes[:-SECURITE_GARDER]:
         os.remove(os.path.join(BACKUP_DIR, n))

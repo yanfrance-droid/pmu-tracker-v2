@@ -47,3 +47,21 @@ def test_sauvegarde_a_telecharger(base, tmp_path):
     con.close()
     racine = os.path.dirname(base)                                            # dossier temporaire effacé
     assert not [d for d in os.listdir(racine) if d.startswith("telechargement_")]
+
+
+def test_copies_du_volume_compressees(base):
+    import gzip
+    import os
+    import sqlite3
+    from pmutracker.config import BACKUP_DIR
+    for n in os.listdir(BACKUP_DIR):
+        os.remove(os.path.join(BACKUP_DIR, n))
+    ancienne = os.path.join(BACKUP_DIR, "pmu_20261201_0300.db")       # copie d'une ancienne version
+    sqlite3.connect(ancienne).close()
+    collector.backup()
+    assert collector.compresser_anciennes_copies() == 1
+    noms = sorted(os.listdir(BACKUP_DIR))
+    assert all(n.endswith(".db.gz") for n in noms) and len(noms) == 2   # aucun fichier intermédiaire laissé
+    for n in noms:
+        with gzip.open(os.path.join(BACKUP_DIR, n), "rb") as f:
+            assert f.read(16).startswith(b"SQLite format 3")
