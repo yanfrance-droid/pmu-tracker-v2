@@ -34,8 +34,9 @@ DEFERRE_PARTIEL = {"DA", "DP", "PA-DP", "DA-PP"}
 def premier_d4(ferrure_du_jour: Optional[str], ferrures_passees: list) -> bool:
     """Déferré des 4 pieds aujourd'hui, jamais vu D4 dans ses courses connues (au moins une connue)."""
     return ferrure_du_jour == "D4" and len(ferrures_passees) > 0 and "D4" not in ferrures_passees
-# Variables "fondamentales" (sans le marché)
-FEATURES_SANS_MARCHE = [f for f in FEATURES if f != "log_p_marche"]
+# Variables "fondamentales" (sans le marché : ni la cote, ni son mouvement) → note historique
+VARIABLES_MARCHE = ("log_p_marche", "mouvement_cote")
+FEATURES_SANS_MARCHE = [f for f in FEATURES if f not in VARIABLES_MARCHE]
 
 
 def shrink(succ: float, n: float, prior: float, k: float) -> float:

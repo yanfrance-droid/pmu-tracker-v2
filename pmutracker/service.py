@@ -222,6 +222,9 @@ def course_view(cid: str, refresh: bool = False) -> dict:
     mod = model.load()
     probas = model.predict(mod, c["groupe"], feats, cotes) if feats else {}
     statut_modele = ((mod or {}).get("groupes", {}).get(c["groupe"], {}) or {}).get("statut", "absent")
+    actifs_f = {n: f for n, f in feats.items() if n in {p["num"] for p in partants if p.get("statut") != "NON_PARTANT"}}
+    p_hist = model.predict_historique(mod, c["groupe"], actifs_f)
+    rang_hist = {n: i + 1 for i, n in enumerate(sorted(p_hist, key=lambda n: -p_hist[n]))}
     with db.session() as con:
         pr = con.execute("SELECT * FROM predictions WHERE course_id=?", (cid,)).fetchone()
         rap = [dict(r) for r in con.execute("SELECT type_pari, combinaison, dividende_1e FROM rapports WHERE course_id=? AND type_pari IN ('SIMPLE_GAGNANT','SIMPLE_PLACE','E_SIMPLE_GAGNANT','E_SIMPLE_PLACE')", (cid,))]
@@ -241,6 +244,8 @@ def course_view(cid: str, refresh: bool = False) -> dict:
             "cote": cote, "cote_tabac": p["cote_finale_tabac"], "cote_reference": p["cote_reference"],
             "evolution_pct": round(100 * (cote / p["cote_reference"] - 1), 1) if cote and p.get("cote_reference") else None,
             "p_marche": pk, "p_modele": pm, "proba": p_aff,
+            "p_historique": round(p_hist[p["num"]], 4) if p["num"] in p_hist else None,
+            "rang_historique": rang_hist.get(p["num"]),
             "esperance": round(pm * cote, 2) if pm is not None and cote else None,
             "explications": _explications(p, feats.get(p["num"], {}), fb, d) if p["statut"] != "NON_PARTANT" else None,
         })
@@ -254,6 +259,13 @@ def course_view(cid: str, refresh: bool = False) -> dict:
     for r in runners:
         r.setdefault("p_place", None)
     runners.sort(key=lambda x: (x["non_partant"], -(x["proba"] or 0)))
+    # rang selon le marché, pour repérer les chevaux que l'historique aime mais que les parieurs délaissent
+    par_cote = sorted([r for r in runners if not r["non_partant"] and r["cote"]], key=lambda r: r["cote"])
+    for i, r in enumerate(par_cote):
+        r["rang_marche"] = i + 1
+    for r in runners:
+        r.setdefault("rang_marche", None)
+        r["delaisse"] = bool(r["rang_historique"] and r["rang_historique"] <= 3 and r["rang_marche"] and r["rang_marche"] > 5)
     classes = [r for r in runners if not r["non_partant"] and r["proba"]]
     for r in runners:
         r["role"] = strategies.role(r) if r in classes else None
@@ -271,6 +283,7 @@ def course_view(cid: str, refresh: bool = False) -> dict:
         "partants": runners,
         "modele": {"statut": statut_modele, "version": (mod or {}).get("version"),
                    "message": _message_modele(statut_modele)},
+        "historique": _fiabilite_historique(mod, c["groupe"]),
         "prediction_figee": dict(pr) if pr else None,
         "rapports": rap,
         "cotes_mises_a_jour": datetime.fromtimestamp(maj).strftime("%H:%M:%S") if maj else None,
@@ -308,6 +321,15 @@ def ticket_proba(cid: str, type_pari: str, nums: list[int]) -> dict:
     res["propose"] = (type_pari in v["course"]["paris_proposes"]) if v["course"]["paris_proposes"] else None
     res["source"] = "modèle" if v["modele"]["statut"] == "adopte" else "cotes du marché"
     return res
+
+
+def _fiabilite_historique(mod: Optional[dict], groupe: str) -> Optional[dict]:
+    """Taux de réussite mesurés de la note historique (courses jamais vues), pour l'afficher honnêtement."""
+    g = ((mod or {}).get("historique") or {}).get("groupes", {}).get(groupe) or {}
+    if g.get("statut") != "ok":
+        return None
+    return {k: g.get(k) for k in ("test", "courses_test", "gagnant_historique", "gagnant_favori",
+                                  "place_historique", "place_favori", "hors_favoris")}
 
 
 def _message_modele(statut: str) -> str:

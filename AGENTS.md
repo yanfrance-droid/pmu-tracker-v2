@@ -15,7 +15,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/backfill.py` | téléchargement de l'historique |
 | `pmutracker/parsing.py`, `ingest.py`, `db.py` | lecture des réponses PMU → base SQLite `data/pmu.db` |
 | `pmutracker/features.py` | variables du modèle, historique **sans fuite** |
-| `pmutracker/model.py` | logit conditionnel par discipline, validation et adoption |
+| `pmutracker/model.py` | logit conditionnel par discipline, validation et adoption ; note historique (sans la cote) |
 | `pmutracker/arrivees.py` | placé, combinaisons, règles des paris (Harville escompté) |
 | `pmutracker/service.py` | vues programme / course, ticket, pronostics figés |
 | `pmutracker/bilan.py` | bilan réel sur pronostics figés |
@@ -36,6 +36,8 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 2. **Pronostics figés** : table `predictions` en `INSERT OR IGNORE`, jamais après `depart_ts`, jamais réécrits.
 3. **Adoption du modèle** : seulement si l'IC 95 % du gain de log-vraisemblance face au marché, sur les 30 % de
    courses les plus récentes, est > 0. Sinon `non_adopte` → probabilités du marché. Ne pas assouplir ce critère.
+   La **note historique** (sans la cote) est un avis affiché à côté, toujours avec sa fiabilité mesurée ; elle ne doit
+   jamais remplacer silencieusement les probabilités affichées ni contenir une variable de marché.
 4. **Paris** : ne proposer que les paris listés par le PMU pour la course ; règles dans la base de connaissances.
 5. **API PMU** (`turfinfo.api.pmu.fr`, non officielle) : toujours passer par `pmutracker/api.py`.
    `dividendePourUnEuro` et gains en centimes. `nombrePlaces` ≠ podium.

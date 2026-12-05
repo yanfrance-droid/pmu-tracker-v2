@@ -93,6 +93,14 @@ variables standardisées.
   seul est **entièrement positif**. Sinon « non adopté » : l'appli affiche la probabilité du marché.
 - Réentraînement chaque lundi 04:30 et après tout rattrapage d'historique.
 
+**Note historique** (`model.note_historique`, `predict_historique`) : même logit conditionnel, entraîné **sans la cote
+ni son mouvement** (`FEATURES_SANS_MARCHE` = les 31 variables moins `log_p_marche` et `mouvement_cote`). Toujours
+affichée (c'est un avis, pas un remplaçant du marché), avec sa fiabilité mesurée sur les 30 % de courses récentes jamais
+vues : % de victoires et de top 3 de son n°1, comparés au favori, et résultats quand son n°1 n'est pas parmi les 3
+favoris. Badge **« Délaissé par les parieurs »** : top 3 de l'historique mais au-delà du 5ᵉ rang du marché.
+Elle ne change ni le classement, ni les rôles, ni les sélections (qui suivent le modèle adopté ou le marché).
+Premier essai (3,5 mois) : son n°1 gagne 27 % en trot et 20 % en plat, contre 36 % et 32 % pour le favori.
+
 **Sous-coté / Surcoté** : espérance `p_modèle × cote ≥ 1,15` (et p ≥ 5 %) / `≤ 0,8`. N'existent que si le modèle
 est adopté (avec les probabilités du marché, p × cote < 1 par construction).
 

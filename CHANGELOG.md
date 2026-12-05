@@ -3,6 +3,14 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.6] — 2026-12-05
+### Ajouté
+- **Note historique** de chaque cheval : chance de victoire calculée **sans regarder la cote** (forme, carrière,
+  jockey / entraîneur sur 90 jours, ferrure, distance, hippodrome, repos, musique), affichée sur la fiche avec son rang.
+- Bouton **« 📚 Ce que dit l'historique »** sur chaque course : classement selon l'historique comparé au rang du marché,
+  et fiabilité mesurée honnêtement sur des courses récentes jamais vues (comparée au favori).
+- Badge **« Délaissé par les parieurs »** : cheval du top 3 de l'historique mais au-delà du 5ᵉ rang du marché.
+
 ## [2.0.5] — 2026-12-05
 ### Corrigé (régression par rapport à l'appli d'origine)
 - Écran **« Favoris & mouvements du marché »** rétabli sur la page de chaque course : 🥇 Top 3 favoris (cote PMU.fr,

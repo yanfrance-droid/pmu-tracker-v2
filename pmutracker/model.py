@@ -21,7 +21,7 @@ import numpy as np
 
 from . import db
 from .config import MODEL_DIR
-from .features import FEATURES, FeatureBuilder, load_history
+from .features import FEATURES, FEATURES_SANS_MARCHE, FeatureBuilder, load_history
 
 GROUPES = ("TROT", "PLAT", "OBSTACLE")
 MIN_PARTANTS = 3
@@ -39,6 +39,7 @@ class Sample:
     gagnant: int           # index du gagnant
     sg: dict               # dividendes simple gagnant {num: div}
     sp: dict               # dividendes simple placé
+    top3: tuple = ()       # numéros des 3 premiers (arrivée officielle)
 
 
 def build_samples(con) -> list[Sample]:
@@ -64,7 +65,7 @@ def build_samples(con) -> list[Sample]:
             X = np.array([[feats[n][f] for f in FEATURES] for n in nums], dtype=float)
             out.append(Sample(c["course_id"], c["jour"], c["groupe"], c["pays"], nums, X,
                               np.array([cotes[n] for n in nums]), nums.index(arr[0]),
-                              rap[c["course_id"]]["SG"], rap[c["course_id"]]["SP"]))
+                              rap[c["course_id"]]["SG"], rap[c["course_id"]]["SP"], tuple(arr[:3])))
         fb.add_result(c, ps)
     return out
 
@@ -204,10 +205,76 @@ def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) ->
     if all_test:
         rapport["global"] = evaluate(all_test, all_probs)
     rapport["modeles"] = final
+    rapport["historique"] = note_historique(samples, test_fraction, verbose)
     from . import arrivees
     rapport["arrivees"] = arrivees.calibrer(con)
     rapport["version"] = time.strftime("%Y%m%d-%H%M")
     return rapport
+
+
+# ------------------------------------------------------------------ note historique (sans la cote)
+
+def note_historique(samples: list[Sample], test_fraction: float = 0.3, verbose: bool = True) -> dict:
+    """Modèle entraîné SANS la cote ni son mouvement : « ce que dit l'historique ».
+
+    Toujours fourni (c'est un avis, pas un remplaçant du marché), avec son taux de réussite mesuré
+    honnêtement sur les 30 % de courses les plus récentes, jamais vues à l'apprentissage, comparé au favori.
+    """
+    cols = [FEATURES.index(f) for f in FEATURES_SANS_MARCHE]
+    out = {"features": FEATURES_SANS_MARCHE, "groupes": {}}
+    for g in GROUPES:
+        S = [s for s in samples if s.groupe == g]
+        if len(S) < 200:
+            out["groupes"][g] = {"statut": "donnees_insuffisantes", "courses": len(S)}
+            continue
+        cut = int(len(S) * (1 - test_fraction))
+        tr, te = S[:cut], S[cut:]
+        mu, sd = _standardise(tr, cols)
+        b = fit(tr, cols, mu, sd)
+        top_h, top_f, plc_h, plc_f, top3_h_dans_top3 = [], [], [], [], []
+        surprises = []                          # 1er de l'historique hors des 3 favoris du marché
+        for s in te:
+            p = _softmax(((s.X[:, cols] - mu) / sd) @ b)
+            kh, kf = int(np.argmax(p)), int(np.argmin(s.cotes))
+            top_h.append(kh == s.gagnant)
+            top_f.append(kf == s.gagnant)
+            if s.top3:
+                plc_h.append(s.nums[kh] in s.top3)
+                plc_f.append(s.nums[kf] in s.top3)
+            rang_marche = int((s.cotes < s.cotes[kh]).sum()) + 1
+            if rang_marche > 3:
+                surprises.append((kh == s.gagnant, s.nums[kh] in s.top3 if s.top3 else None))
+        sp = [x for _, x in surprises if x is not None]
+        mu2, sd2 = _standardise(S, cols)
+        res = {
+            "statut": "ok",
+            "test": f"{te[0].jour} → {te[-1].jour} ({len(te)} courses)",
+            "courses_test": len(te),
+            "gagnant_historique": float(np.mean(top_h)),
+            "gagnant_favori": float(np.mean(top_f)),
+            "place_historique": float(np.mean(plc_h)) if plc_h else None,
+            "place_favori": float(np.mean(plc_f)) if plc_f else None,
+            "hors_favoris": {"courses": len(surprises),
+                             "gagnant": float(np.mean([w for w, _ in surprises])) if surprises else None,
+                             "place": float(np.mean(sp)) if sp else None},
+            "mu": mu2.tolist(), "sd": sd2.tolist(), "coef": fit(S, cols, mu2, sd2).tolist(),
+        }
+        out["groupes"][g] = res
+        if verbose:
+            print("HISTORIQUE", g, json.dumps({k: v for k, v in res.items() if k not in ("mu", "sd", "coef")}, ensure_ascii=False))
+    return out
+
+
+def predict_historique(modele: Optional[dict], groupe: str, feats: dict[int, dict]) -> dict[int, float]:
+    """Probabilités de victoire selon l'historique seul (sans la cote). {} si indisponible."""
+    h = (modele or {}).get("historique") or {}
+    m = h.get("groupes", {}).get(groupe) or {}
+    if m.get("statut") != "ok" or not feats:
+        return {}
+    nums = list(feats)
+    X = np.array([[feats[n].get(f, 0.0) for f in h["features"]] for n in nums], dtype=float)
+    p = _softmax(((X - np.array(m["mu"])) / np.array(m["sd"])) @ np.array(m["coef"]))
+    return {n: float(p[i]) for i, n in enumerate(nums)}
 
 
 # ------------------------------------------------------------------ persistance / prédiction

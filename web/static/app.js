@@ -137,11 +137,13 @@ async function renderCourse(refresh = false) {
     <div class="banner info" style="margin:0 0 10px">${esc(v.modele.message)}</div>
     <button class="btn ghost" id="btn-sel" style="margin:0 0 10px">🎯 Sélections par pari</button><div id="sel"></div>
     <button class="btn ghost" id="btn-marche" style="margin:0 0 10px">💡 Favoris & mouvements du marché</button><div id="marche"></div>
+    <button class="btn ghost" id="btn-histo" style="margin:0 0 10px">📚 Ce que dit l’historique</button><div id="histo"></div>
     ${v.partants.map((p) => horseCard(p, c, t)).join("")}
     <p class="muted">« Gagnant » : chance de victoire estimée ; « Placé » : chance de finir dans les places payées. « Sous-coté » : proba × cote ≥ 1,15 (le cheval rapporterait
       plus que son risque, d'après le modèle). Aucun pronostic n'est une garantie : jouez de façon responsable.</p>`;
   if ($("#btn-sel")) $("#btn-sel").onclick = () => renderSelections(c);
   $("#btn-marche").onclick = () => renderMarche(v);
+  $("#btn-histo").onclick = () => renderHistorique(v);
   document.querySelectorAll("[data-h]").forEach((el) => (el.onclick = (e) => {
     if (e.target.closest(".add")) return;
     const n = +el.dataset.h; st.open.has(n) ? st.open.delete(n) : st.open.add(n); renderCourseCached();
@@ -165,6 +167,33 @@ function renderCourseCached() { // re-rendu sans réseau
   window.scrollTo(0, scroll);
 }
 
+function renderHistorique(v) {
+  const box = $("#histo");
+  if (box.innerHTML) { box.innerHTML = ""; return; }
+  const h = v.historique;
+  const act = v.partants.filter((p) => !p.non_partant && p.p_historique != null)
+    .sort((a, b) => a.rang_historique - b.rang_historique);
+  if (!h || !act.length) {
+    box.innerHTML = `<div class="card"><div class="muted">Note historique pas encore disponible pour cette discipline
+      (elle est calculée au prochain entraînement, avec assez de courses connues).</div></div>`;
+    return;
+  }
+  const hf = h.hors_favoris || {};
+  box.innerHTML = `<div class="card">
+    <b>📚 Classement selon l’historique seul</b>
+    <div class="muted">Calculé <b>sans regarder la cote</b> : forme, régularité, carrière, jockey et entraîneur sur 90 jours,
+      ferrure, distance, hippodrome, repos, musique. Un avis à comparer à celui du marché, pas une certitude.</div>
+    ${act.slice(0, 6).map((p) => `<div class="marche-ligne"><b>${p.rang_historique}.</b> n°${p.num} ${esc(p.nom)}
+      · historique <b>${pct(p.p_historique)}</b> · cote ${p.cote ? p.cote.toFixed(1) : "–"}${p.rang_marche ? ` (${p.rang_marche}${p.rang_marche === 1 ? "er" : "e"} du marché)` : ""}
+      ${p.delaisse ? ' <span class="tag good">Délaissé par les parieurs</span>' : ""}</div>`).join("")}
+    <div class="banner info" style="margin:10px 0 0">Fiabilité mesurée sur ${h.courses_test} courses récentes jamais vues
+      (${esc(h.test || "")}) : le n°1 de l’historique a gagné <b>${pct(h.gagnant_historique)}</b> des courses
+      (favori du marché : ${pct(h.gagnant_favori)})${h.place_historique != null ? `, et fini dans les 3 premiers <b>${pct(h.place_historique)}</b>
+      (favori : ${pct(h.place_favori)})` : ""}.${hf.courses ? ` Quand il n’était pas parmi les 3 favoris (${hf.courses} courses), il a gagné
+      ${pct(hf.gagnant)}${hf.place != null ? ` et fini dans les 3 premiers ${pct(hf.place)}` : ""}.` : ""}</div>
+  </div>`;
+}
+
 function horseCard(p, c, t) {
   const sel = t && t.nums.includes(p.num);
   const value = p.esperance != null && p.esperance >= 1.15 && (p.p_modele || 0) >= 0.05 ? '<span class="tag good">Sous-coté</span>'
@@ -182,7 +211,8 @@ function horseCard(p, c, t) {
         ${p.role ? `<div class="role">${esc(p.role)}</div>` : ""}
         <div class="muted">${esc(p.jockey || "")}${p.ferrure ? " · " + esc(p.ferrure) : ""}${p.poids ? " · " + p.poids + " kg" : ""}${p.corde && c.groupe === "PLAT" ? " · corde " + p.corde : ""}</div>
         ${p.non_partant ? "" : `<div class="bar"><i style="width:${Math.min(100, (p.proba || 0) * 100 * 2)}%"></i></div>
-        <div class="muted">Gagnant <b>${pct(p.proba)}</b> · Placé <b>${pct(p.p_place)}</b>${p.p_modele != null ? ` · marché ${pct(p.p_marche)}` : ""} ${value} ${evo} ${res}</div>`}
+        <div class="muted">Gagnant <b>${pct(p.proba)}</b> · Placé <b>${pct(p.p_place)}</b>${p.p_modele != null ? ` · marché ${pct(p.p_marche)}` : ""} ${value} ${evo} ${res}</div>
+        ${p.p_historique != null ? `<div class="muted">📚 Historique <b>${pct(p.p_historique)}</b> (${p.rang_historique}${p.rang_historique === 1 ? "er" : "e"})${p.delaisse ? ' <span class="tag good">Délaissé par les parieurs</span>' : ""}</div>` : ""}`}
       </div>
       <div class="cote"><b>${p.cote ? p.cote.toFixed(1) : "–"}</b><span class="muted">${p.cote_tabac ? "tabac " + p.cote_tabac.toFixed(1) : ""}</span></div>
       ${p.non_partant ? "" : `<button class="add ${sel ? "on" : ""}" data-n="${p.num}" aria-label="Ajouter au ticket">${sel ? "✓" : "+"}</button>`}
