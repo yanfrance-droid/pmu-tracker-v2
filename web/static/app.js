@@ -6,6 +6,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const pct = (p) => (p == null ? "–" : p > 0 && p < 0.001 ? "< 0,1 %"
   : (p * 100).toFixed(p < 0.01 ? 2 : p < 0.1 ? 1 : 0).replace(".", ",") + " %");
 const euros = (x) => (x == null ? "–" : (x >= 0 ? "+" : "") + x.toFixed(2) + " €");
+// « pour 100 € joués, x € récupérés » : plus parlant qu'un rendement en %
+const sur100 = (r) => (r == null ? "–" : `<span class="${r >= 0 ? "pos" : "neg"}">${Math.round(100 * (1 + r))} €</span>`);
+const sur100Txt = (r) => (r == null ? "–" : `${Math.round(100 * (1 + r))} €`);
+const foisSur100 = (t) => (t == null ? "–" : `${Math.round(t * 100)} fois sur 100`);
 const roiTxt = (r) => (r == null ? "–" : `<span class="${r >= 0 ? "pos" : "neg"}">${r >= 0 ? "+" : ""}${(r * 100).toFixed(1)} %</span>`);
 const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
@@ -380,9 +384,30 @@ async function remplirProbaTicket(el, t) {
 }
 
 // ---------------------------------------------------------------- écran : bilan
+function verdictBilan(b) {
+  const a = b.strategies.modele, f = b.strategies.favori;
+  if (!a.mises) return `<div class="card large"><b>En résumé</b><div class="muted" style="margin-top:4px">Aucune course
+    terminée sur cette période : le bilan se remplit tout seul au fil des arrivées.</div></div>`;
+  const ecart = (a.roi_simple_gagnant ?? 0) - (f.roi_simple_gagnant ?? 0);
+  const peu = a.mises < 300;
+  const [voyant, phrase] = peu ? ["⏳", "Trop tôt pour conclure : il faut au moins 300 courses pour que le hasard ne fausse pas tout."]
+    : ecart > 0.02 ? ["🟢", "Sur cette période, l’appli fait <b>mieux</b> que le favori."]
+    : ecart < -0.02 ? ["🔴", "Sur cette période, l’appli fait <b>moins bien</b> que le favori."]
+    : ["🟡", "Sur cette période, l’appli fait <b>à peu près pareil</b> que le favori."];
+  return `<div class="card large verdict"><b>En résumé ${voyant}</b>
+    <div style="margin-top:6px">${phrase}</div>
+    <ul>
+      <li>Le cheval n°1 de l’appli a gagné <b>${foisSur100(a.taux_gagnant)}</b> ; le favori du PMU <b>${foisSur100(f.taux_gagnant)}</b>.</li>
+      <li>En misant 1 € gagnant à chaque course : pour 100 € joués, l’appli en aurait rendu <b>${sur100Txt(a.roi_simple_gagnant)}</b>,
+        le favori <b>${sur100Txt(f.roi_simple_gagnant)}</b>.</li>
+    </ul>
+    <div class="muted">Récupérer moins de 100 € pour 100 € joués est normal : le PMU garde 15 à 30 % des mises.
+      Ce qui compte, c’est de faire mieux que le favori.</div></div>`;
+}
+
 async function renderBilan(jours = st.bilanJours ?? 30) {
   st.bilanJours = jours;
-  setHeader("Bilan réel", false);
+  setHeader("Bilan : l’appli tombe-t-elle juste ?", false);
   loading();
   let b;
   try { b = await getJSON(`/api/bilan${jours ? "?jours=" + jours : ""}`); } catch (e) { return showError(e); }
@@ -391,27 +416,32 @@ async function renderBilan(jours = st.bilanJours ?? 30) {
     const s = S[k];
     return `<div class="card"><div style="font-weight:800">${titre}</div><div class="muted">${aide}</div>
       <div class="grid3" style="margin-top:8px">
-        <div class="stat"><b>${s.mises}</b>paris</div>
-        <div class="stat"><b>${s.taux_gagnant == null ? "–" : (s.taux_gagnant * 100).toFixed(0) + " %"}</b>gagnants</div>
-        <div class="stat"><b>${roiTxt(s.roi_simple_gagnant)}</b>rendement</div></div>
-      <div class="muted" style="margin-top:6px">Résultat pour 1 € par pari en simple gagnant : <b>${euros(s.resultat_euros_sg)}</b>
-        · simple placé : ${roiTxt(s.roi_simple_place)}</div></div>`;
+        <div class="stat"><b>${s.mises}</b>courses jouées</div>
+        <div class="stat"><b>${s.taux_gagnant == null ? "–" : Math.round(s.taux_gagnant * 100) + " %"}</b>gagnées</div>
+        <div class="stat"><b>${sur100(s.roi_simple_gagnant)}</b>rendus pour 100 €</div></div>
+      <div class="muted" style="margin-top:6px">Placé (dans les places payées) : ${s.taux_place == null ? "–" : Math.round(s.taux_place * 100) + " %"} des courses,
+        ${sur100Txt(s.roi_simple_place)} rendus pour 100 € joués placé.</div></div>`;
   };
+  const vert = (n, d) => (n != null && d.arrivee[0] === n ? ` class="pos"` : "");
   $("#view").innerHTML = `
     <div class="chips">${[[7, "7 jours"], [30, "30 jours"], [90, "90 jours"], [0, "Tout"]].map(([j, l]) =>
       `<button class="chip ${j === jours ? "active" : ""}" data-j="${j}">${l}</button>`).join("")}</div>
-    <div class="banner info" style="margin:0 0 10px">Pronostics enregistrés automatiquement 3 min avant chaque départ,
-      jamais modifiés ensuite, puis comparés aux rapports officiels PMU. ${b.courses_evaluees} course(s) évaluée(s),
-      ${b.en_attente} en attente d'arrivée.</div>
-    ${b.avertissement ? `<div class="banner warn" style="margin:0 0 10px">${esc(b.avertissement)}</div>` : ""}
+    <details class="aide"><summary>Comment lire cette page ?</summary>
+      <p>C’est le <b>carnet de notes</b> de l’appli, pas la course que vous regardez. Trois minutes avant chaque départ,
+        l’appli note son pronostic (sans que vous ayez rien à faire, et sans pouvoir le changer ensuite). Après l’arrivée,
+        elle le compare au résultat et aux vrais rapports du PMU, comme si on avait misé 1 € à chaque fois. Aucun jeu réel.</p>
+      <p>On la compare au <b>favori du PMU</b> (la plus petite cote) : c’est ce que ferait quelqu’un sans appli.</p></details>
     <div class="grille trois">
-    ${bloc("modele", "🎯 Choix de l'appli", "Le cheval de plus forte probabilité")}
-    ${bloc("favori", "⭐ Favori du PMU (référence)", "La cote la plus basse au même moment")}
-    ${bloc("value", "💎 Chevaux sous-cotés", "On ne joue que si proba × cote ≥ 1,15")}
+    ${verdictBilan(b)}
+    ${bloc("modele", "🎯 Le n°1 de l’appli", "On mise sur le cheval que l’appli classe premier.")}
+    ${bloc("favori", "⭐ Le favori du PMU (pour comparer)", "On mise sur la plus petite cote, au même moment.")}
+    ${bloc("value", "💎 Les chevaux sous-cotés", "On ne mise que si la cote paie nettement plus que la chance estimée par l’appli.")}
     </div>
-    <div class="card"><b>Dernières courses</b><table><tr><th>Course</th><th>Appli</th><th>Favori</th><th>Arrivée</th></tr>
-      ${b.detail.slice(0, 40).map((d) => `<tr><td>${esc(d.jour.slice(5))} ${esc(d.course)}</td><td>${d.modele ?? "–"}</td>
-        <td>${d.favori ?? "–"}</td><td>${d.arrivee.join("-")}</td></tr>`).join("")}</table></div>
+    <div class="muted" style="margin:0 4px 10px">${b.courses_evaluees} course(s) comptée(s)${b.en_attente ? `, ${b.en_attente} en attente d’arrivée` : ""}.</div>
+    <div class="card"><b>Dernières courses</b> <span class="muted">(en vert : il a gagné)</span>
+      <table><tr><th>Course</th><th>N°1 appli</th><th>Favori</th><th>Arrivée</th></tr>
+      ${b.detail.slice(0, 40).map((d) => `<tr><td>${esc(d.jour.slice(5))} ${esc(d.course)}</td><td${vert(d.modele, d)}>${d.modele ?? "–"}</td>
+        <td${vert(d.favori, d)}>${d.favori ?? "–"}</td><td>${d.arrivee.join("-")}</td></tr>`).join("")}</table></div>
     <div id="suivi"></div>`;
   document.querySelectorAll("[data-j]").forEach((x) => (x.onclick = () => renderBilan(+x.dataset.j || 0)));
   renderSuivi();
@@ -454,32 +484,36 @@ async function renderSuivi(reutiliser = false) {
       <div class="grid3" style="margin-top:8px">
         <div class="stat"><b>${x.courses}</b>courses</div>
         <div class="stat"><b>${pct(x.taux)}</b>touchées</div>
-        <div class="stat"><b>${roiTxt(x.rendement)}</b>rendement</div></div>
-      <div class="muted" style="margin-top:6px">Mêmes paris sur les favoris PMU : touchés ${pct(f.taux)}, rendement ${roiTxt(f.rendement)}
-        · Résultat pour 1 € par combinaison : <b>${euros(x.resultat)}</b> (contre ${euros(f.resultat)})</div>
+        <div class="stat"><b>${sur100(x.rendement)}</b>rendus pour 100 €</div></div>
+      <div class="muted" style="margin-top:6px">Le même pari avec les favoris : touché ${pct(f.taux)}, ${sur100Txt(f.rendement)} rendus pour 100 €.
+        ${x.rendement != null && f.rendement != null ? (sur100Txt(x.rendement) === sur100Txt(f.rendement) ? "<b>Pareil que les favoris.</b>"
+          : x.rendement > f.rendement ? "<b>Mieux que les favoris.</b>" : "<b>Moins bien que les favoris.</b>") : ""}</div>
       ${open ? `<div class="details">
         ${courbeSVG(x.courbe)}
-        <b>Par degré de confiance de la course</b><table><tr><th></th><th>Courses</th><th>Touchées</th><th>Rendement</th></tr>
-          ${Object.entries(x.par_voyant).map(([v, r]) => `<tr><td>${esc(v)}</td><td>${r.courses}</td><td>${pct(r.taux)}</td><td>${roiTxt(r.rendement)}</td></tr>`).join("")}</table>
+        <div class="muted">Courbe : ce que vous auriez gagné ou perdu au total, course après course, en misant 1 € par combinaison.</div>
+        <b>Selon le degré de confiance de la course</b><table><tr><th></th><th>Courses</th><th>Touchées</th><th>Pour 100 €</th></tr>
+          ${Object.entries(x.par_voyant).map(([v, r]) => `<tr><td>${esc(v)}</td><td>${r.courses}</td><td>${pct(r.taux)}</td><td>${sur100(r.rendement)}</td></tr>`).join("")}</table>
         ${Object.keys(x.niveaux).length ? `<b>Ce qui a été touché</b><ul>${Object.entries(x.niveaux).map(([k, n]) =>
           `<li>${esc(k)} : ${n} fois</li>`).join("")}</ul>` : ""}
-        ${x.ic95_rendement ? `<div class="muted">Marge d’incertitude du rendement (95 %) : ${roiTxt(x.ic95_rendement[0])} à ${roiTxt(x.ic95_rendement[1])}.
-          ${x.ic95_rendement[0] > 0 ? "Gain prouvé sur cette période." : x.ic95_rendement[1] < 0 ? "Perte prouvée sur cette période." : "Pas d’écart prouvé : le hasard peut l’expliquer."}</div>` : ""}
+        ${x.ic95_rendement ? `<div class="muted">${x.ic95_rendement[0] > 0 ? "✅ Gagnant de façon sûre sur cette période (pas seulement de la chance)."
+          : x.ic95_rendement[1] < 0 ? "❌ Perdant de façon sûre sur cette période."
+          : "❔ Impossible de trancher : avec ce nombre de courses, le hasard peut suffire à expliquer le résultat."}
+          (Fourchette probable pour 100 € joués : ${sur100Txt(x.ic95_rendement[0])} à ${sur100Txt(x.ic95_rendement[1])}.)</div>` : ""}
       </div>` : '<div class="muted" style="margin-top:4px">Toucher pour voir la courbe et le détail</div>'}
     </div>`;
   };
   box.innerHTML = `
-    <h3 style="margin:16px 4px 6px">🎯 Fiabilité des sélections par pari</h3>
-    ${chips("suiviSource", [["direct", "En direct"], ["reconstitue", "Reconstitué"]])}
+    <h3 style="margin:16px 4px 6px">🎯 Les sélections par pari ont-elles marché ?</h3>
+    ${chips("suiviSource", [["direct", "Depuis l’installation"], ["reconstitue", "Mois passés (recalculés)"]])}
     ${chips("suiviGroupe", [["", "Toutes"], ["TROT", "Trot"], ["PLAT", "Plat"], ["OBSTACLE", "Obstacle"]])}
     <div class="banner info" style="margin:0 0 10px">${st.suiviSource === "direct"
-      ? "Sélections enregistrées automatiquement 3 min avant chaque départ, jamais modifiées, puis comparées à l’arrivée et aux rapports officiels."
-      : `Sélections <b>reconstituées</b> sur des courses que le modèle n’avait jamais vues${rc ? ` (depuis le ${esc(rc.debut)}, ${rc.courses} courses)` : ""} :
-         historique arrêté à la veille, cotes au départ. Le mouvement de cote du matin n’est pas toujours connu pour le passé.`}
-      Rendement théorique pour 1 € par combinaison, sans aucun jeu réel. ${s.courses_evaluees} course(s) évaluée(s)${s.du ? ` du ${esc(s.du)} au ${esc(s.au)}` : ""}${s.en_attente ? `, ${s.en_attente} en attente d’arrivée` : ""}.</div>
+      ? "Les sélections de chaque course (Quinté+, Tiercé, Couplé…) sont notées 3 min avant le départ, puis comparées à l’arrivée et aux vrais rapports."
+      : `Les sélections ont été <b>recalculées</b> sur des courses passées que l’appli n’avait jamais vues${rc ? ` (depuis le ${esc(jourFr(rc.debut))}, ${rc.courses} courses)` : ""},
+         comme si elle avait joué ces jours-là, sans connaître la suite. Utile pour juger dès le premier jour.`}
+      Comme si on misait 1 € par combinaison, sans aucun jeu réel. ${s.courses_evaluees} course(s) évaluée(s)${s.du ? ` du ${esc(jourFr(s.du))} au ${esc(jourFr(s.au))}` : ""}${s.en_attente ? `, ${s.en_attente} en attente d’arrivée` : ""}.</div>
     ${s.avertissement ? `<div class="banner warn" style="margin:0 0 10px">${esc(s.avertissement)}</div>` : ""}
     ${s.selections.length ? `<div class="grille">${s.selections.map(ligne).join("")}</div>` : `<div class="card muted">${st.suiviSource === "direct"
-      ? "Pas encore de sélection figée avec son arrivée : le suivi en direct démarre avec le collecteur. Voir « Reconstitué » pour le passé."
+      ? "Pas encore de sélection figée avec son arrivée : le suivi en direct démarre avec le collecteur. Voir « Mois passés (recalculés) »."
       : "Pas encore de reconstitution : elle est calculée après chaque entraînement du modèle."}</div>`}`;
   box.querySelectorAll("[data-suiviSource]").forEach((b) => (b.onclick = () => { st.suiviSource = b.dataset.suivisource; renderSuivi(); }));
   box.querySelectorAll("[data-suiviGroupe]").forEach((b) => (b.onclick = () => { st.suiviGroupe = b.dataset.suivigroupe; renderSuivi(); }));
@@ -501,6 +535,28 @@ const bandeauxRattrapage = (s) => `
     l’historique en cours : ${esc(s.historique.progression || "")} jours. L’appli fonctionne déjà (probabilités du marché) ;
     le modèle sera entraîné automatiquement à la fin.</div>`) : ""}`;
 
+const DISCIPLINE = { TROT: "Trot", PLAT: "Plat", OBSTACLE: "Obstacle (haies, steeple, cross)" };
+function modeleGroupe(k, v) {
+  const etat = v.statut === "adopte" ? "✅ L’appli calcule ses propres chances"
+    : v.statut === "non_adopte" ? "📊 Chances tirées des cotes (la formule n’a pas prouvé qu’elle faisait mieux)"
+    : v.statut === "donnees_insuffisantes" ? "📊 Chances tirées des cotes (pas encore assez de courses pour tester)" : esc(v.statut);
+  let n1 = "";
+  if (v.gagnant_modele != null) {
+    const mieux = v.gagnant_modele > v.gagnant_favori + 0.005, pire = v.gagnant_modele < v.gagnant_favori - 0.005;
+    n1 = `<div class="muted">Sur ${v.courses ? v.courses.toLocaleString("fr-FR") + " " : ""}courses récentes : le n°1 de l’appli a gagné
+      <b>${foisSur100(v.gagnant_modele)}</b>, le favori <b>${foisSur100(v.gagnant_favori)}</b>.
+      Pour 100 € misés gagnant : <b>${sur100Txt(v.roi_sg_modele?.roi)}</b> rendus avec l’appli, <b>${sur100Txt(v.roi_sg_favori?.roi)}</b> avec le favori.</div>
+      ${v.statut === "adopte" && !mieux ? `<div class="muted">👉 Ses chances sont plus justes pour l’ensemble des chevaux, mais son n°1 ne
+        gagne ${pire ? "pas aussi souvent" : "pas plus souvent"} que le favori.</div>` : ""}
+      ${v.statut !== "adopte" && mieux ? `<div class="muted">👉 Son n°1 a un peu mieux fait que le favori, mais l’écart reste trop faible
+        pour être sûr que ce n’est pas de la chance.</div>` : ""}
+      <details style="margin-top:2px"><summary class="muted" style="cursor:pointer">Détails techniques</summary>
+        <div class="muted">Test du ${esc(v.test || "")} : gagnant ${(v.gagnant_modele * 100).toFixed(1)} % (favori ${(v.gagnant_favori * 100).toFixed(1)} %),
+          rendement ${roiTxt(v.roi_sg_modele?.roi)} (favori ${roiTxt(v.roi_sg_favori?.roi)}).</div></details>`;
+  }
+  return `<div style="margin-top:10px"><b>${esc(DISCIPLINE[k] || k)}</b> : ${etat}${n1}</div>`;
+}
+
 // ---------------------------------------------------------------- écran : santé (ce qu'on regarde)
 async function renderSante() {
   setHeader("Santé de l'appli", false);
@@ -521,12 +577,13 @@ async function renderSante() {
         <div class="stat"><b>${s.base.du ? jourFr(s.base.du).slice(0, 5) + "→" + jourFr(s.base.au).slice(0, 5) : "–"}</b>période</div></div>
       <div class="muted" style="margin-top:6px">${s.base.du ? `Du ${jourFr(s.base.du)} au ${jourFr(s.base.au)}. ` : ""}Rien n’est jamais
         effacé : l’historique grandit d’environ 350 Mo par an. Sauvegardes : onglet 💾 Sauvegarde.</div></div>
-    <div class="card"><b>Modèle ${esc(m.version || "")}</b>
-      ${m.statut === "absent" ? '<div class="muted">Pas encore entraîné : les probabilités affichées sont celles du marché (cotes). Le collecteur l’entraîne automatiquement.</div>' : ""}
-      ${Object.entries(g).map(([k, v]) => `<div style="margin-top:8px"><b>${esc(k)}</b> :
-        ${v.statut === "adopte" ? '<span class="tag good">Adopté</span>' : v.statut === "non_adopte" ? '<span class="tag bad">Non adopté (marché utilisé)</span>' : v.statut === "donnees_insuffisantes" ? '<span class="tag">Pas assez de courses (marché utilisé)</span>' : `<span class="tag">${esc(v.statut)}</span>`}
-        ${v.gagnant_modele != null ? `<div class="muted">Test sur ${esc(v.test || v.courses + " courses")} : gagnant ${(v.gagnant_modele * 100).toFixed(1)} % (favori ${(v.gagnant_favori * 100).toFixed(1)} %),
-          rendement ${roiTxt(v.roi_sg_modele?.roi)} (favori ${roiTxt(v.roi_sg_favori?.roi)})</div>` : ""}</div>`).join("")}
+    <div class="card"><b>Le calcul des chances (modèle)</b>
+      <div class="muted" style="margin-top:4px">La formule de l’appli mélange la cote, la forme, le jockey, la ferrure… Chaque lundi,
+        elle est retestée sur les 3 derniers mois de courses (qu’elle n’a pas apprises). Elle n’est utilisée que si ses chances
+        sont plus justes que celles des cotes ; sinon l’appli affiche les chances des cotes.</div>
+      ${m.statut === "absent" ? '<div class="muted" style="margin-top:6px">Pas encore de formule : les chances affichées viennent des cotes. Le collecteur la calcule automatiquement.</div>' : ""}
+      ${Object.entries(g).map(([k, v]) => modeleGroupe(k, v)).join("")}
+      ${m.version ? `<div class="muted" style="margin-top:8px">Dernier test : ${esc(m.version.slice(6, 8) + "/" + m.version.slice(4, 6) + " à " + m.version.slice(9, 11) + "h" + m.version.slice(11, 13))}.</div>` : ""}
     </div>
     <div class="card large"><b>Journal</b><table class="journal">${(s.journal || []).map((j) =>
       `<tr><td>${new Date(j.ts).toLocaleString("fr-FR")}</td><td>${esc(j.niveau)}</td><td>${esc(j.message)}</td></tr>`).join("") || "<tr><td>Rien à signaler</td></tr>"}</table></div>

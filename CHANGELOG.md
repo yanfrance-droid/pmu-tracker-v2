@@ -3,6 +3,19 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.20] — 2026-12-05
+### Modifié
+- **Bilan réécrit en langage simple** : rappel « Comment lire cette page ? » (carnet de notes des courses passées,
+  pas la course en cours), carte **En résumé** 🟢/🟡/🔴/⏳ (« l'appli fait mieux / pareil / moins bien que le
+  favori »), chiffres en « x fois sur 100 » et « x € rendus pour 100 € joués » au lieu de rendements en %, gagnants
+  en vert dans les dernières courses. Sélections par pari : « Depuis l'installation » / « Mois passés (recalculés) »,
+  « mieux / pareil / moins bien que les favoris », verdict ✅/❌/❔ expliqué, dates en français.
+- **Santé, cadre « Le calcul des chances (modèle) »** : explication de ce qu'est le modèle, « ✅ L'appli calcule ses
+  propres chances » / « 📊 Chances tirées des cotes » au lieu de « Adopté / Non adopté », résultats en phrases, ligne 👉
+  quand le n°1 ne fait pas mieux que le favori malgré l'adoption, chiffres bruts repliés dans « Détails techniques ».
+- Message du modèle sur la page d'une course reformulé.
+- Mode d'emploi : sections Bilan et Santé réécrites.
+
 ## [2.0.19] — 2026-12-05
 ### Documentation
 - Mode d'emploi, page d'une course : bandeau « ⏳ Cotes pas encore publiées » (chances « – », classement par

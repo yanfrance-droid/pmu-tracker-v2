@@ -387,11 +387,11 @@ def _fiabilite_historique(mod: Optional[dict], groupe: str) -> Optional[dict]:
 
 def _message_modele(statut: str) -> str:
     if statut == "adopte":
-        return "Probabilités du modèle (validé : il prédit mieux que le marché sur des courses jamais vues)."
+        return "Chances calculées par l’appli (sa formule a fait mieux que les cotes sur des courses qu’elle n’avait jamais vues)."
     if statut == "non_adopte":
-        return ("Le modèle ne fait pas mieux que le marché sur cette discipline : les probabilités affichées sont "
-                "celles du marché (cotes). Les statistiques restent indicatives.")
-    return "Pas encore de modèle entraîné : probabilités du marché (cotes)."
+        return ("Chances tirées des cotes : pour cette discipline, la formule de l’appli n’a pas prouvé qu’elle faisait "
+                "mieux. L’avis 📚 Historique reste indicatif.")
+    return "Chances tirées des cotes (la formule de l’appli n’est pas encore calculée)."
 
 
 # ------------------------------------------------------------------ prédiction figée (bilan)
