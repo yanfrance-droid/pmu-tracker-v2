@@ -287,3 +287,29 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
   Le collecteur garde `retries=3, timeout=15`.
 - Repères serveur (conteneurs) : web `mem_limit 768m`, collecteur `1g`.
 
+## Études sur l'historique (décembre 2026) — `outils/etude_*.py`, lecture seule
+
+Règle commune : recherche sur une période, contrôle sur une autre jamais regardée ; une piste n'est retenue que si elle
+reste positive au contrôle **et** que le bas de son IC 95 % (bootstrap) est > 0. Cotes = cotes du départ (un peu
+avantageuses par rapport à 3 min avant).
+
+**Rendement par tranche de cote** (215 000 partants, simple gagnant) : ≤ 3 : 26 % des victoires, −12 % ; 3–6 : −11 % ;
+6–10 : −11 % ; 10–20 : 13 % des victoires, −16 % ; 20–50 : −24 % ; > 50 : 1,4 % des victoires, **−43 %**
+(biais favori–outsider : les gros outsiders sont surjoués).
+
+**Niches** (`etude_niches.py`, 5 965 courses reconstituées, 1 958 cases pari × type de course, sélections de l'appli
+ou des favoris) : 290 positives en recherche, 51 au contrôle, 6 « sûres » — ce que le hasard produit. La meilleure
+(couplé gagnant des 2 favoris, trot 🟢 : +24 % sur 489 courses) donne **−20 % sur 1 152 courses** des 8 mois
+antérieurs : écartée. **Aucune niche prouvée.**
+Rendements de référence (recherche / contrôle) : simple placé n°1 −3 / −7 % ; couplé placé sécurité −8 / −5 % (favoris
+−11 / −8 %) ; couplé gagnant sécurité −15 / −2 % ; simple gagnant n°1 −8 / −14 % ; trio −17 / −14 % ; couplé ordre
+−33 / −23 % ; Quinté+ −38 / −59 % ; Mini Multi en 4 −49 / −76 %. Couplé des 2 favoris en course 🔴 : −31 %.
+
+**Signaux outsiders** (`etude_signaux_outsiders.py`, 100 620 outsiders cote 10–50, 21 signaux et leurs paires,
+recherche < 01/08/2026, contrôle après) : référence −21 / −18 % ; 8 cases tiennent au contrôle, **aucune sûre**.
+Moins perdants que la référence : cote −30 % depuis le matin (−14 / −6 %), déferré nouveau (−9 / −14 %), descente de
+catégorie (−11 / −9 %), entraîneur ≥ 20 % sur 30 j (−17 / −6 %). Surjoués : avis PMU positif (0,83× les victoires
+attendues, −28 / −34 %), placé la dernière fois (0,79–0,86×, −26 / −33 %).
+→ `pmutracker/conseils.py` : 💡 conseil par degré de confiance ; repères 🔎 (les 3 premiers ci-dessus, hors descente
+de catégorie, faute d'allocation dans l'état) et ⚠️ (surjoués, tocards > 50). Jamais de promesse de gain.
+

@@ -22,6 +22,8 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/bilan.py` | bilan réel sur pronostics figés |
 | `pmutracker/collector.py` | collecteur 24 h/24 (cotes, résultats, nuit, lundi, amorçage) |
 | `pmutracker/strategies.py` | rôles des chevaux, degré de confiance 🟢/🟡/🔴, sélections par pari (fonctions de l'origine) |
+| `pmutracker/conseils.py` | conseil de jeu par degré de confiance, repères outsiders 🔎/⚠️ (issus des études, sans promesse) |
+| `outils/etude_*.py` | études reproductibles en lecture seule (niches, signaux outsiders) : `PYTHONPATH=. python outils/etude_niches.py sortie.json` |
 | `pmutracker/potentiel.py` | pastille de potentiel d'une course (formule de l'appli d'origine) |
 | `pmutracker/suivi.py` | suivi de fiabilité des sélections par pari (figées, reconstituées, gains réels) |
 | `pmutracker/restauration.py` | restauration depuis l'appli : vérification, reprise des pronostics récents, copie de sécurité, remplacement à chaud |
@@ -58,6 +60,9 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
     recharger l'historique entier en mémoire ; tout ce qui lit l'historique passe par `features.load_history`
     (jour par jour). Une page ne doit jamais attendre longtemps le PMU (`service.APPELS_RAPIDES`).
 12. **Jamais de classement inventé** : sans cote, pas de probabilité ni de sélection (pas de chances égales).
+13. **Jamais de promesse de gain** : aucun écran ne dit qu'une course ou un cheval « rapporte ». Un nouveau conseil ou
+    repère doit venir d'une étude avec période de contrôle jamais regardée (voir « Études » dans la base de
+    connaissances) et être formulé comme une tendance mesurée.
 
 ## À chaque commit (obligatoire)
 

@@ -3,6 +3,17 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.22] — 2026-12-05
+### Ajouté
+- **💡 Conseil de jeu** sur la page d'une course (avant le départ), selon le degré de confiance : quels paris perdent
+  le moins (simple placé, couplé placé) et lesquels perdent le plus (Mini Multi, Quinté+, couplé ordre).
+- **Repères sur les outsiders** (cote 10 à 50) et tocards (> 50), sur la carte et dans la fiche du cheval :
+  🔎 cote en forte baisse, déferré pour l'occasion, entraîneur en forme ; ⚠️ souvent surjoué (avis PMU positif, placé
+  la dernière fois), tocard surjoué. Issus de deux études sur l'année d'historique avec période de contrôle ; formulés
+  comme des tendances, jamais comme des promesses de gain (`pmutracker/conseils.py`).
+- `outils/etude_niches.py`, `outils/etude_signaux_outsiders.py` : études reproductibles en lecture seule ; résultats
+  dans la base de connaissances (« Études sur l'historique »). Conclusion : aucune niche ni aucun signal rentable prouvé.
+
 ## [2.0.21] — 2026-12-05
 ### Modifié
 - **Bilan réorganisé** pour répondre à « pourquoi une vingtaine de courses alors qu'on a un an d'historique ? » :

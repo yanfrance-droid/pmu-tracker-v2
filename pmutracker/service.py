@@ -13,7 +13,7 @@ from typing import Optional
 
 import numpy as np
 
-from . import api, arrivees, db, ingest, model, parsing, potentiel, strategies
+from . import api, arrivees, conseils, db, ingest, model, parsing, potentiel, strategies
 from .config import RAW_DIR
 from .features import FeatureBuilder, build_state, musique_stats
 from .parsing import parse_musique
@@ -299,6 +299,7 @@ def course_view(cid: str, refresh: bool = False) -> dict:
             "rang_historique": rang_hist.get(p["num"]),
             "esperance": round(pm * cote, 2) if pm is not None and cote else None,
             "explications": _explications(p, feats.get(p["num"], {}), fb, d) if p["statut"] != "NON_PARTANT" else None,
+            "reperes": conseils.reperes(p, cote, fb, d),
         })
     # chances d'être placé (Harville escompté, λ calibrés sur nos arrivées)
     actifs = [r for r in runners if not r["non_partant"] and r["proba"]]
@@ -339,6 +340,7 @@ def course_view(cid: str, refresh: bool = False) -> dict:
         "prediction_figee": dict(pr) if pr else None,
         "rapports": rap,
         "sans_cotes": sans_cotes and not terminee,
+        "conseil": conseils.conseil_course((difficulte or {}).get("voyant")) if not terminee else None,
         "cotes_mises_a_jour": datetime.fromtimestamp(maj).strftime("%H:%M:%S") if maj else None,
         "erreur": erreur,
     }

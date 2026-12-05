@@ -52,6 +52,11 @@ En haut : heure, discipline, distance, terrain, allocation, bandeau **Quinté+**
   ne donne ni « Gagnant » ni « Placé » (affichés « – ») et pas de sélections. Les chevaux sont alors rangés d'après
   leur **📚 Historique**. Revenez le jour de la course pour les chances et les sélections.
 
+- **💡 Conseil** (avant le départ) : quels paris perdent le moins sur ce type de course, d'après l'historique.
+  🟢 lisible : simple placé et couplé placé sur les premiers de l'appli ; 🟡 disputée : jouer petit ; 🔴 très ouverte :
+  même les favoris y perdent beaucoup. Aucun pari n'est gagnant à coup sûr : le conseil dit seulement où l'on perd le
+  moins.
+
 Puis, pour chaque cheval (du plus probable au moins probable ; selon l'historique quand les cotes manquent) :
 
 | Élément | Signification |
@@ -64,6 +69,20 @@ Puis, pour chaque cheval (du plus probable au moins probable ; selon l'historiqu
 | **Sous-coté / Surcoté** | selon le modèle, la cote paie plus (ou moins) que le risque réel (seulement si le modèle est validé) |
 | **▼ / ▲ x %** | la cote a baissé (cheval joué) ou monté depuis le matin |
 | **Cote** | cote PMU en direct, et cote « tabac » en dessous |
+
+**Repères sur les outsiders** (cote de 10 à 50) et les tocards (au-delà de 50), tirés d'une étude sur l'année
+d'historique. Ce sont des tendances mesurées, **pas des promesses** :
+
+| Repère | Ce que dit l'historique |
+|---|---|
+| 🔎 **Cote en forte baisse** (−30 % depuis le matin) | ces outsiders gagnent un peu plus souvent que les autres |
+| 🔎 **Déferré pour l'occasion** | déferré alors qu'il ne l'était pas à sa dernière course : un peu favorable |
+| 🔎 **Entraîneur en forme** (≥ 20 % de victoires sur 30 jours) | un peu favorable |
+| ⚠️ **Souvent surjoué** | avis PMU positif ou placé à sa dernière course : tout le monde le voit, il gagne **moins** souvent que sa cote ne l'annonce |
+| ⚠️ **Tocard surjoué** | cote au-delà de 50 : les plus surjoués de tous (−43 % en moyenne) |
+
+Même avec un 🔎, jouer un outsider reste perdant en moyenne : le repère dit seulement qu'il est « moins mal coté ».
+Le détail de chaque repère est dans la fiche du cheval.
 
 Un appui sur un cheval ouvre sa fiche : points forts, points de vigilance, musique décodée, dernières courses connues,
 entraîneur, âge.

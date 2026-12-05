@@ -166,6 +166,7 @@ async function renderCourse(refresh = false, silencieux = false) {
       ${c.quinte ? '<div class="banner quinte" style="margin:8px 0 0">⭐ COURSE ÉVÉNEMENT DU QUINTÉ+ DE CE JOUR</div>' : ""}
       ${c.difficulte ? `<div class="difficulte">${c.difficulte.voyant} <b>Degré de confiance : ${esc(c.difficulte.label)}</b>
         <div class="muted">${esc(c.difficulte.commentaire)}</div></div>` : ""}
+      ${v.conseil && !v.sans_cotes ? `<div class="conseil">💡 ${esc(v.conseil.texte)}</div>` : ""}
       ${c.potentiel ? `<div class="muted" style="margin-top:6px">Indicateur de potentiel de la course : ${c.potentiel.voyant}
         <b>${esc(c.potentiel.label.toUpperCase())}</b> (score ${c.potentiel.score}/100 · ${esc(c.potentiel.motifs)})</div>` : ""}
       <div style="margin-top:6px">
@@ -240,6 +241,14 @@ function renderHistorique(v) {
   </div>`;
 }
 
+// Sur la carte : un seul ⚠️ pour les pièges (le détail est dans la fiche), un 🔎 par signal favorable
+function tagsReperes(rs) {
+  const pieges = rs.filter((r) => r.type === "piege"), signaux = rs.filter((r) => r.type === "signal");
+  return (pieges.length ? `<span class="tag piege" title="${esc(pieges.map((r) => r.texte).join(" "))}">⚠️ ${
+    pieges.some((r) => r.court.startsWith("Tocard")) ? "Tocard surjoué" : "Souvent surjoué"}</span>` : "")
+    + signaux.map((r) => `<span class="tag signal" title="${esc(r.texte)}">🔎 ${esc(r.court)}</span>`).join("");
+}
+
 function horseCard(p, c, t) {
   const sel = t && t.nums.includes(p.num);
   const value = p.esperance != null && p.esperance >= 1.15 && (p.p_modele || 0) >= 0.05 ? '<span class="tag good">Sous-coté</span>'
@@ -258,6 +267,7 @@ function horseCard(p, c, t) {
         <div class="muted">${esc(p.jockey || "")}${p.ferrure ? " · " + esc(p.ferrure) : ""}${p.poids ? " · " + p.poids + " kg" : ""}${p.corde && c.groupe === "PLAT" ? " · corde " + p.corde : ""}</div>
         ${p.non_partant ? "" : `<div class="bar"><i style="width:${Math.min(100, (p.proba || 0) * 100 * 2)}%"></i></div>
         <div class="muted">Gagnant <b>${pct(p.proba)}</b> · Placé <b>${pct(p.p_place)}</b>${p.p_modele != null ? ` · marché ${pct(p.p_marche)}` : ""} ${value} ${evo} ${res}</div>
+        ${(p.reperes || []).length ? `<div class="reperes">${tagsReperes(p.reperes)}</div>` : ""}
         ${p.p_historique != null ? `<div class="muted">📚 Historique <b>${pct(p.p_historique)}</b> (${p.rang_historique}${p.rang_historique === 1 ? "er" : "e"})${p.delaisse ? ' <span class="tag good">Délaissé par les parieurs</span>' : ""}</div>` : ""}`}
       </div>
       <div class="cote"><b>${p.cote ? p.cote.toFixed(1) : "–"}</b><span class="muted">${p.cote_tabac ? "tabac " + p.cote_tabac.toFixed(1) : ""}</span></div>
@@ -265,6 +275,8 @@ function horseCard(p, c, t) {
     </div>
     ${open && ex ? `<div class="details">
       ${ex.points.length ? `<b>Points forts</b><ul>${ex.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${(p.reperes || []).length ? `<b>Repères outsider</b> <span class="muted">(tirés de l’historique, sans promesse de gain)</span>
+        <ul>${p.reperes.map((r) => `<li>${r.type === "signal" ? "🔎" : "⚠️"} ${esc(r.texte)}</li>`).join("")}</ul>` : ""}
       ${ex.alertes.length ? `<b>Vigilance</b><ul>${ex.alertes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       <b>Musique</b> <span class="muted">${esc(p.musique || "–")}</span>
       <ul>${p.musique_decodee.slice(0, 6).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
