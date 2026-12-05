@@ -38,6 +38,12 @@ def premier_d4(ferrure_du_jour: Optional[str], ferrures_passees: list) -> bool:
 # Variables "fondamentales" (sans le marché : ni la cote, ni son mouvement) → note historique
 VARIABLES_MARCHE = ("log_p_marche", "mouvement_cote")
 FEATURES_SANS_MARCHE = [f for f in FEATURES if f not in VARIABLES_MARCHE]
+# Vitesse (trot) : meilleure réduction kilométrique des 5 dernières courses de l'année écoulée, comparée au lot.
+# Seulement dans la note historique : elle l'améliore nettement sur des courses jamais vues, alors qu'elle n'apporte
+# rien de sûr au calcul des chances avec la cote (outils/etude_vitesse_modele.py). Hors trot : constantes, sans effet.
+VARIABLES_VITESSE = ["v_rang", "v_ecart", "v_sans"]
+FEATURES_HISTORIQUE = FEATURES_SANS_MARCHE + VARIABLES_VITESSE
+COLONNES = FEATURES + VARIABLES_VITESSE          # colonnes des exemples d'apprentissage (model.Sample.X)
 
 
 def shrink(succ: float, n: float, prior: float, k: float) -> float:
@@ -210,7 +216,30 @@ class FeatureBuilder:
             f["avis_neg"] = 1.0 if (p.get("avis") or "") == "NEGATIF" else 0.0
             f["oeilleres"] = 1.0 if (p.get("oeilleres") or "SANS_OEILLERES") != "SANS_OEILLERES" else 0.0
             out[p["num"]] = f
+        self._vitesse(course, actifs, jour, out)
         return out
+
+    def _vitesse(self, course: dict, actifs: list[dict], jour: date, out: dict[int, dict]) -> None:
+        best = {}
+        if course.get("groupe") == "TROT":
+            for p in actifs:
+                dq = self.s.chevaux.get(p.get("cheval_id")) if p.get("cheval_id") else None
+                runs = [r for r in (dq or ()) if 0 < (jour - r.jour).days <= 365][-5:]
+                t = [r.red for r in runs if r.red]
+                if t:
+                    best[p["num"]] = min(t)
+        assez = len(best) >= 3
+        med = sorted(best.values())[len(best) // 2] if assez else None
+        ordre = sorted(best, key=lambda n: (best[n], n))
+        rang = {n: i / max(1, len(ordre) - 1) for i, n in enumerate(ordre)}
+        for n, f in out.items():
+            if assez and n in best:
+                f["v_rang"] = rang[n]                                         # 0 = le plus rapide du lot
+                f["v_ecart"] = max(-3.0, min(3.0, (best[n] - med) / 1000))    # secondes au km / milieu du lot
+                f["v_sans"] = 0.0
+            else:
+                f["v_rang"], f["v_ecart"] = 0.5, 0.0
+                f["v_sans"] = 1.0 if course.get("groupe") == "TROT" else 0.0
 
     # -- résumé lisible pour l'interface --
     def resume_cheval(self, cheval_id: Optional[str], jour: date) -> dict:

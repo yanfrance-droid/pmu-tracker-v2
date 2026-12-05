@@ -21,7 +21,7 @@ import numpy as np
 
 from . import db
 from .config import MODEL_DIR
-from .features import FEATURES, FEATURES_SANS_MARCHE, FeatureBuilder, load_history
+from .features import COLONNES, FEATURES, FEATURES_HISTORIQUE, FeatureBuilder, load_history
 
 GROUPES = ("TROT", "PLAT", "OBSTACLE")
 MIN_PARTANTS = 3
@@ -34,7 +34,7 @@ class Sample:
     groupe: str
     pays: Optional[str]
     nums: list
-    X: np.ndarray          # (n, d) variables brutes
+    X: np.ndarray          # (n, d) variables brutes, dans l'ordre de COLONNES (FEATURES puis vitesse)
     cotes: np.ndarray      # cote finale (référence marché)
     gagnant: int           # index du gagnant
     sg: dict               # dividendes simple gagnant {num: div}
@@ -62,7 +62,7 @@ def build_samples(con) -> list[Sample]:
         if ok and c["groupe"] in GROUPES:
             feats = fb.features(c, ps, cotes)
             nums = [p["num"] for p in actifs]
-            X = np.array([[feats[n][f] for f in FEATURES] for n in nums], dtype=float)
+            X = np.array([[feats[n][f] for f in COLONNES] for n in nums], dtype=float)
             out.append(Sample(c["course_id"], c["jour"], c["groupe"], c["pays"], nums, X,
                               np.array([cotes[n] for n in nums]), nums.index(arr[0]),
                               rap[c["course_id"]]["SG"], rap[c["course_id"]]["SP"], tuple(arr[:3])))
@@ -180,7 +180,7 @@ def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) ->
         rng = np.random.default_rng(0)
         boots = [diff[rng.integers(0, len(diff), len(diff))].mean() for _ in range(2000)]
         lo, hi = np.percentile(boots, [2.5, 97.5])
-        probs = [_softmax(((s.X - mu) / sd) @ b) for s in te]
+        probs = [_softmax(((s.X[:, cols] - mu) / sd) @ b) for s in te]
         ev = evaluate(te, probs)
         adopte = bool(lo > 0)
         ev.update({
@@ -222,8 +222,8 @@ def note_historique(samples: list[Sample], test_fraction: float = 0.3, verbose: 
     Toujours fourni (c'est un avis, pas un remplaçant du marché), avec son taux de réussite mesuré
     honnêtement sur les 30 % de courses les plus récentes, jamais vues à l'apprentissage, comparé au favori.
     """
-    cols = [FEATURES.index(f) for f in FEATURES_SANS_MARCHE]
-    out = {"features": FEATURES_SANS_MARCHE, "groupes": {}}
+    cols = [COLONNES.index(f) for f in FEATURES_HISTORIQUE]
+    out = {"features": FEATURES_HISTORIQUE, "groupes": {}}
     for g in GROUPES:
         S = [s for s in samples if s.groupe == g]
         if len(S) < 200:

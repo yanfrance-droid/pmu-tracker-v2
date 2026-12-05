@@ -27,6 +27,7 @@ Après la mise en service (versions 2.0.1 → 2.0.22, détail dans `CHANGELOG.md
 - [x] Études niches et signaux outsiders ; conseil 💡 et repères 🔎/⚠️ (2.0.22)
 - [x] Études délaissés, débusquer les outsiders, vitesse, joueur occasionnel ; 🎯 pari qui perd le moins et repère
       « Parmi les plus rapides du lot » (2.0.24)
+- [x] Vitesse du trot dans la note 📚 Historique (2.0.25) ; calcul des chances inchangé (apport non prouvé)
 
 En attente (décision de l'utilisateur, « pas maintenant ») : documentation de l'onglet Ticket, suppression du champ
 « Mise de base ».

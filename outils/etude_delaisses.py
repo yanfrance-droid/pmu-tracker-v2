@@ -8,10 +8,10 @@ from collections import defaultdict
 import numpy as np
 
 from pmutracker import db, model, suivi
-from pmutracker.features import FEATURES, FEATURES_SANS_MARCHE
+from pmutracker.features import COLONNES, FEATURES_HISTORIQUE
 
 RNG = np.random.default_rng(7)
-COLS = [FEATURES.index(f) for f in FEATURES_SANS_MARCHE]
+COLS = [COLONNES.index(f) for f in FEATURES_HISTORIQUE]      # même note historique que l'appli
 
 
 def ic(g, n=2000):

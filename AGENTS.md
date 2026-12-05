@@ -43,7 +43,9 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 3. **Adoption du modèle** : seulement si l'IC 95 % du gain de log-vraisemblance face au marché, sur les 30 % de
    courses les plus récentes, est > 0. Sinon `non_adopte` → probabilités du marché. Ne pas assouplir ce critère.
    La **note historique** (sans la cote) est un avis affiché à côté, toujours avec sa fiabilité mesurée ; elle ne doit
-   jamais remplacer silencieusement les probabilités affichées ni contenir une variable de marché.
+   jamais remplacer silencieusement les probabilités affichées ni contenir une variable de marché. Ses variables :
+   `FEATURES_HISTORIQUE` (dont la vitesse au trot) ; celles du calcul des chances : `FEATURES`. Une variable n'entre
+   dans l'un ou l'autre que si une étude sur des courses jamais vues montre un apport sûr (IC > 0).
 4. **Paris** : ne proposer que les paris listés par le PMU pour la course ; règles dans la base de connaissances.
 5. **API PMU** (`turfinfo.api.pmu.fr`, non officielle) : toujours passer par `pmutracker/api.py`.
    `dividendePourUnEuro` et gains en centimes. `nombrePlaces` ≠ podium.

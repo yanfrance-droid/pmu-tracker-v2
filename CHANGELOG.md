@@ -3,6 +3,19 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.25] — 2026-12-05
+### Modifié
+- **La note 📚 Historique tient compte de la vitesse au trot** : trois nouvelles variables (`v_rang` : rang de la
+  meilleure réduction kilométrique récente dans le lot, `v_ecart` : écart en secondes au km avec le milieu du lot,
+  `v_sans` : pas de chrono), calculées par `FeatureBuilder._vitesse` et ajoutées seulement à `FEATURES_HISTORIQUE`.
+  Sur des courses jamais vues, le n°1 de l'historique au trot gagne 28,0 % au lieu de 27,3 % et finit dans les 3
+  premiers 54,9 % au lieu de 54,1 % (gain sûr sur deux découpages). Plat et obstacle : inchangés (pas de chrono).
+- **Le calcul des chances (avec la cote) ne change pas** : la vitesse ne l'améliore pas de façon sûre (négatif, non
+  significatif, sur les courses les plus récentes). `FEATURES` est inchangé, le modèle adopté aussi.
+- Compatibilité : un modèle entraîné avant cette version reste lisible ; la nouvelle note s'applique au prochain
+  réentraînement (lundi 04:30, automatique). `model.Sample.X` suit désormais `COLONNES` (FEATURES puis vitesse).
+- `outils/etude_vitesse_modele.py` : l'étude qui compare les deux calculs avec et sans vitesse.
+
 ## [2.0.24] — 2026-12-05
 ### Ajouté
 - **🎯 Pari qui perd le moins** sur la page d'une course (avant le départ, cotes publiées, simple placé proposé) :

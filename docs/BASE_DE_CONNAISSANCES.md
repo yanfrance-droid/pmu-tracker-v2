@@ -94,7 +94,9 @@ variables standardisées.
 - Réentraînement chaque lundi 04:30 et après tout rattrapage d'historique.
 
 **Note historique** (`model.note_historique`, `predict_historique`) : même logit conditionnel, entraîné **sans la cote
-ni son mouvement** (`FEATURES_SANS_MARCHE` = les 31 variables moins `log_p_marche` et `mouvement_cote`). Toujours
+ni son mouvement** (`FEATURES_HISTORIQUE` = les 31 variables moins `log_p_marche` et `mouvement_cote`, plus les 3
+variables de vitesse du trot `v_rang`, `v_ecart`, `v_sans` depuis la 2.0.25 ; elles ne sont pas dans `FEATURES`, donc
+pas dans le calcul des chances, où elles n'apportent rien de sûr — `outils/etude_vitesse_modele.py`). Toujours
 affichée (c'est un avis, pas un remplaçant du marché), avec sa fiabilité mesurée sur les 30 % de courses récentes jamais
 vues : % de victoires et de top 3 de son n°1, comparés au favori, et résultats quand son n°1 n'est pas parmi les 3
 favoris. Badge **« Délaissé par les parieurs »** : top 3 de l'historique mais au-delà du 5ᵉ rang du marché.
@@ -337,6 +339,12 @@ placé 28 % en contrôle, contre **27 % pour la plus petite cote des outsiders**
 dans le top 3 de l'indice : brute ×1,14 / ×1,15 ; corrigée ×1,18 / ×1,15 ; écart au vainqueur ×1,11 / ×1,07.
 **La correction n'ajoute rien** ; désigner l'outsider le plus rapide donne 20 % de placés contre 27 % pour la plus
 petite cote. → repère 🔎 « Parmi les plus rapides du lot » (réduction brute, meilleure des 5 dernières sur 365 j).
+
+**Vitesse dans le modèle** (`etude_vitesse_modele.py`, trot, 9 375 courses, deux découpages) : dans le calcul des
+chances (avec la cote), apport −0,0017 IC [−0,0046 ; +0,0012] sur les 30 % récentes, +0,0039 IC [+0,0017 ; +0,0061]
+sur 40–70 % → **pas prouvé**, non retenu (et le modèle avec vitesse ne passerait plus l'adoption sur les récentes).
+Dans la note historique : +0,0153 IC [+0,0069 ; +0,0239] et +0,0324 IC [+0,0250 ; +0,0397] → **retenu** (2.0.25) ;
+n°1 gagnant 27,3 → 28,0 % et 27,7 → 29,7 %, dans les 3 premiers 54,2 → 54,9 % et 54,2 → 55,8 %.
 
 **Simple placé sur le favori** (`etude_place_favori.py`, % placé / rendement, toute l'année) : trot 3 places 61 % /
 −1 % (A −1,6 %, B −1,1 %), 2 places 70 % / −4 % ; plat 60 % / −8 %, 67 % / −9 % ; obstacle 61 % / −5 %, 68 % / 0 %

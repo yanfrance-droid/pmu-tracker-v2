@@ -70,7 +70,7 @@ Puis, pour chaque cheval (du plus probable au moins probable ; selon l'historiqu
 | **Rôle** | 🛡️ Base solide · ⚡ Challenger · 💣 Outsider spéculatif · 📋 Chance régulière · 🎲 Coup de poker · 📉 Second choix |
 | **Gagnant x %** | chance de gagner la course |
 | **Placé y %** | chance de finir dans les places payées (3 premiers, 2 de 4 à 7 partants) |
-| **📚 Historique** | chance selon l'historique seul, **sans regarder la cote** (forme, carrière, jockey/entraîneur, ferrure…), et son rang |
+| **📚 Historique** | chance selon l'historique seul, **sans regarder la cote** (forme, carrière, jockey/entraîneur, ferrure… et, au trot, les chronos récents comparés au reste du lot), et son rang |
 | **Délaissé par les parieurs** | dans le top 3 de l'historique mais au-delà du 5ᵉ rang des cotes : un cheval à regarder |
 | **Sous-coté / Surcoté** | selon le modèle, la cote paie plus (ou moins) que le risque réel (seulement si le modèle est validé) |
 | **▼ / ▲ x %** | la cote a baissé (cheval joué) ou monté depuis le matin |

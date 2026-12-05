@@ -81,3 +81,18 @@ def test_pari_moins_perdant_sur_le_favori():
     assert "simple placé sur le n°7" in r["texte"] and "64 %" in r["texte"]
     assert conseils.pari_moins_perdant(runners, "TROT", 3, ["SIMPLE_GAGNANT"]) is None     # pas de simple placé
     assert conseils.pari_moins_perdant(runners, "TROT", 1, ["SIMPLE_PLACE"]) is None       # moins de 4 partants
+
+
+def test_variables_de_vitesse_du_lot():
+    fb = FeatureBuilder()
+    course = {"course_id": "R", "jour": "2026-06-01", "distance": 2700, "groupe": "TROT", "hippodrome_code": "VIN"}
+    temps = {1: "74500", 2: "73100", 3: "75000", 4: None}
+    fb.add_result(course, [{"num": n, "cheval_id": f"C{n}", "position": n, "statut": "PARTANT", "red_km": t}
+                           for n, t in temps.items()])
+    partants = [{"num": n, "cheval_id": f"C{n}", "statut": "PARTANT"} for n in temps]
+    f = fb.features({**course, "jour": "2026-06-10"}, partants, {n: 5.0 for n in temps})
+    assert f[2]["v_rang"] == 0.0 and f[3]["v_rang"] == 1.0 and f[1]["v_rang"] == 0.5
+    assert f[2]["v_ecart"] == -1.4 and f[1]["v_ecart"] == 0.0           # 1'13"1 contre 1'14"5 au milieu du lot
+    assert f[4]["v_sans"] == 1.0 and f[2]["v_sans"] == 0.0
+    g = fb.features({**course, "jour": "2026-06-10", "groupe": "PLAT"}, partants, {n: 5.0 for n in temps})
+    assert all(x["v_sans"] == 0.0 and x["v_rang"] == 0.5 for x in g.values())   # hors trot : sans effet
