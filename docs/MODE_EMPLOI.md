@@ -264,12 +264,17 @@ la nuit. Le mot de passe d'application, lui, ne demande pas de code et se révoq
 
 Onglet **Sauvegarde** → **Sauvegarde quotidienne sur Nextcloud** (l'aide « ❓ Comment faire ? » reprend ces étapes) :
 
+**Le plus simple** : dans Nextcloud, ouvrez le dossier où ranger les sauvegardes, copiez le lien de la barre
+d'adresse du navigateur (ex. `http://192.168.0.59:8080/apps/files/files/54804?dir=/Sauvegarde%20BD/Pmu%20Tracker/Auto`)
+et collez-le dans la case **Adresse** : à l'enregistrement, l'appli garde l'adresse du serveur
+(`http://192.168.0.59:8080`) et met le dossier (`Sauvegarde BD/Pmu Tracker/Auto`) dans la case **Dossier**.
+
 | Champ | Quoi mettre |
 |---|---|
-| Adresse | la page d'accueil de votre Nextcloud, ex. `https://cloud.exemple.fr` (l'adresse copiée depuis la barre du navigateur ou l'adresse WebDAV est acceptée et nettoyée) |
+| Adresse | l'adresse du serveur Nextcloud, ex. `http://192.168.0.59:8080` ou `https://cloud.exemple.fr` — ou le lien du dossier collé depuis le navigateur (voir ci-dessus). Jamais le nom du dossier seul : l'appli le refuse avec un message. Sur le réseau local (192.168…), `http://` est ajouté tout seul si on l'oublie |
 | Utilisateur | le nom d'utilisateur affiché à l'étape 1 — **pas forcément votre e-mail**. En cas de doute : Fichiers → **Paramètres de Fichiers** (en bas à gauche) → WebDAV : l'identifiant est à la fin de l'adresse |
 | Mot de passe | le mot de passe d'application (une fois enregistré, il n'est plus jamais affiché) |
-| Dossier | `PMU-Tracker` par défaut (créé tout seul) |
+| Dossier | `PMU-Tracker` par défaut, ou le chemin voulu avec de vrais espaces, ex. `Sauvegarde BD/Pmu Tracker/Auto` (créé tout seul s'il n'existe pas ; `%20` est compris comme un espace) |
 | Copies gardées | 30 par défaut (de 1 à 365) |
 
 Puis **Tester** → bandeau **vert** = tout va bien. Cochez **Activer**, **Enregistrer**, et éventuellement
@@ -285,6 +290,7 @@ sous le formulaire et dans le journal.
 | Adresse introuvable | adresse ou identifiant faux : prenez l'adresse de la page d'accueil et l'identifiant de l'écran WebDAV |
 | Certificat HTTPS refusé | certificat non valide (auto-signé) : utilisez une adresse avec un vrai certificat, ou l'adresse `http://` du réseau local |
 | Nextcloud injoignable | le serveur de l'appli n'atteint pas l'adresse (DNS, pare-feu, Nextcloud éteint) |
+| Réglage invalide : la case « Adresse » attend l'adresse du serveur | le nom du dossier a été mis dans la case Adresse : mettez-y `http://…:port` (ou collez le lien du dossier) et le dossier dans la case Dossier |
 | Espace plein | quota atteint : libérez de la place ou gardez moins de copies |
 
 **Sécurité** : le mot de passe reste sur votre serveur, n'est jamais réaffiché, et il est effacé automatiquement si vous

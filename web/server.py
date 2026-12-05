@@ -127,6 +127,8 @@ def test_nextcloud():
         return {"ok": True, "message": nextcloud.tester()}
     except nextcloud.NextcloudError as e:
         return {"ok": False, "message": str(e)}
+    except Exception as e:                     # jamais de page « Internal Server Error » : un message lisible
+        return {"ok": False, "message": f"Échec inattendu du test : {e}"}
 
 
 @app.post("/api/reglages/nextcloud/maintenant")
@@ -139,6 +141,8 @@ def nextcloud_maintenant():
         return {"ok": True, "message": f"Sauvegarde envoyée : {nom}"}
     except nextcloud.NextcloudError as e:
         return {"ok": False, "message": str(e)}
+    except Exception as e:
+        return {"ok": False, "message": f"Échec inattendu de l'envoi : {e}"}
 
 
 # ------------------------------------------------------------------ sauvegarde sur l'appareil

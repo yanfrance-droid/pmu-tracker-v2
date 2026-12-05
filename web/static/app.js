@@ -821,7 +821,8 @@ async function renderNextcloud() {
         <li><b>Double authentification (2FA)</b> : c'est la seule méthode qui marche. Votre mot de passe habituel et le code
           de votre téléphone ne servent pas ici : le mot de passe d'application ne demande pas de code.</li>
         <li><b>Adresse</b> : celle de la page d'accueil de votre Nextcloud, par ex. <i>https://cloud.exemple.fr</i>
-          (vous pouvez coller l'adresse de la barre du navigateur ou l'adresse WebDAV : elle est nettoyée toute seule).</li>
+          (vous pouvez coller l'adresse de la barre du navigateur ou l'adresse WebDAV : elle est nettoyée toute seule).
+          Collez le lien du <b>dossier</b> ouvert dans Nextcloud : l'adresse et le dossier sont remplis tout seuls.</li>
         <li><b>Utilisateur</b> : le nom d'utilisateur affiché à l'étape 2 (pas forcément votre e-mail). En cas de doute :
           Fichiers → <b>Paramètres de Fichiers</b> (en bas à gauche) → WebDAV, l'identifiant est à la fin de l'adresse.</li>
         <li><b>Tester</b> : un bandeau vert confirme. Puis cochez <b>Activer</b> et <b>Enregistrer</b>.
@@ -832,13 +833,19 @@ async function renderNextcloud() {
     </details>
     <label class="row" style="margin:10px 0"><input type="checkbox" id="nc-actif" ${r.actif ? "checked" : ""}
       style="width:24px;height:24px"> Activer la sauvegarde quotidienne</label>
-    <input id="nc-url" placeholder="Adresse : https://cloud.exemple.fr" value="${esc(r.url)}" autocomplete="off">
-    <input id="nc-user" placeholder="Utilisateur Nextcloud" value="${esc(r.utilisateur)}" autocomplete="off" style="margin-top:8px">
-    <input id="nc-pass" type="password" placeholder="${r.mot_de_passe_enregistre ? "Mot de passe d'application enregistré (laisser vide)" : "Mot de passe d'application"}"
-      autocomplete="new-password" style="margin-top:8px">
-    <div class="grid3" style="grid-template-columns:2fr 1fr;margin-top:8px">
-      <input id="nc-dossier" placeholder="Dossier" value="${esc(r.dossier)}">
-      <input id="nc-garder" type="number" min="1" max="365" value="${esc(r.garder)}" title="Copies gardées">
+    <label class="nc-lib" for="nc-url"><b>Adresse</b> — le plus simple : ouvrez dans Nextcloud le dossier voulu et
+      collez ici le lien de la barre d'adresse (l'appli en tire l'adresse et le dossier)</label>
+    <input id="nc-url" placeholder="ex. http://192.168.0.59:8080" value="${esc(r.url)}" autocomplete="off">
+    <label class="nc-lib" for="nc-user"><b>Utilisateur</b> — votre nom d'utilisateur Nextcloud</label>
+    <input id="nc-user" placeholder="ex. yann" value="${esc(r.utilisateur)}" autocomplete="off">
+    <label class="nc-lib" for="nc-pass"><b>Mot de passe d'application</b>${r.mot_de_passe_enregistre ? " — déjà enregistré : laissez vide" : ""}</label>
+    <input id="nc-pass" type="password" placeholder="${r.mot_de_passe_enregistre ? "(enregistré)" : "Mot de passe d'application Nextcloud"}"
+      autocomplete="new-password">
+    <div class="grid3" style="grid-template-columns:2fr 1fr">
+      <div><label class="nc-lib" for="nc-dossier"><b>Dossier</b> dans Nextcloud</label>
+        <input id="nc-dossier" placeholder="ex. Sauvegarde BD/Pmu Tracker/Auto" value="${esc(r.dossier)}"></div>
+      <div><label class="nc-lib" for="nc-garder"><b>Copies gardées</b></label>
+        <input id="nc-garder" type="number" min="1" max="365" value="${esc(r.garder)}"></div>
     </div>
     <button class="btn" id="nc-save">Enregistrer</button>
     <div class="grid3" style="grid-template-columns:1fr 1fr">
@@ -852,7 +859,8 @@ async function renderNextcloud() {
     : `<div class="banner ${good ? "ok" : "bad"}" style="margin:0">${good ? "✅" : "❌"} ${esc(t)}</div>`);
   const post = async (url, body) => {
     const resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
-    const data = await resp.json();
+    let data;
+    try { data = await resp.json(); } catch { throw new Error("Le serveur a rencontré une erreur (" + resp.status + "). Réessayez ; si cela persiste, regardez les journaux du serveur."); }
     if (!resp.ok) throw new Error(data.detail || "Erreur " + resp.status);
     return data;
   };
@@ -861,7 +869,8 @@ async function renderNextcloud() {
     mot_de_passe: $("#nc-pass").value, dossier: $("#nc-dossier").value, garder: +$("#nc-garder").value || 30,
   });
   $("#nc-save").onclick = async () => {
-    try { const r2 = await save(); $("#nc-pass").value = "";
+    try { const r2 = await save(); $("#nc-pass").value = ""; $("#nc-url").value = r2.url; $("#nc-dossier").value = r2.dossier;
+      $("#nc-user").value = r2.utilisateur;
       msg(r2.actif && !r2.mot_de_passe_enregistre ? "Enregistré, mais le mot de passe d’application manque." : "Réglages enregistrés.", r2.mot_de_passe_enregistre || !r2.actif);
     } catch (e) { msg(e.message, false); }
   };
@@ -869,7 +878,8 @@ async function renderNextcloud() {
                                  ["#nc-now", "/api/reglages/nextcloud/maintenant", "Envoi en cours…"]]) {
     $(id).onclick = async () => {
       msg(wait, true, true);
-      try { await save(); $("#nc-pass").value = ""; const r3 = await post(url); msg(r3.message, r3.ok); }
+      try { const r2 = await save(); $("#nc-pass").value = ""; $("#nc-url").value = r2.url; $("#nc-dossier").value = r2.dossier;
+        $("#nc-user").value = r2.utilisateur; const r3 = await post(url); msg(r3.message, r3.ok); }
       catch (e) { msg(e.message, false); }
     };
   }

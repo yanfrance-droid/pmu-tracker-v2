@@ -3,6 +3,20 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.32] — 2026-12-05
+### Corrigé
+- **Sauvegarde Nextcloud** : un nom de dossier mis dans la case « Adresse » faisait planter le test (« Internal Server
+  Error », puis « Unexpected token 'I'… is not valid JSON » à l'écran) ou donnait « no host given ». L'adresse est
+  désormais vérifiée à l'enregistrement, avec un message clair (`nextcloud.verifie_adresse`) ; toute erreur
+  inattendue du test ou de l'envoi est rendue en message lisible, jamais en page d'erreur.
+### Ajouté
+- **Coller le lien du dossier** ouvert dans Nextcloud (barre d'adresse `…/apps/files/…?dir=/A/B`, ou adresse WebDAV
+  `…/remote.php/dav/files/ID/A/B`) dans la case Adresse : l'appli en tire l'adresse du serveur et remplit le dossier
+  (`nextcloud.dossier_de_adresse`). `%20` dans le dossier est compris comme un espace. Adresse locale (192.168…, 10…,
+  172.16-31…) sans `http(s)://` : `http://` ajouté.
+- Écran Sauvegarde : **nom visible au-dessus de chaque case** (Adresse, Utilisateur, Mot de passe d'application,
+  Dossier, Copies gardées) ; les cases se remettent à jour avec ce qui a été réellement enregistré.
+
 ## [2.0.31] — 2026-12-05
 ### Documentation
 - README et mode d'emploi : les familles de calcul sont précisées — trot = attelé + monté, obstacle = haies +

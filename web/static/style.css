@@ -193,3 +193,5 @@ table.journal td:first-child { white-space: nowrap; }
   #detail #sel .card, #detail #marche .card { margin-bottom: 0; }
   #detail #sel > p { grid-column: 1 / -1; }
 }
+.nc-lib { display: block; margin: 10px 0 4px; font-size: 13px; color: var(--muted, #666); line-height: 1.3; }
+.nc-lib b { color: var(--text); }

@@ -112,3 +112,29 @@ def test_adresse_copiee_du_navigateur(saisi, base, user):
 def test_identifiant_repris_de_l_adresse_webdav(base):
     r = nextcloud.mettre_a_jour({"url": "https://c.fr/remote.php/dav/files/yan/", "utilisateur": ""})
     assert r["url"] == "https://c.fr" and r["utilisateur"] == "yan"
+
+
+@pytest.mark.parametrize("colle, adresse, dossier", [
+    ("http://192.168.0.59:8080/apps/files/files/54804?dir=/Sauvegarde%20BD/Pmu%20Tracker/Auto",
+     "http://192.168.0.59:8080", "Sauvegarde BD/Pmu Tracker/Auto"),
+    ("192.168.0.59:8080/index.php/apps/files/?dir=/Sauvegardes", "http://192.168.0.59:8080", "Sauvegardes"),
+    ("https://c.fr/remote.php/dav/files/yan/Sauvegarde%20BD/Auto/", "https://c.fr", "Sauvegarde BD/Auto"),
+])
+def test_lien_du_dossier_colle_dans_adresse(base, colle, adresse, dossier):
+    """Comme dans d'autres applis : on colle le lien du dossier ouvert dans Nextcloud, l'appli fait le tri."""
+    r = nextcloud.mettre_a_jour({"url": colle, "utilisateur": "yan", "dossier": "PMU-Tracker"})
+    assert r["url"] == adresse and r["dossier"] == dossier
+
+
+@pytest.mark.parametrize("faux", ["Sauvegarde BD/Pmu Tracker/Auto", "/Sauvegarde BD/Pmu Tracker/Auto", "https://"])
+def test_dossier_mis_dans_adresse_refuse_clairement(base, faux):
+    from fastapi.testclient import TestClient
+    from web.server import app
+    c = TestClient(app)
+    resp = c.post("/api/reglages/nextcloud", json={"url": faux, "utilisateur": "u", "mot_de_passe": "p"})
+    assert resp.status_code == 400 and "case « Dossier »" in resp.json()["detail"]
+    assert c.post("/api/reglages/nextcloud/tester").json()["ok"] is False     # jamais d'« Internal Server Error »
+
+
+def test_dossier_avec_pourcent_20_decode(base):
+    assert nextcloud.mettre_a_jour({"dossier": "/Sauvegarde%20BD/Auto/"})["dossier"] == "Sauvegarde BD/Auto"

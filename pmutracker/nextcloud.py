@@ -68,13 +68,18 @@ def mettre_a_jour(changes: dict) -> dict:
     for k in ("actif", "url", "utilisateur", "dossier", "garder"):
         if k in changes and changes[k] is not None:
             r[k] = changes[k]
+    if "url" in changes and changes["url"]:
+        dossier_url = dossier_de_adresse(str(changes["url"]))
+        if dossier_url:                        # lien collé avec le dossier : il prime sur la case « Dossier »
+            r["dossier"] = dossier_url
     r["url"], user_url = normalise_adresse(str(r["url"]))
+    verifie_adresse(r["url"])
     r["utilisateur"] = str(r["utilisateur"]).strip() or user_url
     if (r["url"], r["utilisateur"]) != avant:
         r["mot_de_passe"] = ""                 # sécurité : jamais d'envoi du mot de passe vers une autre adresse
     if changes.get("mot_de_passe"):            # vide = on garde l'ancien (même adresse)
         r["mot_de_passe"] = changes["mot_de_passe"]
-    r["dossier"] = str(r["dossier"] or "PMU-Tracker").strip("/ ") or "PMU-Tracker"
+    r["dossier"] = urllib.parse.unquote(str(r["dossier"] or "PMU-Tracker")).strip("/ ") or "PMU-Tracker"
     r["garder"] = max(1, min(365, int(r.get("garder") or 30)))
     r["actif"] = bool(r["actif"])
     ecrire(r)
@@ -88,13 +93,38 @@ def normalise_adresse(url: str) -> tuple[str, str]:
     if not url:
         return "", ""
     if not re.match(r"^https?://", url, re.I):
-        url = "https://" + url
+        # adresse locale (192.168…, 10…, 172.16-31…, nom sans point) : un Nextcloud chez soi répond en général en http
+        hote = re.split(r"[/:?]", url, maxsplit=1)[0]
+        local = re.match(r"^(192\.168|10|172\.(1[6-9]|2\d|3[01]))\.", hote) or (hote and "." not in hote)
+        url = ("http://" if local else "https://") + url
     user = ""
     m = re.match(r"^(https?://.+?)/(?:index\.php(?:/|$)|remote\.php/(?:dav/files/([^/]+)|webdav)|apps/|login)", url, re.I)
     if m:
         url = m.group(1)
         user = urllib.parse.unquote(m.group(2) or "")
     return url.rstrip("/"), user
+
+
+def dossier_de_adresse(url: str) -> str:
+    """Dossier contenu dans un lien collé depuis Nextcloud : « …/apps/files/…?dir=/A/B » (barre d'adresse du
+    navigateur ouvert sur le dossier) ou « …/remote.php/dav/files/IDENTIFIANT/A/B » (WebDAV). '' sinon."""
+    url = (url or "").strip()
+    q = urllib.parse.parse_qs(urllib.parse.urlsplit(url if "://" in url else "http://" + url).query)
+    if q.get("dir"):
+        return q["dir"][0].strip("/ ")
+    m = re.search(r"/remote\.php/dav/files/[^/]+/(.+)$", url.split("?")[0], re.I)
+    return urllib.parse.unquote(m.group(1)).strip("/ ") if m else ""
+
+
+def verifie_adresse(url: str) -> None:
+    """Refuse tout de suite une adresse qui ne peut pas être celle d'un serveur (au lieu d'un plantage plus tard)."""
+    if not url:
+        return
+    hote = urllib.parse.urlsplit(url).hostname or ""
+    if not hote or re.search(r"[\s%]", url) or not re.match(r"^[A-Za-z0-9.-]+$", hote):
+        raise ValueError("la case « Adresse » attend l'adresse du serveur Nextcloud, par exemple "
+                         "http://192.168.0.59:8080 (le nom du dossier va dans la case « Dossier »). Le plus simple : "
+                         "collez le lien de votre navigateur ouvert sur le dossier voulu, l'appli s'occupe du reste.")
 
 
 # ------------------------------------------------------------------ WebDAV
@@ -132,6 +162,9 @@ def _req(r: dict, methode: str, url: str, data: Optional[bytes] = None, headers:
         return e.code, e.read()
     except (urllib.error.URLError, OSError) as e:
         raise _erreur_reseau(e) from e
+    except ValueError as e:                    # adresse ou dossier impossible (espaces, caractères interdits…)
+        raise NextcloudError(f"Adresse ou dossier invalide ({e}) : vérifiez la case « Adresse » "
+                             "(ex. http://192.168.0.59:8080) et la case « Dossier ».") from e
 
 
 def telecharger(nom: str, dest: str, r: Optional[dict] = None) -> None:

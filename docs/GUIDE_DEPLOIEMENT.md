@@ -118,7 +118,8 @@ La sauvegarde Proxmox de la VM/LXC Docker (vzdump / PBS) reste la protection la 
 1. Dans Nextcloud : *Paramètres personnels → Sécurité → Appareils et sessions → Créer un nouveau mot de passe
    d'application* (nom : « PMU Tracker »). **Indispensable avec la double authentification (2FA)** : le mot de passe
    habituel et le code 2FA ne fonctionnent pas pour une connexion automatique.
-2. Dans l'appli : adresse du Nextcloud, **nom d'utilisateur** affiché par Nextcloud (pas forcément l'e-mail), ce mot de
+2. Dans l'appli : adresse du Nextcloud (ou, plus simple, le lien du dossier voulu copié depuis la barre d'adresse du
+   navigateur : l'adresse et le dossier sont remplis tout seuls), **nom d'utilisateur** affiché par Nextcloud (pas forcément l'e-mail), ce mot de
    passe d'application, dossier (`PMU-Tracker` par défaut), nombre de copies gardées (30).
    **Tester**, cocher **Activer**, **Enregistrer**.
 3. Chaque nuit à 03:00 la base est compressée et envoyée ; les plus anciennes au-delà du nombre choisi sont supprimées.
