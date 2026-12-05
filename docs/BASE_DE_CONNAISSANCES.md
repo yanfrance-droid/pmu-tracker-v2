@@ -265,10 +265,12 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
   (cartes en colonnes, `.large` = pleine largeur) pour Santé, Sauvegarde, Bilan, Ticket et suivi ; Courses en deux
   volets : `zone("liste")` / `zone("detail")` dans `#split` (liste collante qui défile seule, course choisie surlignée
   `.choisie`), sans `pushState` ni bouton retour. Sur téléphone, `zone()` renvoie `#view`.
-- Lisibilité (décision de l'utilisateur, 2.0.20) : pas de jargon à l'écran. Rendements affichés en « x € rendus pour
-  100 € joués » (`sur100`), taux en « x fois sur 100 » ; Bilan ouvert par un verdict 🟢/🟡/🔴 (écart de rendement
-  appli − favori > ±2 points ; ⏳ sous 300 courses) ; « Adopté / Non adopté » dit « ✅ L'appli calcule ses propres
-  chances » / « 📊 Chances tirées des cotes », chiffres bruts repliés.
+- Lisibilité (décisions de l'utilisateur) : pas de jargon à l'écran ; **pourcentages** (pas d'euros « pour 100 € » :
+  jugés peu parlants, 2.0.21). Bilan dans cet ordre : 📚 **examen sur l'historique** (test du modèle, `/api/modele` :
+  % gagnant du n°1 contre le favori par discipline, verdict 🟢/🟡/🔴 à ±1 point), puis 📅 **vrais pronostics** depuis
+  l'installation (`/api/bilan`, ⏳ et jauge sous 300 courses, période par défaut « Tout »), puis sélections par pari
+  (`/api/suivi`, « Examen sur l'historique » = `reconstitue` par défaut). « Adopté / Non adopté » dit « ✅ L'appli
+  calcule ses propres chances » / « 📊 Chances tirées des cotes ».
 - Onglets : Santé = ce qu'on regarde (collecteur, base, modèle, journal) ; Sauvegarde = ce qu'on fait (état, télécharger,
   restaurer, Nextcloud).
 

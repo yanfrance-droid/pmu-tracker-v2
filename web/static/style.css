@@ -3,7 +3,11 @@
   --brand: #0f3d2e; --brand2: #1f7a55; --good: #138a4b; --bad: #c0392b; --warn: #b7791f; --chip: #e8efeb;
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
 }
-[hidden] { display: none !important; }   /* un élément masqué l'est toujours, même s'il a un style .btn ou .banner */
+[hidden] { display: none !important; }
+.gros-verdict { font-size: 17px; margin: 10px 0 6px; line-height: 1.4; }
+.jauge { height: 8px; background: var(--chip); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+.jauge i { display: block; height: 100%; background: var(--brand2); }
+tr.total td { font-weight: 700; border-top: 2px solid var(--line); }   /* un élément masqué l'est toujours, même s'il a un style .btn ou .banner */
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0d1412; --card: #16201c; --text: #e9f1ed; --muted: #9db0a7; --line: #26332e; --chip: #1f2c27; }
 }

@@ -101,43 +101,38 @@ Le bouton **+** ajoute le cheval au ticket.
 
 ## 4. Bilan : l'appli tombe-t-elle juste ?
 
-**Le Bilan ne parle pas de la course que vous regardez.** C'est le **carnet de notes** de l'appli sur les courses
-passées : il dit si ses pronostics valent quelque chose.
+**Une seule question : si je suivais le n°1 de l'appli, gagnerais-je plus souvent qu'en jouant le favori du PMU**
+(la plus petite cote) ? Le Bilan ne parle pas de la course du jour : c'est le **carnet de notes** de l'appli.
 
-**Comment il est rempli** (tout seul, sans rien jouer) :
-1. 3 minutes avant chaque départ, l'appli note son pronostic. Il ne peut plus être changé.
-2. Après l'arrivée, elle le compare au résultat et aux vrais rapports du PMU.
-3. Elle fait comme si on avait misé **1 €** à chaque fois, pour voir ce que ça aurait rapporté.
+Il y a deux façons de la noter, l'une sous l'autre :
 
-**La référence, c'est le favori du PMU** (la plus petite cote) : c'est ce que ferait quelqu'un sans appli. La seule
-question qui compte : **l'appli fait-elle mieux que le favori ?**
+**1. 📚 L'examen sur l'historique** (en haut, des milliers de courses dès le premier jour)
+On cache à l'appli les derniers mois de l'année d'historique téléchargée, puis on lui demande de pronostiquer ces
+courses **sans connaître les résultats**, et on corrige. Refait chaque lundi.
+- Grande phrase : « Son n°1 a gagné **33 %** des courses, le favori **33 %** : pareil que le favori. »
+- Tableau par discipline (Trot, Plat, Obstacle, Toutes) : % de courses gagnées par le n°1 de l'appli et par le
+  favori, et un verdict 🟢 mieux · 🟡 pareil · 🔴 moins bien (écart de plus d'un point).
 
-**Ce que vous voyez, de haut en bas :**
-- **7 jours / 30 jours / 90 jours / Tout** : la période regardée.
-- **En résumé** : la réponse en une phrase. 🟢 mieux que le favori · 🟡 à peu près pareil · 🔴 moins bien ·
-  ⏳ trop tôt pour conclure (moins de 300 courses : le hasard pèse trop). Puis deux chiffres :
-  - « le n°1 de l'appli a gagné **34 fois sur 100** ; le favori **35 fois sur 100** » ;
-  - « pour 100 € joués, l'appli en aurait rendu **92 €**, le favori **94 €** ».
-- **Trois cartes** : 🎯 on mise toujours sur le n°1 de l'appli · ⭐ toujours sur le favori · 💎 seulement sur les
-  chevaux « sous-cotés » (la cote paie nettement plus que la chance estimée). Pour chacune : courses jouées, % gagnées,
-  et ce qu'on aurait récupéré pour 100 € joués (gagnant, puis placé).
-- **Dernières courses** : le n°1 de l'appli et le favori, en vert quand il a gagné, et l'arrivée.
-- **🎯 Les sélections par pari ont-elles marché ?** La même chose pour les sélections de chaque pari (Quinté+, Tiercé,
-  Couplé…) : % de courses où le pari a été touché, ce qu'on aurait récupéré pour 100 €, et le même pari fait avec les
-  favoris (« mieux », « pareil » ou « moins bien que les favoris »). Un appui sur une carte ouvre :
-  - la **courbe** : ce qu'on aurait gagné ou perdu au total, course après course ;
-  - le résultat selon le **degré de confiance** de la course 🟢/🟡/🔴 (les 🟢 devraient mieux réussir) ;
-  - ce qui a été touché (ordre, désordre, bonus…) ;
-  - le verdict : ✅ gagnant de façon sûre · ❌ perdant de façon sûre · ❔ impossible de trancher (le hasard peut
-    suffire à expliquer le résultat), avec une fourchette probable.
-  - **Depuis l'installation** : les courses réellement suivies. **Mois passés (recalculés)** : les mêmes calculs refaits
-    sur des courses passées que l'appli n'avait jamais vues, comme si elle avait joué ces jours-là, pour avoir des
-    chiffres dès le premier jour.
+**2. 📅 Les vrais pronostics, depuis l'installation**
+Notés 3 minutes avant chaque départ sur votre serveur, sans pouvoir être changés, puis comparés à l'arrivée. C'est
+la preuve la plus sûre, mais elle se remplit petit à petit (quelques dizaines de courses par jour). Tant qu'il y a
+moins de 300 courses, l'appli affiche ⏳ et une jauge : trop tôt pour conclure, fiez-vous à l'examen.
+Boutons 7 jours / 30 jours / 90 jours / Tout pour la période. « Voir le détail » ouvre les cartes n°1 de l'appli,
+favori, chevaux sous-cotés, et le tableau des dernières courses (gagnant en vert).
 
-**Pourquoi presque tout est sous 100 € ?** Le PMU garde 15 à 30 % des mises : en moyenne, on récupère moins que ce
-qu'on joue. Ce n'est pas un défaut de l'appli. Ce qui compte, c'est l'écart avec le favori.
+> **Pourquoi « une vingtaine de courses » alors qu'on a un an d'historique ?** L'historique contient les résultats,
+> pas de pronostics : l'appli n'était pas installée l'an dernier et n'a rien prévu. C'est comme juger un
+> météorologue : il faut ses prévisions faites la veille. L'examen (1) rejoue le passé pour avoir des chiffres tout de
+> suite ; les vrais pronostics (2) s'accumulent depuis l'installation.
 
-Un rappel en haut de page (« Comment lire cette page ? ») résume tout cela.
+**3. 🎯 Et les sélections par pari ?** La même chose pour les sélections Quinté+, Tiercé, Couplé…, avec les mêmes
+deux boutons (📚 Examen sur l'historique, 📅 Vrais pronostics) et un filtre par discipline : % de courses où le pari
+a été touché, rendement, comparaison avec le même pari fait sur les favoris (« mieux / pareil / moins bien »). Un appui
+sur une carte ouvre la courbe, le résultat selon le degré de confiance 🟢/🟡/🔴, ce qui a été touché, et le verdict
+✅ gagnant de façon sûre · ❌ perdant de façon sûre · ❔ impossible de trancher (le hasard peut suffire à l'expliquer).
+
+**Rendement** : ce qu'on aurait gagné ou perdu en misant 1 € à chaque fois. « -8 % » = 8 % des mises perdues. Il est
+presque toujours négatif, car le PMU garde 15 à 30 % des mises : comparez-le à celui du favori.
 
 ---
 
@@ -157,7 +152,8 @@ Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
   - **📊 Chances tirées des cotes** : elle n'a pas prouvé qu'elle faisait mieux ; l'appli affiche alors simplement les
     chances données par les cotes.
 
-  Puis : combien de fois sur 100 son n°1 a gagné, contre le favori, et ce qu'on aurait récupéré pour 100 € misés.
+  Puis : le % de courses gagnées par son n°1, contre le favori, et le rendement de chacun (1 € misé gagnant à chaque
+  course).
   **Attention** : « ✅ » ne veut pas dire que son n°1 gagne plus souvent que le favori. Le test regarde si les chances
   de **tous** les chevaux sont plus justes ; l'appli le signale par une ligne 👉 quand son n°1 ne fait pas mieux.
   Les chiffres bruts sont sous « Détails techniques ».

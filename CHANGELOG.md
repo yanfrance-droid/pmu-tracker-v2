@@ -3,6 +3,16 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.21] — 2026-12-05
+### Modifié
+- **Bilan réorganisé** pour répondre à « pourquoi une vingtaine de courses alors qu'on a un an d'historique ? » :
+  en haut **📚 L'examen sur l'historique** (le n°1 de l'appli contre le favori sur les ~5 900 courses du test du
+  modèle, par discipline, verdict 🟢/🟡/🔴), puis **📅 Les vrais pronostics depuis l'installation** (⏳ et jauge tant
+  qu'il y a moins de 300 courses, période « Tout » par défaut), détail replié. Les sélections par pari s'ouvrent sur
+  l'examen sur l'historique (boutons « 📚 Examen sur l'historique » / « 📅 Vrais pronostics »).
+- **Retour aux pourcentages** dans Bilan et Santé (les « x € rendus pour 100 € » de la 2.0.20 étaient peu parlants).
+- Mode d'emploi, section Bilan réécrite (avec l'explication de l'historique contre les vrais pronostics).
+
 ## [2.0.20] — 2026-12-05
 ### Modifié
 - **Bilan réécrit en langage simple** : rappel « Comment lire cette page ? » (carnet de notes des courses passées,
