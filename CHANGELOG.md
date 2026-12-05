@@ -3,6 +3,18 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.17] — 2026-12-05
+### Ajouté
+- Onglet **💾 Sauvegarde**, séparé de Santé : état des copies en haut (dernière copie, x/7 sur le serveur, x/30 dans
+  le dossier externe, Nextcloud ✅/❌), puis Télécharger, Restaurer et réglages Nextcloud. Santé ne garde que ce qu'on
+  regarde : collecteur, base de données (en chiffres), modèle, journal. Durée depuis le dernier signe de vie lisible
+  (min / h / jours au lieu de secondes).
+- **Mise en page ordinateur** (écran large + souris) : menu à gauche avec version, contenu en colonnes, survols,
+  champs et boutons à taille de bureau ; **Courses en deux volets** (liste à gauche qui défile seule, course choisie à
+  droite et surlignée, sélections et favoris en grille). Le téléphone et les tablettes tactiles ne changent pas
+  (5 onglets en bas, au pouce).
+- `GET /api/sauvegarde/etat` (résumé des sauvegardes, sans mot de passe).
+
 ## [2.0.16] — 2026-12-05
 ### Corrigé
 - Restauration pendant que le collecteur écrit : une écriture tombant pile entre la reprise des données récentes et

@@ -16,11 +16,12 @@ body { padding-bottom: calc(72px + var(--safe-b)); }
 .icon-btn { min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: rgba(255,255,255,.12);
   color: #fff; font-size: 24px; }
 main { padding: 12px; max-width: 760px; margin: 0 auto; }
-.tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr);
+.tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr);
   background: var(--card); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
 .tabbar button { position: relative; border: 0; background: none; color: var(--muted); padding: 8px 0 10px;
   font-size: 12px; min-height: 60px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .tabbar button span { font-size: 22px; }
+.tabbar .marque, .tabbar .version { display: none; }
 .tabbar button.active { color: var(--brand2); font-weight: 700; }
 .tabbar b { position: absolute; top: 4px; right: 22%; background: var(--bad); color: #fff; border-radius: 10px;
   font-size: 11px; padding: 1px 6px; }
@@ -111,3 +112,78 @@ details.aide { background: var(--chip); border-radius: 12px; padding: 8px 12px; 
 details.aide summary { cursor: pointer; font-weight: 600; }
 details.aide ol { padding-left: 20px; margin: 8px 0; }
 details.aide li { margin: 6px 0; }
+
+/* ------------------------------------------------------------------ mises en page */
+.grille > .card { margin-bottom: 10px; }
+.card.vide { text-align: center; padding: 48px 24px; }
+.card.vide b { display: block; margin: 8px 0 4px; font-size: 17px; }
+table.journal td:first-child { white-space: nowrap; }
+
+/* Ordinateur : écran large + souris. Menu à gauche, contenu en colonnes, Courses en deux volets.
+   (Le téléphone et les tablettes tactiles gardent l'écran unique et la barre au pouce.) */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  html, body { font-size: 15px; }
+  body { padding-bottom: 0; padding-left: 236px; }
+  .topbar { padding: 14px 28px; background: var(--card); color: var(--text); border-bottom: 1px solid var(--line); }
+  .topbar h1 { font-size: 20px; }
+  .icon-btn { background: var(--chip); color: var(--text); font-size: 20px; cursor: pointer; }
+  .icon-btn:hover { background: var(--line); }
+  #offline { margin: 12px 28px 0; }
+  .tabbar { top: 0; right: auto; width: 236px; display: flex; flex-direction: column; gap: 4px; padding: 18px 12px;
+    background: var(--brand); border-top: 0; }
+  .tabbar .marque { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; font-size: 18px;
+    padding: 4px 10px 22px; }
+  .tabbar .marque img { width: 32px; height: 32px; border-radius: 8px; }
+  .tabbar .version { display: block; margin-top: auto; padding: 0 12px; color: rgba(255,255,255,.55); font-size: 12px; }
+  .tabbar button { flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 44px; padding: 10px 14px;
+    border-radius: 10px; color: rgba(255,255,255,.78); font-size: 15px; cursor: pointer; }
+  .tabbar button span { font-size: 18px; }
+  .tabbar button:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .tabbar button.active { background: rgba(255,255,255,.16); color: #fff; }
+  .tabbar b { position: static; margin-left: auto; }
+  main { max-width: 1440px; padding: 22px 28px 40px; margin: 0; }
+  .mobile-seul { display: none; }
+
+  .card { border: 1px solid var(--line); box-shadow: none; border-radius: 12px; }
+  .btn { cursor: pointer; min-height: 44px; font-size: 15px; }
+  a.btn { display: flex; align-items: center; justify-content: center; }
+  #dl > .btn, #rs .btn, #nc > .btn, #nc > .grid3 { max-width: 560px; }
+  #nc > input, #nc > .grid3 { max-width: 560px; }
+  .btn:hover { filter: brightness(1.06); }
+  .course-item { cursor: pointer; transition: border-color .12s, background .12s; }
+  .course-item:hover { border-color: var(--brand2); }
+  .course-item.choisie { border-color: var(--brand2); background: var(--chip); box-shadow: inset 4px 0 0 var(--brand2); }
+  .chip { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+  .chip:hover { border-color: var(--brand2); }
+  .horse[data-h] { cursor: pointer; } .horse[data-h]:hover { border-color: var(--brand2); }
+  .add, select, input[type=date], summary { cursor: pointer; }
+  select, input[type=number], input[type=text], input[type=password], input:not([type]) { min-height: 40px; font-size: 15px; display: block; }
+  .ticket select, .ticket input { max-width: 420px; }
+  td, th { padding: 7px 8px; }
+
+  /* cartes en colonnes (Santé, Sauvegarde, Bilan, Ticket, suivi) */
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; align-items: start;
+    margin-bottom: 16px; }
+  .grille.trois { grid-template-columns: repeat(3, 1fr); }
+  .grille > .card { margin-bottom: 0; }
+  .grille > .large { grid-column: 1 / -1; }
+  .ticket .btn { display: inline-block; width: auto; padding: 0 18px; margin-right: 8px; }
+
+  /* Courses : liste à gauche (défile seule), course choisie à droite */
+  .split { display: grid; grid-template-columns: minmax(360px, 420px) 1fr; gap: 22px; align-items: start; }
+  #liste { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow-y: auto; padding-right: 6px;
+    scrollbar-width: thin; }
+  #liste .card { margin-bottom: 8px; padding: 10px 12px; }
+  #liste .course-item .hour { font-size: 16px; min-width: 48px; }
+  #liste .chips { gap: 6px; }
+  #liste .chip { min-height: 32px; padding: 5px 10px; font-size: 13px; border-radius: 16px; }
+  #liste .datebar { grid-template-columns: 40px 1fr 40px; }
+  #liste .datebar button, #liste .datebar input { min-height: 38px; font-size: 15px; }
+  #detail { min-width: 0; }
+  #detail > .btn.ghost { display: inline-block; width: auto; padding: 0 18px; margin: 0 8px 10px 0 !important; }
+  #detail > .btn.ghost[hidden] { display: none; }
+  [hidden] { display: none !important; }
+  #detail #sel, #detail #marche { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  #detail #sel .card, #detail #marche .card { margin-bottom: 0; }
+  #detail #sel > p { grid-column: 1 / -1; }
+}

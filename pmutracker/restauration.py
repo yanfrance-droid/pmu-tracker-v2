@@ -74,6 +74,30 @@ def copies_serveur() -> list[dict]:
     return sorted(out, key=lambda c: (c["date"] or "", c["id"]), reverse=True)
 
 
+def resume() -> dict:
+    """État des sauvegardes pour le haut de l'onglet Sauvegarde : dernière copie de chaque lieu, nombre de copies,
+    dernier envoi Nextcloud. `a_jour` : une copie de la nuit de moins de 26 h existe."""
+    copies = copies_serveur()
+
+    def _lieu(nom_lieu: str, garder: int) -> dict:
+        cs = [c for c in copies if c["lieu"] == nom_lieu]
+        return {"copies": len(cs), "garder": garder, "derniere": cs[0]["date"] if cs else None,
+                "taille": cs[0]["taille"] if cs else None}
+    volume = _lieu("Volume de données", 7)
+    externe = _lieu("Dossier de sauvegarde externe", int(os.environ.get("PMU_SAUVEGARDE_JOURS", "30")))
+    externe["visible"] = _dossier_externe() is not None
+    dates = [x["derniere"] for x in (volume, externe) if x["derniere"]]
+    derniere = max(dates) if dates else None
+    age_h = None
+    if derniere:
+        age_h = (time.time() - time.mktime(time.strptime(derniere, "%Y-%m-%d %H:%M"))) / 3600
+    nc = nextcloud.public()
+    return {"derniere": derniere, "a_jour": age_h is not None and age_h < 26, "volume": volume, "externe": externe,
+            "securite": sum(1 for c in copies if c["securite"]),
+            "nextcloud": {"actif": nc["actif"], "dernier_envoi": nc["dernier_envoi"],
+                          "dernier_resultat": nc["dernier_resultat"], "garder": nc["garder"]}}
+
+
 def _chemin_serveur(ident: str) -> str:
     """Seuls les identifiants listés par `copies_serveur` sont acceptés (aucun chemin libre)."""
     for c in copies_serveur():

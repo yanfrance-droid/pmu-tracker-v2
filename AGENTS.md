@@ -62,7 +62,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 3. Mettre à jour `docs/BASE_DE_CONNAISSANCES.md` si une règle, une donnée ou une méthode change, ce fichier si la
    structure ou les règles changent, `README.md` / `docs/GUIDE_DEPLOIEMENT.md` si l'installation ou l'administration
    change, `docs/MODE_EMPLOI.md` si un écran ou son usage change (rédigé pour un utilisateur non technicien).
-4. Commit : le hook `.githooks/pre-commit` incrémente la version dans `pmutracker/__init__.py` (affichée dans Santé).
+4. Commit : le hook `.githooks/pre-commit` incrémente la version dans `pmutracker/__init__.py` (affichée dans Santé, et en bas du menu sur ordinateur).
    Activer une fois par copie du dépôt : `git config core.hooksPath .githooks`.
    Pour une version mineure ou majeure, modifier `__version__` à la main : le hook la respecte.
 

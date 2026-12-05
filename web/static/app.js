@@ -21,8 +21,29 @@ async function getJSON(url) {
   if (!r.ok) throw new Error(data.erreur || (typeof data.detail === "string" ? data.detail : "") || "Erreur " + r.status);
   return data;
 }
-const loading = () => ($("#view").innerHTML = '<div class="spinner"></div>');
-const showError = (e) => ($("#view").innerHTML = `<div class="banner bad">${esc(e.message || e)}</div>`);
+const loading = (box = $("#view")) => (box.innerHTML = '<div class="spinner"></div>');
+const showError = (e, box = $("#view")) => (box.innerHTML = `<div class="banner bad">${esc(e.message || e)}</div>`);
+
+// ---------------------------------------------------------------- téléphone / ordinateur
+// Ordinateur = écran large + souris : menu à gauche, contenu en colonnes, Courses en deux volets (liste | course).
+// Téléphone (ou tablette tactile) : écran unique et barre d'onglets en bas, au pouce. Rien d'autre ne change.
+const BUREAU = matchMedia("(min-width: 1024px) and (hover: hover) and (pointer: fine)");
+const enBureau = () => BUREAU.matches;
+function zone(quoi) {                     // "liste" ou "detail" de l'onglet Courses
+  if (!enBureau()) return $("#view");
+  if (!$("#split")) {
+    $("#view").innerHTML = `<div id="split" class="split"><section id="liste"></section>
+      <section id="detail"></section></div>`;
+    videDetail();
+  }
+  return $(quoi === "liste" ? "#liste" : "#detail");
+}
+function videDetail() {
+  if ($("#detail")) $("#detail").innerHTML = `<div class="card vide"><div style="font-size:40px">🏇</div>
+    <b>Choisissez une course dans la liste</b><div class="muted">Elle s’affiche ici : chevaux, chances, sélections,
+    historique. La liste reste visible pour passer d’une course à l’autre.</div></div>`;
+}
+BUREAU.addEventListener("change", () => selectTab(st.tab));   // fenêtre agrandie / réduite : on remet en page
 
 // ---------------------------------------------------------------- ticket (localStorage)
 const TYPES = { // code PMU : [libellé, nb mini, nb maxi de chevaux]
@@ -57,16 +78,17 @@ function toggleNum(course, num) {
 
 // ---------------------------------------------------------------- écran : courses du jour
 async function renderProgramme() {
-  setHeader("PMU Tracker", false);
-  loading();
+  if (!enBureau() || !st.courseId) setHeader(enBureau() ? "Courses" : "PMU Tracker", false);
+  const box = zone("liste");
+  loading(box);
   let p;
-  try { p = await getJSON(`/api/programme?jour=${st.jour}`); } catch (e) { return showError(e); }
+  try { p = await getJSON(`/api/programme?jour=${st.jour}`); } catch (e) { return showError(e, box); }
   st.lastProg = p;
   const reus = p.reunions;
   if (!st.reunion || !reus.find((r) => r.reunion === st.reunion)) st.reunion = reus[0]?.reunion;
   const r = reus.find((x) => x.reunion === st.reunion);
   const now = Date.now();
-  $("#view").innerHTML = `
+  box.innerHTML = `
     <div class="datebar">
       <button id="d-prev" aria-label="Jour précédent">‹</button>
       <input type="date" id="d-pick" value="${st.jour}">
@@ -99,6 +121,10 @@ async function renderProgramme() {
   $("#d-pick").onchange = (e) => { st.jour = e.target.value; renderProgramme(); };
   document.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { st.reunion = +b.dataset.r; renderProgramme(); }));
   document.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => openCourse(b.dataset.c)));
+  marquerCourse();
+}
+function marquerCourse() {                 // bureau : la course affichée à droite est surlignée dans la liste
+  document.querySelectorAll("#liste [data-c]").forEach((b) => b.classList.toggle("choisie", b.dataset.c === st.courseId));
 }
 function shiftDay(n) {
   const d = new Date(st.jour + "T12:00:00"); d.setDate(d.getDate() + n);
@@ -106,23 +132,28 @@ function shiftDay(n) {
 }
 
 // ---------------------------------------------------------------- écran : une course
-function openCourse(id) { st.courseId = id; st.open.clear(); st.panneaux = new Set(); history.pushState({ c: id }, ""); renderCourse(); }
+function openCourse(id) {
+  st.courseId = id; st.open.clear(); st.panneaux = new Set();
+  if (enBureau()) { marquerCourse(); window.scrollTo(0, 0); } else history.pushState({ c: id }, "");
+  renderCourse();
+}
 
 // silencieux : actualisation sur place (auto ou bouton) — garde les panneaux ouverts et la position, sans écran de chargement
 async function renderCourse(refresh = false, silencieux = false) {
   const id = st.courseId;
-  if (!silencieux) loading();
+  const box = zone("detail");
+  if (!silencieux) loading(box);
   let v;
   try { v = await getJSON(`/api/course/${id}${refresh ? "?refresh=1" : ""}`); }
-  catch (e) { return silencieux ? undefined : showError(e); }       // échec d'une actualisation : on garde l'écran actuel
+  catch (e) { return silencieux ? undefined : showError(e, box); }  // échec d'une actualisation : on garde l'écran actuel
   if (st.courseId !== id) return;                                     // l'utilisateur a changé de page entre-temps
   st.lastCourse = v;
   const c = v.course;
-  setHeader(`R${c.reunion} C${c.course} · ${c.hippodrome || ""}`, true);
+  setHeader(`R${c.reunion} C${c.course} · ${c.hippodrome || ""}`, !enBureau());
   const t = tickets()[c.course_id];
   const mins = c.depart_ts ? Math.round((c.depart_ts - Date.now()) / 60000) : null;
   const ordre = c.arrivee || [];
-  $("#view").innerHTML = `
+  box.innerHTML = `
     <div class="card">
       <div style="font-weight:800;font-size:18px">${esc(c.libelle)}</div>
       <div class="muted">${esc(c.heure)} · ${esc(c.discipline)} · ${c.distance} m${c.terrain ? " · Terrain : " + esc(c.terrain) : ""}
@@ -299,7 +330,7 @@ function renderTicket() {
     $("#view").innerHTML = '<div class="card muted">Aucun ticket. Ouvrez une course et touchez <b>+</b> à côté des chevaux à jouer.</div>';
     return;
   }
-  $("#view").innerHTML = all.map((t) => {
+  $("#view").innerHTML = '<div class="grille">' + all.map((t) => {
     const [lib, min, max] = TYPES[t.type];
     const ok = t.nums.length >= min && t.nums.length <= max;
     const types = typesDe(t);
@@ -319,13 +350,13 @@ function renderTicket() {
       <button class="btn ghost" data-open>Voir la course</button>
       <button class="btn ghost" data-del>Supprimer ce ticket</button>
     </div>`;
-  }).join("") + '<p class="muted">Affichez cet écran au comptoir ou recopiez-le sur votre fiche. Le ticket est gardé sur ce téléphone.</p>';
+  }).join("") + '</div><p class="muted">Affichez cet écran au comptoir ou recopiez-le sur votre fiche. Le ticket est gardé sur ce téléphone.</p>';
   document.querySelectorAll("[data-t]").forEach((el) => {
     const id = el.dataset.t;
     el.querySelector("[data-type]").onchange = (e) => { const t = tickets(); t[id].type = e.target.value; saveTickets(t); renderTicket(); };
     el.querySelector("[data-mise]").onchange = (e) => { const t = tickets(); t[id].mise = +e.target.value; saveTickets(t); };
     el.querySelector("[data-del]").onclick = () => { const t = tickets(); delete t[id]; saveTickets(t); renderTicket(); };
-    el.querySelector("[data-open]").onclick = () => { selectTab("courses", false); openCourse(id); };
+    el.querySelector("[data-open]").onclick = () => { selectTab("courses", false); if (enBureau()) renderProgramme(); openCourse(id); };
     remplirProbaTicket(el, tickets()[id]);
   });
 }
@@ -370,9 +401,11 @@ async function renderBilan(jours = st.bilanJours ?? 30) {
       jamais modifiés ensuite, puis comparés aux rapports officiels PMU. ${b.courses_evaluees} course(s) évaluée(s),
       ${b.en_attente} en attente d'arrivée.</div>
     ${b.avertissement ? `<div class="banner warn" style="margin:0 0 10px">${esc(b.avertissement)}</div>` : ""}
+    <div class="grille trois">
     ${bloc("modele", "🎯 Choix de l'appli", "Le cheval de plus forte probabilité")}
     ${bloc("favori", "⭐ Favori du PMU (référence)", "La cote la plus basse au même moment")}
     ${bloc("value", "💎 Chevaux sous-cotés", "On ne joue que si proba × cote ≥ 1,15")}
+    </div>
     <div class="card"><b>Dernières courses</b><table><tr><th>Course</th><th>Appli</th><th>Favori</th><th>Arrivée</th></tr>
       ${b.detail.slice(0, 40).map((d) => `<tr><td>${esc(d.jour.slice(5))} ${esc(d.course)}</td><td>${d.modele ?? "–"}</td>
         <td>${d.favori ?? "–"}</td><td>${d.arrivee.join("-")}</td></tr>`).join("")}</table></div>
@@ -413,7 +446,7 @@ async function renderSuivi(reutiliser = false) {
     `<button class="chip ${st[k] === v ? "active" : ""}" data-${k}="${v}">${l}</button>`).join("")}</div>`;
   const ligne = (x) => {
     const f = x.favoris, open = st.suiviOpen === x.titre;
-    return `<div class="card suivi" data-titre="${esc(x.titre)}">
+    return `<div class="card suivi ${open ? "large" : ""}" data-titre="${esc(x.titre)}">
       <div style="font-weight:800">${esc(x.titre)}</div>
       <div class="grid3" style="margin-top:8px">
         <div class="stat"><b>${x.courses}</b>courses</div>
@@ -442,7 +475,7 @@ async function renderSuivi(reutiliser = false) {
          historique arrêté à la veille, cotes au départ. Le mouvement de cote du matin n’est pas toujours connu pour le passé.`}
       Rendement théorique pour 1 € par combinaison, sans aucun jeu réel. ${s.courses_evaluees} course(s) évaluée(s)${s.du ? ` du ${esc(s.du)} au ${esc(s.au)}` : ""}${s.en_attente ? `, ${s.en_attente} en attente d’arrivée` : ""}.</div>
     ${s.avertissement ? `<div class="banner warn" style="margin:0 0 10px">${esc(s.avertissement)}</div>` : ""}
-    ${s.selections.length ? s.selections.map(ligne).join("") : `<div class="card muted">${st.suiviSource === "direct"
+    ${s.selections.length ? `<div class="grille">${s.selections.map(ligne).join("")}</div>` : `<div class="card muted">${st.suiviSource === "direct"
       ? "Pas encore de sélection figée avec son arrivée : le suivi en direct démarre avec le collecteur. Voir « Reconstitué » pour le passé."
       : "Pas encore de reconstitution : elle est calculée après chaque entraînement du modèle."}</div>`}`;
   box.querySelectorAll("[data-suiviSource]").forEach((b) => (b.onclick = () => { st.suiviSource = b.dataset.suivisource; renderSuivi(); }));
@@ -453,25 +486,38 @@ async function renderSuivi(reutiliser = false) {
 }
 
 // ---------------------------------------------------------------- écran : santé
+const dureeTxt = (sec) => (sec < 120 ? `${sec} s` : sec < 7200 ? `${Math.round(sec / 60)} min`
+  : sec < 172800 ? `${Math.round(sec / 3600)} h` : `${Math.round(sec / 86400)} jours`);
+const bandeauxRattrapage = (s) => `
+  ${s.restauration && s.restauration.etat === "a_rattraper" ? `<div class="banner info" style="margin:8px 0 0">♻️ Sauvegarde
+    restaurée : le collecteur lance le rattrapage des jours manquants dans la minute.</div>` : ""}
+  ${s.historique && s.historique.etat === "en_cours" ? (s.historique.motif === "restauration"
+    ? `<div class="banner info" style="margin:8px 0 0">♻️ Rattrapage après restauration : ${esc(s.historique.progression || "")}
+      jours rechargés. Le modèle sera ensuite réentraîné et le suivi reconstitué (quelques minutes).</div>`
+    : `<div class="banner info" style="margin:8px 0 0">⏳ Téléchargement de
+    l’historique en cours : ${esc(s.historique.progression || "")} jours. L’appli fonctionne déjà (probabilités du marché) ;
+    le modèle sera entraîné automatiquement à la fin.</div>`) : ""}`;
+
+// ---------------------------------------------------------------- écran : santé (ce qu'on regarde)
 async function renderSante() {
   setHeader("Santé de l'appli", false);
   loading();
   let s, m;
   try { [s, m] = await Promise.all([getJSON("/api/sante"), getJSON("/api/modele")]); } catch (e) { return showError(e); }
   const g = m.groupes || {};
-  $("#view").innerHTML = `
-    <div class="card"><b>Collecteur automatique</b><div class="${s.collecteur.ok ? "pos" : "neg"}">
-      ${s.collecteur.ok ? "✅ En marche" : "⚠️ Arrêté ou en retard"} ${s.collecteur.dernier_signe_de_vie_s != null ? `(il y a ${s.collecteur.dernier_signe_de_vie_s} s)` : ""}</div>
-      <div class="muted">Base : ${s.base.courses_terminees} courses (${esc(s.base.du || "")} → ${esc(s.base.au || "")}),
-        ${s.base.predictions_figees} pronostics figés.</div>
-      ${s.restauration && s.restauration.etat === "a_rattraper" ? `<div class="banner info" style="margin:8px 0 0">♻️ Sauvegarde
-        restaurée : le collecteur lance le rattrapage des jours manquants dans la minute.</div>` : ""}
-      ${s.historique && s.historique.etat === "en_cours" ? (s.historique.motif === "restauration"
-        ? `<div class="banner info" style="margin:8px 0 0">♻️ Rattrapage après restauration : ${esc(s.historique.progression || "")}
-          jours rechargés. Le modèle sera ensuite réentraîné et le suivi reconstitué (quelques minutes).</div>`
-        : `<div class="banner info" style="margin:8px 0 0">⏳ Téléchargement de
-        l’historique en cours : ${esc(s.historique.progression || "")} jours. L’appli fonctionne déjà (probabilités du marché) ;
-        le modèle sera entraîné automatiquement à la fin.</div>`) : ""}</div>
+  $("#version").textContent = "Version " + s.version;
+  $("#view").innerHTML = `<div class="grille">
+    <div class="card"><b>Collecteur automatique</b><div class="${s.collecteur.ok ? "pos" : "neg"}" style="margin-top:4px">
+      ${s.collecteur.ok ? "✅ En marche" : "⚠️ Arrêté ou en retard"} ${s.collecteur.dernier_signe_de_vie_s != null ? `(dernier signe de vie il y a ${dureeTxt(s.collecteur.dernier_signe_de_vie_s)})` : ""}</div>
+      <div class="muted">Relève les cotes, fige les pronostics 3 min avant chaque départ, récupère les arrivées.</div>
+      ${bandeauxRattrapage(s)}</div>
+    <div class="card"><b>Base de données</b>
+      <div class="grid3" style="margin-top:8px">
+        <div class="stat"><b>${(s.base.courses_terminees || 0).toLocaleString("fr-FR")}</b>courses</div>
+        <div class="stat"><b>${(s.base.predictions_figees || 0).toLocaleString("fr-FR")}</b>pronostics figés</div>
+        <div class="stat"><b>${s.base.du ? jourFr(s.base.du).slice(0, 5) + "→" + jourFr(s.base.au).slice(0, 5) : "–"}</b>période</div></div>
+      <div class="muted" style="margin-top:6px">${s.base.du ? `Du ${jourFr(s.base.du)} au ${jourFr(s.base.au)}. ` : ""}Rien n’est jamais
+        effacé : l’historique grandit d’environ 350 Mo par an. Sauvegardes : onglet 💾 Sauvegarde.</div></div>
     <div class="card"><b>Modèle ${esc(m.version || "")}</b>
       ${m.statut === "absent" ? '<div class="muted">Pas encore entraîné : les probabilités affichées sont celles du marché (cotes). Le collecteur l’entraîne automatiquement.</div>' : ""}
       ${Object.entries(g).map(([k, v]) => `<div style="margin-top:8px"><b>${esc(k)}</b> :
@@ -479,12 +525,41 @@ async function renderSante() {
         ${v.gagnant_modele != null ? `<div class="muted">Test sur ${esc(v.test || v.courses + " courses")} : gagnant ${(v.gagnant_modele * 100).toFixed(1)} % (favori ${(v.gagnant_favori * 100).toFixed(1)} %),
           rendement ${roiTxt(v.roi_sg_modele?.roi)} (favori ${roiTxt(v.roi_sg_favori?.roi)})</div>` : ""}</div>`).join("")}
     </div>
-    <div class="card"><b>Journal</b><table>${(s.journal || []).map((j) =>
+    <div class="card large"><b>Journal</b><table class="journal">${(s.journal || []).map((j) =>
       `<tr><td>${new Date(j.ts).toLocaleString("fr-FR")}</td><td>${esc(j.niveau)}</td><td>${esc(j.message)}</td></tr>`).join("") || "<tr><td>Rien à signaler</td></tr>"}</table></div>
+    </div>
+    <p class="muted mobile-seul">Version ${esc(s.version)}</p>`;
+}
+
+// ---------------------------------------------------------------- écran : sauvegarde (ce qu'on fait)
+async function renderSauvegarde() {
+  setHeader("Sauvegardes", false);
+  loading();
+  let e, s;
+  try { [e, s] = await Promise.all([getJSON("/api/sauvegarde/etat"), getJSON("/api/sante")]); } catch (x) { return showError(x); }
+  $("#version").textContent = "Version " + s.version;
+  const nc = e.nextcloud;
+  const ncOk = nc.dernier_resultat && nc.dernier_resultat.startsWith("OK");
+  const dateFr = (d) => (d ? new Date(d.replace(" ", "T")).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "–");
+  const etat = e.derniere == null
+    ? '<div class="banner info" style="margin:8px 0 0">ℹ️ Pas encore de copie : la première est faite automatiquement cette nuit à 3 h. Vous pouvez en télécharger une dès maintenant.</div>'
+    : e.a_jour ? `<div class="banner ok" style="margin:8px 0 0">✅ Sauvegardé : dernière copie le ${dateFr(e.derniere)}</div>`
+      : `<div class="banner bad" style="margin:8px 0 0">⚠️ Aucune nouvelle copie depuis le ${dateFr(e.derniere)} : vérifiez l’onglet Santé (collecteur).</div>`;
+  $("#view").innerHTML = `<div class="grille">
+    <div class="card large"><b>État des sauvegardes</b>${etat}
+      <div class="grid3" style="margin-top:10px">
+        <div class="stat"><b>${e.volume.copies}/${e.volume.garder}</b>sur le serveur<div class="muted">${e.volume.taille ? tailleTxt(e.volume.taille) + " chacune" : "chaque nuit"}</div></div>
+        <div class="stat"><b>${e.externe.visible ? `${e.externe.copies}/${e.externe.garder}` : "–"}</b>dossier externe<div class="muted">${e.externe.visible ? "hors du volume" : "non visible ici"}</div></div>
+        <div class="stat"><b>${nc.actif ? (ncOk ? "✅" : nc.dernier_envoi ? "❌" : "⏳") : "Off"}</b>Nextcloud<div class="muted">${nc.actif
+          ? (nc.dernier_envoi ? new Date(nc.dernier_envoi).toLocaleDateString("fr-FR") : "pas encore d’envoi") : "désactivé"}</div></div>
+      </div>
+      ${e.securite ? `<div class="muted" style="margin-top:6px">${e.securite} copie(s) de sécurité d’avant restauration (pour annuler une restauration).</div>` : ""}
+      ${bandeauxRattrapage(s)}
+    </div>
     <div class="card" id="dl"></div>
     <div class="card" id="rs"></div>
-    <div class="card" id="nc"></div>
-    <p class="muted">Version ${esc(s.version)}</p>`;
+    <div class="card large" id="nc"></div>
+  </div>`;
   renderSauvegardeLocale();
   renderRestauration();
   renderNextcloud();
@@ -498,7 +573,7 @@ function renderSauvegardeLocale() {
       et le suivi) sur l'ordinateur ou le téléphone, dans vos Téléchargements. Fichier compressé d'environ 55 Mo par
       année d'historique ; la préparation prend quelques secondes.</div>
     <a class="btn" id="dl-btn" href="/api/sauvegarde/telecharger" download
-      style="display:block;text-align:center;text-decoration:none;margin-top:10px">⬇️ Télécharger une sauvegarde maintenant</a>
+      style="display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;margin-top:10px">⬇️ Télécharger une sauvegarde maintenant</a>
     <div id="dl-msg" style="margin-top:8px"></div>`;
   $("#dl-btn").onclick = () => {
     $("#dl-msg").innerHTML = '<div class="banner info" style="margin:0">⏳ Préparation de la copie… le téléchargement ' +
@@ -614,7 +689,7 @@ function afficherCandidat(c) {
       const b = await rsPost("/api/restauration/appliquer", { jeton: c.jeton });
       rsMsg(`Restauration faite : ${b.courses} courses jusqu’au ${jourFr(b.au)}. Copie de sécurité : ${b.copie_securite || "impossible"}. `
         + "Le rattrapage des jours manquants démarre dans la minute.", "ok");
-      setTimeout(renderSante, 4000);
+      setTimeout(renderSauvegarde, 4000);
     } catch (e) { rsMsg(e.message, "bad"); $("#rs-go").disabled = $("#rs-non").disabled = false; }
   };
 }
@@ -701,17 +776,24 @@ function selectTab(tab, render = true) {
   document.querySelectorAll(".tabbar button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   if (!render) return;
   st.courseId = null;
-  ({ courses: renderProgramme, ticket: renderTicket, bilan: () => renderBilan(), sante: renderSante })[tab]();
+  ECRANS[tab]();
   window.scrollTo(0, 0);
 }
+const ECRANS = { courses: renderProgramme, ticket: renderTicket, bilan: () => renderBilan(), sauvegarde: renderSauvegarde,
+  sante: renderSante };
 document.querySelectorAll(".tabbar button").forEach((b) => (b.onclick = () => selectTab(b.dataset.tab)));
 $("#btn-back").onclick = () => history.back();
-window.onpopstate = () => { if (st.tab === "courses") { st.courseId = null; renderProgramme(); } };
+window.onpopstate = () => { if (st.tab === "courses" && !enBureau()) { st.courseId = null; renderProgramme(); } };
 // Actualiser : on reste sur le même écran, panneaux ouverts et position conservés
 $("#btn-refresh").onclick = async () => {
   const y = window.scrollY;
-  if (st.courseId) await renderCourse(true, true);
-  else await ({ courses: renderProgramme, ticket: renderTicket, bilan: () => renderBilan(), sante: renderSante })[st.tab]();
+  if (enBureau() && st.tab === "courses") {          // bureau : la liste ET la course affichée
+    const ly = $("#liste") ? $("#liste").scrollTop : 0;
+    await renderProgramme();
+    if ($("#liste")) $("#liste").scrollTop = ly;
+    if (st.courseId) await renderCourse(true, true);
+  } else if (st.courseId) await renderCourse(true, true);
+  else await ECRANS[st.tab]();
   window.scrollTo(0, y);
 };
 setInterval(() => { if (st.courseId && document.visibilityState === "visible" && !st.lastCourse?.course?.terminee) renderCourseCachedRefresh(); }, 60000);

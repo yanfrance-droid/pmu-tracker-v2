@@ -16,7 +16,12 @@ Ouvrez l'adresse de l'appli (à la maison `http://IP-DU-SERVEUR:8502`, dehors l'
 
 L'icône s'utilise ensuite comme une appli. Sans réseau, la dernière page vue reste consultable (bandeau « hors ligne »).
 
-Quatre onglets en bas : **Courses**, **Ticket**, **Bilan**, **Santé**.
+Cinq onglets en bas, à portée de pouce : **Courses**, **Ticket**, **Bilan**, **Sauvegarde**, **Santé**.
+
+**Sur ordinateur** (écran large et souris), la même adresse s'affiche en mise en page de bureau : menu à gauche,
+contenu en colonnes, et l'onglet **Courses en deux volets**. La liste des courses reste à gauche et la course choisie
+s'affiche à droite : on passe d'une course à l'autre d'un clic, sans bouton retour. Les données et le ticket sont les
+mêmes ; sur une tablette tactile, c'est la mise en page téléphone.
 
 ---
 
@@ -113,30 +118,46 @@ mieux que les favoris, et que les courses 🟢 réussissent mieux que les 🔴.
 
 ## 5. Santé
 
-- **Collecteur** : « ✅ En marche » s'il a donné signe de vie depuis moins de 5 minutes.
-- **Base** : nombre de courses connues et période couverte. Après une installation neuve, une ligne
-  « ⏳ Téléchargement de l'historique en cours : x/365 jours » montre l'avancement (≈ 3 h ; l'appli marche pendant ce temps).
+Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
+
+- **Collecteur automatique** : « ✅ En marche » s'il a donné signe de vie depuis moins de 5 minutes. C'est lui qui
+  relève les cotes, fige les pronostics 3 min avant chaque départ et récupère les arrivées.
+- **Base de données** : nombre de courses connues, pronostics figés et période couverte. Après une installation neuve,
+  une ligne « ⏳ Téléchargement de l'historique en cours : x/365 jours » montre l'avancement (≈ 3 h ; l'appli marche
+  pendant ce temps).
 - **Modèle** : adopté ou non par discipline, avec ses résultats sur des courses jamais vues.
 - **Journal** : les derniers événements et erreurs.
+- Le numéro de **version** est en bas de page (sur ordinateur : en bas du menu).
+
+---
+
+## 6. Sauvegarde
+
+Ce qu'on **fait** : copier, restaurer, régler Nextcloud.
+
+- **État des sauvegardes** (en haut) : ✅ si une copie de la nuit a moins d'un jour, ⚠️ sinon (voir alors Santé →
+  collecteur). Trois cases : copies **sur le serveur** (x/7), dans le **dossier externe** (x/30, s'il est visible), et
+  état de **Nextcloud** (dernier envoi ✅ / ❌, ou « Off »). Toutes les copies sont compressées (≈ 55 Mo par année
+  d'historique) et vérifiées après écriture.
 - **Sauvegarde sur cet appareil** : le bouton **⬇️ Télécharger une sauvegarde maintenant** enregistre une copie à jour
   de la base (historique, sélections figées, suivi) dans les Téléchargements de l'ordinateur ou du téléphone, quand vous
-  voulez. Fichier `pmu_sauvegarde_AAAAMMJJ_HHMM.db.gz`, ≈ 55 Mo par année d'historique, prêt en quelques secondes.
+  voulez. Fichier `pmu_sauvegarde_AAAAMMJJ_HHMM.db.gz`, prêt en quelques secondes.
 - **♻️ Restaurer une sauvegarde** (bloc à déplier) : remet la base dans l'état d'une copie, sans ligne de commande.
   Choisissez un **fichier** de l'appareil (« Vérifier ce fichier »), une **copie de la nuit** sur le serveur, ou une
   **copie Nextcloud** (« Afficher les copies Nextcloud »). L'appli vérifie la copie et l'affiche à côté de la base
   actuelle (nombre de courses, période, pronostics) : rien ne change tant que vous n'avez pas appuyé sur
   **Restaurer cette copie** puis confirmé. Ensuite :
-  - les pronostics figés plus récents que la copie sont **gardés** ;
+  - les pronostics figés plus récents que la copie sont **gardés**, et rien de ce que le collecteur écrit pendant
+    l'opération n'est perdu ;
   - la base d'avant est gardée en **copie de sécurité** (« Copie de sécurité (avant restauration) » dans la liste) :
     pour annuler, restaurez-la ;
-  - les jours manquants sont rechargés tout seuls, puis le modèle est réentraîné (bandeau ♻️ en haut de Santé,
-    quelques minutes).
-- **Sauvegarde Nextcloud** : voir ci-dessous.
-- Le numéro de **version** est en bas de page.
+  - les jours manquants sont rechargés tout seuls, puis le modèle est réentraîné (bandeau ♻️, environ 2 minutes).
+  - Pour vérifier sans risque qu'une copie est bonne : choisissez-la, regardez sa description, puis **Abandonner**.
+- **Sauvegarde quotidienne sur Nextcloud** : réglage ci-dessous.
 
 ---
 
-## 6. Sauvegarde quotidienne sur Nextcloud (facultative)
+## 7. Sauvegarde quotidienne sur Nextcloud (facultative)
 
 Chaque nuit vers 3 h, l'appli envoie dans votre Nextcloud **une copie complète** de la base, compressée
 (≈ 55 Mo par année d'historique). Elle garde les **N dernières nuits** (30 par défaut) et supprime les plus anciennes.
@@ -161,7 +182,7 @@ la nuit. Le mot de passe d'application, lui, ne demande pas de code et se révoq
 
 ### Étape 2 — Régler l'appli
 
-Onglet **Santé** → **Sauvegarde quotidienne sur Nextcloud** (l'aide « ❓ Comment faire ? » reprend ces étapes) :
+Onglet **Sauvegarde** → **Sauvegarde quotidienne sur Nextcloud** (l'aide « ❓ Comment faire ? » reprend ces étapes) :
 
 | Champ | Quoi mettre |
 |---|---|
@@ -189,12 +210,12 @@ sous le formulaire et dans le journal.
 **Sécurité** : le mot de passe reste sur votre serveur, n'est jamais réaffiché, et il est effacé automatiquement si vous
 changez l'adresse ou l'utilisateur. Pour couper l'accès : Nextcloud → Sécurité → supprimez « PMU Tracker ».
 
-Restaurer une sauvegarde Nextcloud : onglet Santé → **♻️ Restaurer une sauvegarde** → **Afficher les copies Nextcloud**
-→ **Choisir** (voir section 5). Si l'appli ne démarre plus : [guide de déploiement](GUIDE_DEPLOIEMENT.md#5-sauvegardes-et-restauration).
+Restaurer une sauvegarde Nextcloud : onglet Sauvegarde → **♻️ Restaurer une sauvegarde** → **Afficher les copies Nextcloud**
+→ **Choisir** (voir section 6). Si l'appli ne démarre plus : [guide de déploiement](GUIDE_DEPLOIEMENT.md#5-sauvegardes-et-restauration).
 
 ---
 
-## 7. Questions fréquentes
+## 8. Questions fréquentes
 
 **Combien d'historique l'appli garde-t-elle ?** Tout, sans limite : 12 mois sont téléchargés à la première
 installation, puis chaque jour s'ajoute (≈ 350 Mo de plus par an sur le serveur). Le modèle s'entraîne chaque lundi

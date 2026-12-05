@@ -113,8 +113,8 @@ docker compose up -d
 Si la copie externe échoue (dossier absent, droits), l'onglet **Santé** l'affiche dans le journal.
 La sauvegarde Proxmox de la VM/LXC Docker (vzdump / PBS) reste la protection la plus complète (archive brute incluse).
 
-**Option Nextcloud (réglée dans l'appli, facultative) :** onglet **Santé → Sauvegarde quotidienne sur Nextcloud**
-(pas à pas détaillé, double authentification et messages d'erreur : [mode d'emploi, section 6](MODE_EMPLOI.md#6-sauvegarde-quotidienne-sur-nextcloud-facultative)).
+**Option Nextcloud (réglée dans l'appli, facultative) :** onglet **Sauvegarde → Sauvegarde quotidienne sur Nextcloud**
+(pas à pas détaillé, double authentification et messages d'erreur : [mode d'emploi, section 7](MODE_EMPLOI.md#7-sauvegarde-quotidienne-sur-nextcloud-facultative)).
 1. Dans Nextcloud : *Paramètres personnels → Sécurité → Appareils et sessions → Créer un nouveau mot de passe
    d'application* (nom : « PMU Tracker »). **Indispensable avec la double authentification (2FA)** : le mot de passe
    habituel et le code 2FA ne fonctionnent pas pour une connexion automatique.
@@ -131,11 +131,11 @@ révoque à tout moment depuis Nextcloud sans toucher à votre mot de passe prin
 
 **À la demande :** `./backup.sh` → `sauvegardes/pmu_AAAAMMJJ_HHMM.tar.gz`.
 
-**Sur votre ordinateur ou téléphone, sans ligne de commande :** onglet **Santé → ⬇️ Télécharger une sauvegarde
+**Sur votre ordinateur ou téléphone, sans ligne de commande :** onglet **Sauvegarde → ⬇️ Télécharger une sauvegarde
 maintenant**. Le navigateur enregistre `pmu_sauvegarde_AAAAMMJJ_HHMM.db.gz` (copie à jour de la base, ≈ 55 Mo par
 année).
 
-**Restaurer depuis l'appli (recommandé) :** onglet **Santé → ♻️ Restaurer une sauvegarde**. Trois sources : un fichier
+**Restaurer depuis l'appli (recommandé) :** onglet **Sauvegarde → ♻️ Restaurer une sauvegarde**. Trois sources : un fichier
 de l'appareil (celui du bouton Télécharger, ou une copie récupérée sur Nextcloud), une copie de la nuit présente sur le
 serveur (volume et dossier `sauvegardes/quotidiennes`, monté en lecture seule dans le conteneur web), ou une copie du
 dossier Nextcloud (récupérée par le serveur). Déroulé :
@@ -146,7 +146,7 @@ dossier Nextcloud (récupérée par le serveur). Déroulé :
    `avant_restauration_AAAAMMJJ_HHMM.db.gz` est faite (les 2 dernières sont gardées et apparaissent dans la liste : c'est
    le moyen d'annuler), puis la base est remplacée sans arrêter l'appli ;
 3. le collecteur recharge les jours manquants depuis l'archive brute (sinon les retélécharge), réentraîne le modèle et
-   reconstitue le suivi ; l'avancement s'affiche dans Santé.
+   reconstitue le suivi ; l'avancement s'affiche dans les onglets Sauvegarde et Santé.
 
 **Restaurer en ligne de commande (si l'appli ne démarre plus) :**
 ```bash
@@ -155,7 +155,7 @@ gunzip -c sauvegardes/quotidiennes/pmu_AAAAMMJJ_0300.db.gz > /tmp/pmu.db
 docker run --rm -v pmu_data:/data -v /tmp:/r --user 0 pmu-tracker:latest   sh -c 'cp /r/pmu.db /data/pmu.db && rm -f /data/pmu.db-wal /data/pmu.db-shm && chown 1000:1000 /data/pmu.db'
 docker compose up -d
 ```
-Une sauvegarde Nextcloud (`pmu_AAAAMMJJ_HHMM.db.gz`, téléchargée depuis Nextcloud) ou téléchargée depuis l'onglet Santé
+Une sauvegarde Nextcloud (`pmu_AAAAMMJJ_HHMM.db.gz`, téléchargée depuis Nextcloud) ou téléchargée depuis l'onglet Sauvegarde
 (`pmu_sauvegarde_….db.gz`) se restaure de la même façon.
 Au redémarrage, les jours manquants depuis la date de la sauvegarde sont rechargés depuis l'archive brute du volume, ou
 retéléchargés s'ils n'y sont pas. Contrairement à la restauration depuis l'appli, les pronostics figés plus récents que
@@ -195,4 +195,4 @@ Ils ne vivent que dans `pmu.db` : c'est la partie à sauvegarder en priorité.
 | Changer de port | modifier `PMU_PORT` dans `.env`, puis `docker compose up -d` |
 | `install.sh` : « --seed demande le dossier… » | donner le chemin du dossier `data` copié : `./install.sh --seed ~/pmu-seed`, ou lancer `./install.sh` sans option |
 | Nextcloud : bandeau rouge | voir le tableau des messages dans le [mode d'emploi](MODE_EMPLOI.md#en-cas-de-bandeau-rouge) (2FA : mot de passe d'application obligatoire) |
-| Après une mise à jour, l'ancienne interface s'affiche | fermer et rouvrir l'appli sur le téléphone ; la version est en bas de l'onglet Santé |
+| Après une mise à jour, l'ancienne interface s'affiche | fermer et rouvrir l'appli sur le téléphone ; la version est en bas de l'onglet Santé (sur ordinateur : en bas du menu) |

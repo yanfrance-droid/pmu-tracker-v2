@@ -173,6 +173,11 @@ def restauration_etat():
     return {"candidat": restauration.candidat(), "serveur": restauration.copies_serveur()}
 
 
+@app.get("/api/sauvegarde/etat")
+def sauvegarde_etat():
+    return restauration.resume()
+
+
 @app.get("/api/restauration/nextcloud")
 def restauration_nextcloud():
     return {"copies": _restauration(restauration.copies_nextcloud)}

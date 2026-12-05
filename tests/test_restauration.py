@@ -148,3 +148,18 @@ def test_jours_a_recharger_depuis_l_archive(propre):
     api.save_raw(RAW_DIR, hier, "programme", {"programme": {"reunions": []}})
     assert hier in collector.jours_a_recharger(3)
     assert hier not in collector.jours_manquants(3)
+
+
+def test_resume_des_sauvegardes(propre):
+    for n in os.listdir(BACKUP_DIR):
+        os.remove(os.path.join(BACKUP_DIR, n))
+    from web.server import app
+    c = TestClient(app)
+    r = c.get("/api/sauvegarde/etat").json()
+    assert r["derniere"] is None and not r["a_jour"] and r["volume"]["copies"] == 0
+    with db.session() as con:
+        _course(con, "20261201_R1_C1", "2026-12-01")
+    collector.backup()
+    r = c.get("/api/sauvegarde/etat").json()
+    assert r["a_jour"] and r["volume"]["copies"] == 1 and r["volume"]["garder"] == 7
+    assert "mot_de_passe" not in r["nextcloud"]

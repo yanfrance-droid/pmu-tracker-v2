@@ -216,11 +216,13 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
   d'utilisateur Nextcloud, pas forcément l'e-mail). `normalise_adresse` retire `/index.php…`, `/apps/…`, `/login`,
   `/remote.php/…` et reprend l'identifiant d'une adresse WebDAV. Codes : 401 identifiants, 403 anti-force brute ou
   droits, 404 adresse/identifiant, 405 sur `MKCOL` = dossier existant, 507 quota.
-- À la demande (onglet Santé) : `GET /api/sauvegarde/telecharger` → `collector.copie_a_telecharger()` : copie SQLite
+- À la demande (onglet Sauvegarde) : `GET /api/sauvegarde/telecharger` → `collector.copie_a_telecharger()` : copie SQLite
   cohérente + gzip dans `data/telechargement_XXXX/` (dossier unique, effacé après l'envoi par une `BackgroundTask` ;
   restes > 1 h purgés à l'appel suivant), une préparation à la fois (sinon 429). N'affecte pas les rotations nocturnes.
   Le service worker ne met jamais `/api/sauvegarde/` en cache (fichier de plusieurs dizaines de Mo).
-- Restauration (`pmutracker/restauration.py`, onglet Santé) : `preparer_fichier|serveur|nextcloud` décompresse dans
+- Résumé (onglet Sauvegarde) : `GET /api/sauvegarde/etat` → `restauration.resume()` (dernière copie, x/7 volume, x/30
+  externe, Nextcloud sans mot de passe, `a_jour` si copie < 26 h).
+- Restauration (`pmutracker/restauration.py`, onglet Sauvegarde) : `preparer_fichier|serveur|nextcloud` décompresse dans
   `data/restauration/candidat.db` (gzip ou SQLite reconnus par leur contenu, 8 Go max) et vérifie : `quick_check`,
   tables requises, aucune vue/déclencheur/table inconnue (`trusted_schema=OFF`), ≥ 1 course terminée ; infos + jeton
   dans `candidat.json`. `appliquer(jeton)` : copie de sécurité d'abord, puis, sous `BEGIN IMMEDIATE` sur la base actuelle (le collecteur
@@ -247,3 +249,17 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
 - **Value / sous-coté** : cheval dont la chance estimée dépasse ce que la cote laisse penser.
 - **Fuite (leakage)** : utiliser, même indirectement, une information connue seulement après le départ.
 - **Log-vraisemblance** : mesure de la qualité de probabilités ; plus haute = meilleures probabilités.
+
+## Interface : téléphone et ordinateur (`web/static/`)
+
+- Une seule appli (HTML/CSS/JS sans framework). Bascule par `matchMedia("(min-width: 1024px) and (hover: hover) and
+  (pointer: fine)")` (`BUREAU` dans `app.js`, même requête dans `style.css`) : un écran tactile reste en mise en page
+  téléphone. Changement de taille de fenêtre → l'onglet est redessiné.
+- Téléphone : 5 onglets en bas (Courses, Ticket, Bilan, Sauvegarde, Santé), boutons ≥ 44 px, écran unique, bouton retour
+  (historique du navigateur) pour quitter une course.
+- Ordinateur : la barre d'onglets devient un menu à gauche (marque + version) ; `main` jusqu'à 1 440 px ; `.grille`
+  (cartes en colonnes, `.large` = pleine largeur) pour Santé, Sauvegarde, Bilan, Ticket et suivi ; Courses en deux
+  volets : `zone("liste")` / `zone("detail")` dans `#split` (liste collante qui défile seule, course choisie surlignée
+  `.choisie`), sans `pushState` ni bouton retour. Sur téléphone, `zone()` renvoie `#view`.
+- Onglets : Santé = ce qu'on regarde (collecteur, base, modèle, journal) ; Sauvegarde = ce qu'on fait (état, télécharger,
+  restaurer, Nextcloud).

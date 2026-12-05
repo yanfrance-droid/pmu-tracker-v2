@@ -24,10 +24,13 @@
   <div id="offline" class="banner warn" hidden>Hors connexion — données affichées du <span id="offline-time"></span></div>
   <main id="view" aria-live="polite"></main>
   <nav class="tabbar" role="tablist">
+    <div class="marque"><img src="/static/icons/icon-192.png" alt=""> PMU Tracker</div>
     <button data-tab="courses" class="active" role="tab"><span>🏇</span>Courses</button>
     <button data-tab="ticket" role="tab"><span>🎟️</span>Ticket<b id="ticket-count" hidden></b></button>
     <button data-tab="bilan" role="tab"><span>📊</span>Bilan</button>
+    <button data-tab="sauvegarde" role="tab"><span>💾</span>Sauvegarde</button>
     <button data-tab="sante" role="tab"><span>🩺</span>Santé</button>
+    <div class="version" id="version"></div>
   </nav>
   <script src="/static/app.js"></script>
 </body>
