@@ -3,6 +3,12 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.5] — 2026-12-05
+### Corrigé (régression par rapport à l'appli d'origine)
+- Écran **« Favoris & mouvements du marché »** rétabli sur la page de chaque course : 🥇 Top 3 favoris (cote PMU.fr,
+  cote tabac, sexe/âge, poids, driver, musique, ferrure) et 📉 les 3 chevaux soutenus (plus forte baisse de cote depuis
+  la cote de référence du matin), comme l'onglet « Analyse des cotes & favoris » de l'origine.
+
 ## [2.0.4] — 2026-12-05
 ### Corrigé (régressions par rapport à l'appli d'origine)
 - **Degré de confiance 🟢 / 🟡 / 🔴** de chaque course (Élevé / Moyen / Spéculatif) avec son commentaire, même règle

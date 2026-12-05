@@ -136,10 +136,12 @@ async function renderCourse(refresh = false) {
     ${v.erreur ? `<div class="banner bad">${esc(v.erreur)}</div>` : ""}
     <div class="banner info" style="margin:0 0 10px">${esc(v.modele.message)}</div>
     <button class="btn ghost" id="btn-sel" style="margin:0 0 10px">🎯 Sélections par pari</button><div id="sel"></div>
+    <button class="btn ghost" id="btn-marche" style="margin:0 0 10px">💡 Favoris & mouvements du marché</button><div id="marche"></div>
     ${v.partants.map((p) => horseCard(p, c, t)).join("")}
     <p class="muted">« Gagnant » : chance de victoire estimée ; « Placé » : chance de finir dans les places payées. « Sous-coté » : proba × cote ≥ 1,15 (le cheval rapporterait
       plus que son risque, d'après le modèle). Aucun pronostic n'est une garantie : jouez de façon responsable.</p>`;
   if ($("#btn-sel")) $("#btn-sel").onclick = () => renderSelections(c);
+  $("#btn-marche").onclick = () => renderMarche(v);
   document.querySelectorAll("[data-h]").forEach((el) => (el.onclick = (e) => {
     if (e.target.closest(".add")) return;
     const n = +el.dataset.h; st.open.has(n) ? st.open.delete(n) : st.open.add(n); renderCourseCached();
@@ -195,6 +197,27 @@ function horseCard(p, c, t) {
       <div class="muted">Entraîneur : ${esc(p.entraineur || "–")} · ${p.age || "?"} ans ${esc(p.sexe || "")}</div>
     </div>` : ""}
   </div>`;
+}
+
+// ---------------------------------------------------------------- favoris & mouvements du marché (comme l'appli d'origine)
+function renderMarche(v) {
+  const act = v.partants.filter((p) => !p.non_partant);
+  const fmt = (x) => (x == null ? "-" : x.toFixed(1));
+  const infos = (p) => `<div class="muted">S/A : ${esc(p.sexe || "-")} (${p.age || "-"} ans)${p.poids ? ` · Poids : ${p.poids.toFixed(1)} kg` : ""}
+      · Driver : ${esc(p.jockey || "-")} · Musique : ${esc(p.musique || "-")}${p.ferrure ? " · Ferrure : " + esc(p.ferrure) : ""}</div>`;
+  const favoris = act.filter((p) => p.cote != null).sort((a, b) => a.cote - b.cote).slice(0, 3);
+  const baisse = act.filter((p) => p.cote != null && p.cote_reference != null && p.cote < p.cote_reference)
+    .map((p) => ({ ...p, evo: p.cote - p.cote_reference })).sort((a, b) => a.evo - b.evo).slice(0, 3);
+  $("#btn-marche").hidden = true;
+  $("#marche").innerHTML = `
+    <div class="card"><b>🥇 Top 3 favoris (cote la plus basse)</b>
+      ${favoris.length ? favoris.map((p, i) => `<div class="marche-ligne"><b>${["🥇", "🥈", "🥉"][i]} N°${p.num} - ${esc(p.nom)}</b>
+        <div>Cote PMU.fr : <b>${fmt(p.cote)}</b> · Cote tabac : <b>${fmt(p.cote_tabac)}</b></div>${infos(p)}</div>`).join("")
+        : '<div class="muted">Aucune cote directe disponible pour le moment.</div>'}</div>
+    <div class="card"><b>📉 Les chevaux soutenus (baisse de cote)</b>
+      ${baisse.length ? baisse.map((p) => `<div class="marche-ligne"><div class="banner ok" style="margin:0 0 4px">N°${p.num} - ${esc(p.nom)} :
+        cote passée de <b>${fmt(p.cote_reference)}</b> à <b>${fmt(p.cote)}</b> (${p.evo.toFixed(1)})</div>${infos(p)}</div>`).join("")
+        : '<div class="muted">Aucun mouvement significatif à la baisse détecté.</div>'}</div>`;
 }
 
 // ---------------------------------------------------------------- sélections par pari (comme l'appli d'origine)

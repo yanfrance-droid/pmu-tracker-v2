@@ -93,3 +93,5 @@ td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: lef
 .nums-mini span { min-width: 36px; height: 36px; border-radius: 10px; background: var(--brand); color: #fff;
   display: grid; place-items: center; font-weight: 800; }
 .nums-mini span.base { background: #b7791f; }
+.marche-ligne { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.marche-ligne:last-child { border-bottom: 0; }

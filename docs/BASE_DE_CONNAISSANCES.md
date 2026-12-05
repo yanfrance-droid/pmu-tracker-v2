@@ -165,6 +165,9 @@ Sélections (classement par probabilité, tailles de l'origine) : Quinté+ 8 (ch
 C(5,3) = 10 combinaisons), Tiercé 5, Quarté+ 6, Trio 4, 2 sur 4 3, couplé sécurité (2 premiers), couplé spéculatif
 (1er + 1er outsider à cote ≥ 7,5), simple base, simple placé outsider, Multi en 4 à 7, Super 4.
 
+**Favoris & mouvements du marché** : Top 3 = cotes du moment les plus basses ; chevaux soutenus = les 3 plus fortes
+baisses absolues (cote du moment − cote de référence du matin < 0), comme l'origine.
+
 ## 11. Repères chiffrés (audit, 2 301 courses, août–déc. 2026)
 
 | Méthode | Gagnant | Placé | Rendement simple gagnant |
