@@ -12,8 +12,11 @@ PORT=""
 SEED=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --port) PORT="$2"; shift 2 ;;
-    --seed) SEED="$2"; shift 2 ;;
+    --port) [[ $# -ge 2 ]] || { echo "--port demande un numéro, ex. : ./install.sh --port 8502"; exit 1; }
+            PORT="$2"; shift 2 ;;
+    --seed) [[ $# -ge 2 ]] || { echo "--seed demande le dossier data/ copié depuis le PC, ex. : ./install.sh --seed ~/pmu-seed"
+                                echo "(sans --seed, l'historique est retéléchargé automatiquement)"; exit 1; }
+            SEED="$2"; shift 2 ;;
     -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
     *) echo "Option inconnue : $1"; exit 1 ;;
   esac

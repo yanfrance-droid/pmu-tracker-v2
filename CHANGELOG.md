@@ -3,6 +3,10 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.8] — 2026-12-05
+### Corrigé
+- `install.sh --seed` (ou `--port`) sans valeur : message clair au lieu de « $2: unbound variable ».
+
 ## [2.0.7] — 2026-12-05
 ### Ajouté
 - **Suivi de fiabilité des sélections par pari** (onglet Bilan) : chaque sélection proposée (Quinté+ 8 chevaux,
