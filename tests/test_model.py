@@ -41,7 +41,7 @@ def test_note_historique_sans_la_cote():
     assert "log_p_marche" not in FEATURES_SANS_MARCHE and "mouvement_cote" not in FEATURES_SANS_MARCHE
     h = model.note_historique(_echantillons(), verbose=False)
     g = h["groupes"]["TROT"]
-    assert g["statut"] == "ok" and len(g["coef"]) == len(FEATURES_HISTORIQUE) == len(FEATURES_SANS_MARCHE) + 3
+    assert g["statut"] == "ok" and len(g["coef"]) == len(FEATURES_HISTORIQUE) == len(FEATURES_SANS_MARCHE) + 7
     assert g["gagnant_historique"] > g["gagnant_favori"]        # ici la cote ne sait rien, l'historique si
     assert 0 <= g["place_historique"] <= 1
     assert h["groupes"]["PLAT"]["statut"] == "donnees_insuffisantes"
@@ -110,7 +110,9 @@ def _entrainer(monkeypatch, samples):
 def test_variante_vitesse_retenue_si_elle_fait_mieux(monkeypatch):
     r = _entrainer(monkeypatch, _courses_trot(True))
     g = r["groupes"]["TROT"]
-    assert g["variante"]["retenue"] and g["variante"]["ic95"][0] > 0
+    va = {v["nom"]: v for v in g["variantes"]}
+    assert va["vitesse"]["retenue"] and va["vitesse"]["ic95"][0] > 0
+    assert not va["corde"]["retenue"]                           # colonnes de corde vides : rien à gagner
     assert g["statut"] == "adopte" and "v_ecart" in g["features"] and "v_ecart" in r["modeles"]["TROT"]["features"]
     feats = {n: {f: 0.0 for f in COLONNES} for n in (1, 2, 3)}
     feats[2]["v_ecart"] = -2.0                                  # le plus rapide
@@ -121,8 +123,23 @@ def test_variante_vitesse_retenue_si_elle_fait_mieux(monkeypatch):
 def test_variante_vitesse_ecartee_si_elle_napporte_rien(monkeypatch):
     r = _entrainer(monkeypatch, _courses_trot(False))
     g = r["groupes"]["TROT"]
-    assert not g["variante"]["retenue"]
+    assert not any(v["retenue"] for v in g["variantes"])
     assert g["features"] == FEATURES and not set(VARIABLES_VITESSE) & set(g["coefficients"])
+
+
+def test_variante_corde_retenue_apres_la_vitesse(monkeypatch):
+    """Les variantes s'enchaînent : la corde est testée contre le calcul déjà retenu (ici avec la vitesse)."""
+    S = _courses_trot(True, seed=5)
+    rng = np.random.default_rng(9)
+    i_c = COLONNES.index("ca_4_6")
+    for s in S:                                                 # le n°4-6 gagne plus souvent que sa cote ne le dit
+        s.X[:, i_c] = (rng.random(len(s.nums)) < 0.3).astype(float)
+        if rng.random() < 0.35:
+            k = int(np.argmax(s.X[:, i_c] + rng.random(len(s.nums)) * 0.1))
+            s.gagnant = k
+    g = _entrainer(monkeypatch, S)["groupes"]["TROT"]
+    assert [v["nom"] for v in g["variantes"]] == ["vitesse", "corde"]
+    assert g["variantes"][1]["retenue"] and "ca_4_6" in g["features"]
 
 
 def test_ancien_modele_sans_variables_par_discipline():

@@ -42,8 +42,18 @@ FEATURES_SANS_MARCHE = [f for f in FEATURES if f not in VARIABLES_MARCHE]
 # Seulement dans la note historique : elle l'améliore nettement sur des courses jamais vues, alors qu'elle n'apporte
 # rien de sûr au calcul des chances avec la cote (outils/etude_vitesse_modele.py). Hors trot : constantes, sans effet.
 VARIABLES_VITESSE = ["v_rang", "v_ecart", "v_sans"]
-FEATURES_HISTORIQUE = FEATURES_SANS_MARCHE + VARIABLES_VITESSE
-COLONNES = FEATURES + VARIABLES_VITESSE          # colonnes des exemples d'apprentissage (model.Sample.X)
+# Place derrière l'autostart (trot) : n°2-3 surjoués, n°4-6 sous-estimés, 2e ligne handicapée (outils/etude_corde.py).
+# Référence : n°1 et n°7-8. Hors trot autostart : 0, sans effet.
+VARIABLES_CORDE = ["ca_2_3", "ca_4_6", "ca_9", "ca_2e_ligne"]
+FEATURES_HISTORIQUE = FEATURES_SANS_MARCHE + VARIABLES_VITESSE + VARIABLES_CORDE
+COLONNES = FEATURES + VARIABLES_VITESSE + VARIABLES_CORDE    # colonnes des exemples d'apprentissage (model.Sample.X)
+
+
+def corde_autostart(course: dict, place_corde) -> Optional[int]:
+    """Numéro derrière l'autostart (trot, départ autostart), sinon None."""
+    if course.get("groupe") != "TROT" or course.get("depart_type") != "AUTOSTART" or not place_corde:
+        return None
+    return int(place_corde)
 
 
 def shrink(succ: float, n: float, prior: float, k: float) -> float:
@@ -217,6 +227,13 @@ class FeatureBuilder:
             f["oeilleres"] = 1.0 if (p.get("oeilleres") or "SANS_OEILLERES") != "SANS_OEILLERES" else 0.0
             out[p["num"]] = f
         self._vitesse(course, actifs, jour, out)
+        for p in actifs:
+            ca = corde_autostart(course, p.get("place_corde"))
+            f = out[p["num"]]
+            f["ca_2_3"] = 1.0 if ca in (2, 3) else 0.0
+            f["ca_4_6"] = 1.0 if ca is not None and 4 <= ca <= 6 else 0.0
+            f["ca_9"] = 1.0 if ca == 9 else 0.0
+            f["ca_2e_ligne"] = 1.0 if ca is not None and ca >= 10 else 0.0
         return out
 
     def _vitesse(self, course: dict, actifs: list[dict], jour: date, out: dict[int, dict]) -> None:

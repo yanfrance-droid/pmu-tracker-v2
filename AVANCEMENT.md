@@ -29,6 +29,8 @@ Après la mise en service (versions 2.0.1 → 2.0.22, détail dans `CHANGELOG.md
       « Parmi les plus rapides du lot » (2.0.24)
 - [x] Vitesse du trot dans la note 📚 Historique (2.0.25) ; calcul des chances inchangé (apport non prouvé)
 - [x] Test hebdomadaire des chronos dans le calcul des chances, adoption automatique si gain sûr (2.0.26)
+- [x] Études drivers/écuries et corde ; place à l'autostart dans la note historique, le calcul des chances (retenue
+      au test) et les repères (2.0.27)
 
 En attente (décision de l'utilisateur, « pas maintenant ») : documentation de l'onglet Ticket, suppression du champ
 « Mise de base ».

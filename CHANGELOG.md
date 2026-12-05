@@ -3,6 +3,23 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.27] — 2026-12-05
+### Ajouté
+- **Place derrière l'autostart (trot)** : nouvelles variables `ca_2_3`, `ca_4_6`, `ca_9`, `ca_2e_ligne`
+  (`features.corde_autostart`), jusque-là ignorées alors que le PMU les fournit.
+  - Dans la note 📚 Historique (trot : n°1 gagnant 28,0 → 28,3 %, placé 54,9 → 55,1 %).
+  - Dans le test hebdomadaire du calcul des chances (`model.VARIANTES`, désormais une suite de variantes testées
+    l'une après l'autre : vitesse puis corde) : **retenue** dès le premier essai (apport +0,0024, IC [+0,0005 ; +0,0044]).
+    Les chronos restent écartés.
+  - Repères pour **tous les chevaux** au trot autostart : 🔎 « Bien placé à l'autostart » (n°4 à 6, sous-estimés :
+    ×1,10 / ×1,15), ⚠️ « Corde 2-3 surjouée » (×0,93 / ×0,85), ⚠️ « 2ᵉ ligne à l'autostart » (n°10 et plus : placés
+    15 à 19 fois sur 100 contre ~30 en 1ʳᵉ ligne). Le numéro d'autostart s'affiche sur la carte du cheval.
+- Santé : une ligne par variante testée (⏱️ chronos, 🏁 place à l'autostart).
+- Études `outils/etude_drivers_ecuries.py` et `outils/etude_corde.py` (lecture seule ; résultats dans la base de
+  connaissances).
+### Modifié
+- Fiche du cheval : « Repères » au lieu de « Repères outsider » (les repères de corde concernent tous les chevaux).
+
 ## [2.0.26] — 2026-12-05
 ### Ajouté
 - **Test automatique des chronos du trot, chaque lundi** : au réentraînement, l'appli apprend deux versions du calcul

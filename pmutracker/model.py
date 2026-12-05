@@ -21,7 +21,8 @@ import numpy as np
 
 from . import db
 from .config import MODEL_DIR
-from .features import COLONNES, FEATURES, FEATURES_HISTORIQUE, VARIABLES_VITESSE, FeatureBuilder, load_history
+from .features import (COLONNES, FEATURES, FEATURES_HISTORIQUE, VARIABLES_CORDE, VARIABLES_VITESSE, FeatureBuilder,
+                       load_history)
 
 GROUPES = ("TROT", "PLAT", "OBSTACLE")
 MIN_PARTANTS = 3
@@ -165,9 +166,10 @@ def _ic95(diff: np.ndarray) -> tuple[float, float]:
     return float(lo), float(hi)
 
 
-# Variantes testées à chaque réentraînement, en plus du calcul de base (FEATURES). Une variante n'est retenue que si
-# elle bat le marché (IC > 0) ET fait mieux que le calcul de base sur les mêmes courses jamais vues (IC de l'écart > 0).
-VARIANTES = {"TROT": ("vitesse", VARIABLES_VITESSE)}
+# Variantes testées à chaque réentraînement, l'une après l'autre, en plus du calcul de base (FEATURES). Une variante
+# n'est retenue que si elle bat le marché (IC > 0) ET fait mieux que le calcul retenu jusque-là, sur les mêmes courses
+# jamais vues (IC de l'écart > 0) ; elle s'ajoute alors au calcul pour tester la suivante.
+VARIANTES = {"TROT": (("vitesse", VARIABLES_VITESSE), ("corde", VARIABLES_CORDE))}
 
 
 def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) -> dict:
@@ -189,9 +191,8 @@ def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) ->
         mu, sd = _standardise(tr, gcols)
         b = fit(tr, gcols, mu, sd)
         llm = loglik_par_course(te, gcols, mu, sd, b)
-        variante = None
-        if g in VARIANTES:                      # ex. : la vitesse au trot, testée chaque lundi
-            nom_v, ajout = VARIANTES[g]
+        variantes = []
+        for nom_v, ajout in VARIANTES.get(g, ()):   # ex. : la vitesse et la corde au trot, testées chaque lundi
             vnoms = noms + list(ajout)
             vcols = [COLONNES.index(f) for f in vnoms]
             vmu, vsd = _standardise(tr, vcols)
@@ -199,8 +200,8 @@ def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) ->
             vll = loglik_par_course(te, vcols, vmu, vsd, vb)
             ic_marche, ic_apport = _ic95(vll - llk), _ic95(vll - llm)
             retenue = ic_marche[0] > 0 and ic_apport[0] > 0
-            variante = {"nom": nom_v, "variables": list(ajout), "retenue": bool(retenue),
-                        "apport": float((vll - llm).mean()), "ic95": list(ic_apport)}
+            variantes.append({"nom": nom_v, "variables": list(ajout), "retenue": bool(retenue),
+                              "apport": float((vll - llm).mean()), "ic95": list(ic_apport)})
             if retenue:
                 noms, gcols, mu, sd, b, llm = vnoms, vcols, vmu, vsd, vb, vll
         diff = llm - llk
@@ -208,8 +209,8 @@ def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) ->
         probs = [_softmax(((s.X[:, gcols] - mu) / sd) @ b) for s in te]
         ev = evaluate(te, probs)
         adopte = bool(lo > 0)
-        if variante:
-            ev["variante"] = variante
+        if variantes:
+            ev["variantes"] = variantes
         ev.update({
             "statut": "adopte" if adopte else "non_adopte",
             "apprentissage": f"{tr[0].jour} → {tr[-1].jour} ({len(tr)} courses)",

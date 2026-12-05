@@ -97,10 +97,14 @@ variables standardisées.
   ET la version de base (IC 95 % de l'écart de log-vraisemblance > 0, mêmes courses de test). Résultat dans
   `groupes.TROT.variante` (`retenue`, `apport`, `ic95`) ; les variables utilisées sont dans `features` (par discipline,
   aussi dans `modeles` et `validation`). Au 05/12/2026 : écartée.
+  Depuis la 2.0.27, `VARIANTES["TROT"]` est une suite testée dans l'ordre (vitesse, puis corde) ; chaque variante est
+  comparée au calcul retenu jusque-là, résultat dans `groupes.TROT.variantes`. Au 05/12/2026 : vitesse écartée, corde
+  **retenue** (+0,0024, IC [+0,0005 ; +0,0044]).
 
 **Note historique** (`model.note_historique`, `predict_historique`) : même logit conditionnel, entraîné **sans la cote
 ni son mouvement** (`FEATURES_HISTORIQUE` = les 31 variables moins `log_p_marche` et `mouvement_cote`, plus les 3
-variables de vitesse du trot `v_rang`, `v_ecart`, `v_sans` depuis la 2.0.25 ; elles ne sont pas dans `FEATURES`, donc
+variables de vitesse du trot `v_rang`, `v_ecart`, `v_sans` depuis la 2.0.25 et de place à l'autostart `ca_2_3`,
+`ca_4_6`, `ca_9`, `ca_2e_ligne` depuis la 2.0.27 ; elles ne sont pas dans `FEATURES`, donc
 pas dans le calcul des chances, où elles n'apportent rien de sûr — `outils/etude_vitesse_modele.py`). Toujours
 affichée (c'est un avis, pas un remplaçant du marché), avec sa fiabilité mesurée sur les 30 % de courses récentes jamais
 vues : % de victoires et de top 3 de son n°1, comparés au favori, et résultats quand son n°1 n'est pas parmi les 3
@@ -359,4 +363,23 @@ n°1 gagnant 27,3 → 28,0 % et 27,7 → 29,7 %, dans les 3 premiers 54,2 → 54
 paris) : chance de finir gagnant après 10 / 30 / 100 paris — simple placé favori trot 47 / 45 / 43 % ; simple placé
 favori 43 / 40 / 32 % ; couplé placé des 2 favoris 38 / 34 / 26 % ; simple placé outsider 10–20 32 / 25 / 12 % ;
 simple placé tocard 24 / 16 / 6 %. Jouer rarement ne change pas la moyenne d'un pari, seulement la part de hasard.
+
+**Drivers, entraîneurs, propriétaires, écuries** (`etude_drivers_ecuries.py`, 195 000 chevaux, × = réel / attendu
+d'après la cote, recherche / contrôle) : montée en gamme du driver (trot, +5 points de réussite sur 90 j par rapport
+au précédent) gagne ×1,10 / ×1,09 ; descente en gamme ×0,86 / ×0,95 ; driver déjà gagnant avec le cheval placé ×1,04 /
+×1,04 ; duo habituel driver-entraîneur placé ×1,03 / ×1,03 ; driver en réussite sur l'hippodrome (outsiders trot)
+placé ×1,13 / ×1,13 (≈ 800 chevaux). Pièges : grand driver (≥ 20 %, ≥ 50 courses) nouveau sur un outsider de trot
+gagne ×0,64 / ×0,31 ; chevaux « en écurie » (couplés, même propriétaire) placés ×0,95 / ×0,88, le plus joué du couple
+×0,96 / ×0,83 ; entraîneur-driver sur un outsider gagne ×0,74 / ×0,88. Sans effet : propriétaire en forme, driver en
+réussite en général (déjà dans les cotes). Le champ `ecurie` du PMU n'est qu'une lettre de couplage du jour ; le
+propriétaire est enregistré mais inutilisé. Non intégré à l'appli pour l'instant.
+
+**Corde** (`etude_corde.py`, 116 000 chevaux). Trot autostart, % gagnant / placé et × cote (recherche / contrôle) :
+n°1 9,9 / 8,9 % · 29 % · ×0,99 / ×0,96 ; n°2-3 10,0 / 8,9 % · 30 % · **×0,93 / ×0,85** ; **n°4-6 11,6 / 12,3 % · 32 % ·
+×1,10 / ×1,15** ; n°7-8 ×1,01 / ×1,06 ; n°9 5,8 / 5,4 % · 20 % ; 2ᵉ ligne n°10-11 5,4 / 5,6 % · 19 % · ×0,93 / ×0,95 ;
+**n°12-14 3,8 / 4,4 % · 14 / 17 % · ×0,79 / ×0,89**. Distance < 2 200 m : n°1-3 ×0,92 / ×0,74. Attention : la 1ʳᵉ
+ligne compte 8 ou 9 chevaux selon l'hippodrome. Plat : intérieur 28 % de placés contre 26 % à l'extérieur, ×1,00
+partout (déjà dans les cotes) ; par hippodrome, l'avantage de l'intérieur se répète en partie (ParisLongchamp
++8,5 → +8,4 points, Kempton +10 → +11 ; corrélation recherche / contrôle +0,38). → 2.0.27 : variables `ca_*`, repères
+de corde autostart.
 

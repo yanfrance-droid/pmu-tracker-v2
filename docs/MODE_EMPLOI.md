@@ -76,8 +76,16 @@ Puis, pour chaque cheval (du plus probable au moins probable ; selon l'historiqu
 | **▼ / ▲ x %** | la cote a baissé (cheval joué) ou monté depuis le matin |
 | **Cote** | cote PMU en direct, et cote « tabac » en dessous |
 
-**Repères sur les outsiders** (cote de 10 à 50) et les tocards (au-delà de 50), tirés d'une étude sur l'année
-d'historique. Ce sont des tendances mesurées, **pas des promesses** :
+**Repères** tirés d'études sur l'année d'historique. Ce sont des tendances mesurées, **pas des promesses**. Au trot
+avec départ autostart, la place derrière l'autostart (« autostart n°x » sur la carte) concerne **tous les chevaux** :
+
+| Repère | Ce que dit l'historique |
+|---|---|
+| 🔎 **Bien placé à l'autostart** (n°4 à 6) | la place la plus sous-estimée : ils gagnent 10 à 15 % plus souvent que leur cote ne l'annonce |
+| ⚠️ **Corde 2-3 surjouée** | les parieurs croient la corde idéale ; ces chevaux restent souvent enfermés et gagnent moins souvent que leur cote ne l'annonce |
+| ⚠️ **2ᵉ ligne à l'autostart** (n°10 et plus) | vrai handicap : placés 15 à 19 fois sur 100, contre environ 30 en 1ʳᵉ ligne |
+
+Les autres repères concernent les outsiders (cote de 10 à 50) et les tocards (au-delà de 50) :
 
 | Repère | Ce que dit l'historique |
 |---|---|
@@ -180,6 +188,8 @@ Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
   - **⏱️ Chronos du trot** : chaque lundi, l'appli essaie aussi la formule avec les chronos (réductions kilométriques).
     « Pris en compte » : elle fait mieux à coup sûr, l'appli s'en sert. « Pas encore pris en compte » : pas de gain
     prouvé pour l'instant ; le test recommence chaque semaine avec plus de courses.
+  - **🏁 Place à l'autostart** : même test pour le numéro derrière l'autostart. Au 5 décembre 2026, il est **pris en
+    compte** (gain sûr), alors que les chronos ne le sont pas encore.
 
   Puis : le % de courses gagnées par son n°1, contre le favori, et le rendement de chacun (1 € misé gagnant à chaque
   course).
@@ -295,6 +305,12 @@ privilégiez un outsider entre 10 et 20 contre 1, **parmi les plus rapides du lo
 matin ; évitez ceux qui reviennent d'une longue absence ou montent de catégorie. On atteint alors environ 28 fois sur
 100, mais la cote seule en donne déjà 27 : les parieurs voient presque tout. Les « délaissés par les parieurs » gagnent
 autant que leur cote l'annonce, pas plus.
+
+**Les drivers et les écuries comptent-ils ?** Le % de victoires du driver et de l'entraîneur sur 90 jours est dans le
+calcul, mis à jour chaque jour. Une étude montre que ce qui compte surtout, c'est le **changement** : un driver qui
+réussit mieux que le précédent est un bon signe (au trot, environ 10 % de victoires en plus à cote égale) ; un grand
+driver qui prend un outsider est un piège (la foule le surjoue). Les chevaux « en écurie » (deux chevaux du même
+propriétaire couplés) sont un peu surjoués.
 
 **Je ne joue que de temps en temps : est-ce différent ?** La moyenne de chaque pari est la même, mais le hasard pèse
 plus sur peu de paris. Avec le simple placé sur le favori au trot, on finit gagnant environ 47 fois sur 100 après 10

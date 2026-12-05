@@ -96,3 +96,18 @@ def test_variables_de_vitesse_du_lot():
     assert f[4]["v_sans"] == 1.0 and f[2]["v_sans"] == 0.0
     g = fb.features({**course, "jour": "2026-06-10", "groupe": "PLAT"}, partants, {n: 5.0 for n in temps})
     assert all(x["v_sans"] == 0.0 and x["v_rang"] == 0.5 for x in g.values())   # hors trot : sans effet
+
+
+def test_reperes_de_corde_autostart():
+    from pmutracker.features import corde_autostart
+    trot_auto = {"groupe": "TROT", "depart_type": "AUTOSTART"}
+    assert corde_autostart(trot_auto, 5) == 5
+    assert corde_autostart({"groupe": "TROT", "depart_type": None}, 5) is None     # départ volté
+    assert corde_autostart({"groupe": "PLAT", "depart_type": "AUTOSTART"}, 5) is None
+    fb = _fb()
+    favori = {"cheval_id": "H1"}
+    assert [r["court"] for r in conseils.reperes(favori, 3.0, fb, JOUR, corde_auto=5)] == ["Bien placé à l’autostart"]
+    assert [r["type"] for r in conseils.reperes(favori, 3.0, fb, JOUR, corde_auto=2)] == ["piege"]
+    assert conseils.reperes(favori, 3.0, fb, JOUR, corde_auto=8) == []
+    r = conseils.reperes(favori, 80.0, fb, JOUR, corde_auto=12)
+    assert [x["court"] for x in r] == ["2ᵉ ligne à l’autostart", "Tocard surjoué"]

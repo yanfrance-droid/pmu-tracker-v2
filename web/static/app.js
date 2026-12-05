@@ -244,8 +244,9 @@ function renderHistorique(v) {
 
 // Sur la carte : un seul ⚠️ pour les pièges (le détail est dans la fiche), un 🔎 par signal favorable
 function tagsReperes(rs) {
-  const pieges = rs.filter((r) => r.type === "piege"), signaux = rs.filter((r) => r.type === "signal");
-  return (pieges.length ? `<span class="tag piege" title="${esc(pieges.map((r) => r.texte).join(" "))}">⚠️ ${
+  const propres = rs.filter((r) => r.type === "piege" && r.carte);          // ex. : 2ᵉ ligne à l'autostart
+  const pieges = rs.filter((r) => r.type === "piege" && !r.carte), signaux = rs.filter((r) => r.type === "signal");
+  return propres.map((r) => `<span class="tag piege" title="${esc(r.texte)}">⚠️ ${esc(r.court)}</span>`).join("") + (pieges.length ? `<span class="tag piege" title="${esc(pieges.map((r) => r.texte).join(" "))}">⚠️ ${
     pieges.some((r) => r.court.startsWith("Tocard")) ? "Tocard surjoué" : "Souvent surjoué"}</span>` : "")
     + signaux.map((r) => `<span class="tag signal" title="${esc(r.texte)}">🔎 ${esc(r.court)}</span>`).join("");
 }
@@ -265,7 +266,7 @@ function horseCard(p, c, t) {
       <div class="main">
         <div class="nom">${esc(p.nom)} ${p.non_partant ? '<span class="tag bad">Non partant</span>' : ""}</div>
         ${p.role ? `<div class="role">${esc(p.role)}</div>` : ""}
-        <div class="muted">${esc(p.jockey || "")}${p.ferrure ? " · " + esc(p.ferrure) : ""}${p.poids ? " · " + p.poids + " kg" : ""}${p.corde && c.groupe === "PLAT" ? " · corde " + p.corde : ""}</div>
+        <div class="muted">${esc(p.jockey || "")}${p.ferrure ? " · " + esc(p.ferrure) : ""}${p.poids ? " · " + p.poids + " kg" : ""}${p.corde && c.groupe === "PLAT" ? " · corde " + p.corde : ""}${p.corde && c.groupe === "TROT" && c.depart_type === "AUTOSTART" ? " · autostart n°" + p.corde : ""}</div>
         ${p.non_partant ? "" : `<div class="bar"><i style="width:${Math.min(100, (p.proba || 0) * 100 * 2)}%"></i></div>
         <div class="muted">Gagnant <b>${pct(p.proba)}</b> · Placé <b>${pct(p.p_place)}</b>${p.p_modele != null ? ` · marché ${pct(p.p_marche)}` : ""} ${value} ${evo} ${res}</div>
         ${(p.reperes || []).length ? `<div class="reperes">${tagsReperes(p.reperes)}</div>` : ""}
@@ -276,7 +277,7 @@ function horseCard(p, c, t) {
     </div>
     ${open && ex ? `<div class="details">
       ${ex.points.length ? `<b>Points forts</b><ul>${ex.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
-      ${(p.reperes || []).length ? `<b>Repères outsider</b> <span class="muted">(tirés de l’historique, sans promesse de gain)</span>
+      ${(p.reperes || []).length ? `<b>Repères</b> <span class="muted">(tirés de l’historique, sans promesse de gain)</span>
         <ul>${p.reperes.map((r) => `<li>${r.type === "signal" ? "🔎" : "⚠️"} ${esc(r.texte)}</li>`).join("")}</ul>` : ""}
       ${ex.alertes.length ? `<b>Vigilance</b><ul>${ex.alertes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       <b>Musique</b> <span class="muted">${esc(p.musique || "–")}</span>
@@ -591,10 +592,10 @@ function modeleGroupe(k, v) {
         <div class="muted">Test du ${esc(v.test || "")} : gagnant ${(v.gagnant_modele * 100).toFixed(1)} % (favori ${(v.gagnant_favori * 100).toFixed(1)} %),
           rendement ${roiTxt(v.roi_sg_modele?.roi)} (favori ${roiTxt(v.roi_sg_favori?.roi)}).</div></details>`;
   }
-  const va = v.variante;
-  const vit = va && va.nom === "vitesse"
-    ? `<div class="muted">⏱️ Chronos du trot : ${va.retenue ? "<b>pris en compte</b> dans le calcul des chances (ils font mieux, à coup sûr, sur les courses récentes)"
-      : "testés à chaque réentraînement, <b>pas encore pris en compte</b> (pas de gain prouvé ; ils restent dans la note 📚 Historique)"}.</div>` : "";
+  const LIB = { vitesse: "⏱️ Chronos du trot", corde: "🏁 Place à l’autostart" };
+  const vit = (v.variantes || (v.variante ? [v.variante] : [])).filter((va) => LIB[va.nom]).map((va) =>
+    `<div class="muted">${LIB[va.nom]} : ${va.retenue ? "<b>pris en compte</b> dans le calcul des chances (gain sûr sur les courses récentes)"
+      : "testé à chaque réentraînement, <b>pas encore pris en compte</b> (pas de gain prouvé ; reste dans la note 📚 Historique)"}.</div>`).join("");
   return `<div style="margin-top:10px"><b>${esc(DISCIPLINE[k] || k)}</b> : ${etat}${n1}${vit}</div>`;
 }
 

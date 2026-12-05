@@ -79,14 +79,37 @@ def _entraineur_30j(fb, key: Optional[str], jour: date) -> tuple[int, int]:
     return sum(recents), len(recents)
 
 
-def reperes(p: dict, cote: Optional[float], fb, jour: date, rapide: bool = False) -> list[dict]:
-    """Repères sur un outsider (cote 10 à 50) ou un tocard (> 50). `type` : 'signal' (plutôt favorable) ou 'piege'."""
-    if not cote or cote < OUTSIDER_MIN or p.get("statut") == "NON_PARTANT":
+def repere_corde(corde_auto: Optional[int]) -> list[dict]:
+    """Place derrière l'autostart (trot), pour tous les chevaux (étude « corde », recherche puis contrôle)."""
+    if corde_auto is None:
         return []
+    if 4 <= corde_auto <= 6:
+        return [{"type": "signal", "court": "Bien placé à l’autostart", "carte": True,
+                 "texte": f"N°{corde_auto} derrière l’autostart : les n°4 à 6 gagnent 10 à 15 % plus souvent que leur cote "
+                          "ne l’annonce. C’est la place la plus sous-estimée par les parieurs."}]
+    if corde_auto in (2, 3):
+        return [{"type": "piege", "court": "Corde 2-3 surjouée", "carte": True,
+                 "texte": f"N°{corde_auto} derrière l’autostart : les n°2 et 3 gagnent moins souvent que leur cote ne "
+                          "l’annonce (souvent enfermés à la corde)."}]
+    if corde_auto >= 10:
+        return [{"type": "piege", "court": "2ᵉ ligne à l’autostart", "carte": True,
+                 "texte": f"N°{corde_auto} : départ en 2ᵉ ligne. Ces chevaux se placent 15 à 19 fois sur 100, contre "
+                          "environ 30 en 1ʳᵉ ligne, et ceux des n°12 à 14 sont en plus surjoués."}]
+    return []
+
+
+def reperes(p: dict, cote: Optional[float], fb, jour: date, rapide: bool = False,
+            corde_auto: Optional[int] = None) -> list[dict]:
+    """Repères : place à l'autostart (tous les chevaux), puis outsider (cote 10 à 50) ou tocard (> 50).
+    `type` : 'signal' (plutôt favorable) ou 'piege'."""
+    if not cote or p.get("statut") == "NON_PARTANT":
+        return []
+    out = repere_corde(corde_auto)
+    if cote < OUTSIDER_MIN:
+        return out
     if cote > OUTSIDER_MAX:
-        return [{"type": "piege", "court": "Tocard surjoué",
-                 "texte": "Cote au-delà de 50 : ces chevaux sont les plus surjoués de tous (−43 % en moyenne sur l’historique)."}]
-    out = []
+        return out + [{"type": "piege", "court": "Tocard surjoué",
+                       "texte": "Cote au-delà de 50 : ces chevaux sont les plus surjoués de tous (−43 % en moyenne sur l’historique)."}]
     runs = list(fb.s.chevaux.get(p.get("cheval_id"), ())) if p.get("cheval_id") else []
     last = runs[-1] if runs else None
     # pièges : signaux vus par tout le monde, donc surjoués

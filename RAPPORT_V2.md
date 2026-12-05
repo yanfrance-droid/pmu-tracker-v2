@@ -40,7 +40,13 @@ L'historique seul fait moins bien que les parieurs (comme l'ancienne appli) : c'
 ces chiffres. Depuis la 2.0.25, au trot, il tient compte des chronos récents comparés au lot : son n°1 gagne 28,0 % au
 lieu de 27,3 % et finit dans les 3 premiers 54,9 % au lieu de 54,1 % (le calcul des chances, lui, n'y gagne rien de
 sûr et reste inchangé). Depuis la 2.0.26, cette question est reposée **chaque lundi** : l'appli teste la formule
-avec et sans chronos sur les courses récentes jamais vues, et n'adopte les chronos que si le gain devient sûr. Quand son n°1 n'est pas parmi les 3 favoris, il gagne 7 % en trot, 8 % en plat, 19 % en obstacle.
+avec et sans chronos sur les courses récentes jamais vues, et n'adopte les chronos que si le gain devient sûr.
+
+**La corde au trot autostart (2.0.27).** Jusque-là ignorée alors que le PMU la fournit. Les n°4 à 6 derrière
+l'autostart sont la place la plus sous-estimée (×1,10 / ×1,15 face à la cote), les n°2-3 et la 2ᵉ ligne sont surjoués.
+Ajoutée à la note historique et au test du lundi : **retenue dès le premier essai** dans le calcul des chances (gain
+sûr sur les courses récentes), avec des repères 🔎/⚠️ sur la carte des chevaux. L'étude drivers/écuries montre aussi
+que le changement de driver compte plus que son nom (non intégré pour l'instant). Quand son n°1 n'est pas parmi les 3 favoris, il gagne 7 % en trot, 8 % en plat, 19 % en obstacle.
 
 ## 4. Suivi des sélections par pari (reconstitué, 5 965 courses depuis le 21 août)
 
