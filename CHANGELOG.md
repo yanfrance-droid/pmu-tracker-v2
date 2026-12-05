@@ -3,6 +3,11 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.12] — 2026-12-05
+### Corrigé
+- Sur ordinateur (souris), les réunions R1, R2… et les filtres passent à la ligne : toutes visibles et cliquables
+  (on ne pouvait pas faire défiler la barre sans écran tactile). Sur téléphone, rien ne change (glissement au doigt).
+
 ## [2.0.11] — 2026-12-05
 ### Ajouté
 - **Mode d'emploi** `docs/MODE_EMPLOI.md` : chaque écran expliqué simplement (pastilles, degré de confiance, rôles,
