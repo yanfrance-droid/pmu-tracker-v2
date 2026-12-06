@@ -40,7 +40,8 @@ Après la mise en service (versions 2.0.1 → 2.0.22, détail dans `CHANGELOG.md
 - [x] Captures format téléphone dans le README et le mode d'emploi, bannière (2.0.34)
 - [x] Dossier externe : 7 copies par défaut ; « Sauvegarder maintenant » sans toucher aux copies de la nuit ; encadré
       État des sauvegardes lisible (2.0.35)
-- [x] Bilan : les 4 premiers du classement, rang par rang (gagnant / 3 premiers), appli, favoris, 📚 Historique (2.0.36)
+- [x] Bilan : les 4 premiers du classement, rang par rang (gagnant / 3 premiers), appli, favoris, 📚 Historique (2.0.36) ;
+      explication des trois colonnes dans l'appli et le mode d'emploi (2.0.37)
 
 En attente (décision de l'utilisateur, « pas maintenant ») : documentation de l'onglet Ticket, suppression du champ
 « Mise de base ».

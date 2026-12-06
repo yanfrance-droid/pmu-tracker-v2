@@ -173,6 +173,20 @@ favori, chevaux sous-cotés, et le tableau des dernières courses (gagnant en ve
 L'appli classe les chevaux 1, 2, 3, 4… Ce tableau dit, **rang par rang**, combien de fois ce cheval finit dans les
 **3 premiers** (bouton « Placé ») ou **gagne** (bouton « Gagnant »), à côté du 1er, 2ᵉ, 3ᵉ et 4ᵉ **favori des
 parieurs** et du classement **📚 Historique** (la valeur des chevaux seule, sans regarder la cote).
+
+
+| Colonne | Comment les chevaux sont classés |
+|---|---|
+| 🎯 **Appli** | par la chance de gagner affichée dans la fiche de course (« Gagnant x % »), qui mélange la cote et la valeur du cheval (forme, jockey, ferrure…) |
+| ⭐ **Favoris** | par la cote, la plus petite d'abord (1er favori, 2ᵉ favori…) : ce que jouent les parieurs |
+| 📚 **Historique** | par la note 📚 Historique de la fiche : la valeur des chevaux seule (forme, carrière, régularité, jockey et entraîneur sur 90 jours, chronos au trot…), **sans jamais regarder la cote** — le classement « au mérite » |
+
+> **Plat et obstacle (aujourd'hui)** : la formule de l'appli n'a pas encore prouvé qu'elle faisait mieux que les cotes
+> (onglet Santé : « 📊 Chances tirées des cotes »). La fiche de course affiche alors les chances des cotes, et le
+> classement de l'appli est celui des favoris. Dans **📚 Examen**, la colonne Appli mesure quand même sa propre
+> formule, pour voir si elle progresse ; dans **📅 Vrais pronostics**, elle montre ce qui était affiché à l'écran.
+> Dans l'appli, « Que veulent dire Appli, Favoris, Historique ? » sous le tableau rappelle tout cela.
+
 - Exemple de lecture : « n°2 · Appli 52 % » = le cheval que l'appli classe 2ᵉ finit dans les 3 premiers 52 fois sur 100.
 - En vert : la colonne qui devance les autres d'au moins un point sur ce rang. Phrase en dessous : 🟢 l'appli fait un
   peu mieux que les parieurs en moyenne sur les 4 rangs, 🟡 pareil, 🔴 un peu moins bien (⏳ sous 300 courses).

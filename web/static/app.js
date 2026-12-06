@@ -501,9 +501,19 @@ function carteRangs(m, b) {
       <div class="gros-verdict" style="font-size:15px">${verdict}</div>
       <div class="muted">${o.mesure === "place" ? "% de courses où ce cheval finit dans les 3 premiers." : "% de courses où ce cheval gagne."}
         ${hasard != null ? `Au hasard, un cheval ${o.mesure === "place" ? "finit dans les 3 premiers" : "gagne"} ${pc(hasard)} des fois.` : ""}
-        ${o.source === "examen" ? "📚 Historique : le classement sans regarder la cote (la valeur des chevaux seule)." : ""}
         ${n ? `${n.toLocaleString("fr-FR")} courses.` : ""}</div>`;
   }
+  const parCotes = Object.entries((m && m.groupes) || {}).filter(([, v]) => v.statut === "non_adopte").map(([g]) => DISC_COURT[g] || g);
+  corps += `<details class="aide" style="margin-top:8px"><summary>Que veulent dire Appli, Favoris, Historique ?</summary>
+    <p><b>🎯 Appli</b> : chevaux classés par la chance de gagner affichée dans la fiche de course (« Gagnant x % »),
+      qui mélange la cote et la valeur du cheval (forme, jockey, ferrure…).</p>
+    <p><b>⭐ Favoris</b> : chevaux classés par la cote, la plus petite d’abord : ce que jouent les parieurs.</p>
+    <p><b>📚 Historique</b> : chevaux classés par la note 📚 Historique de la fiche, la valeur des chevaux seule
+      (forme, carrière, régularité, jockey et entraîneur, chronos au trot…), <b>sans jamais regarder la cote</b>.</p>
+    ${parCotes.length ? `<p>⚠️ ${parCotes.join(", ")} : la formule de l’appli n’a pas encore prouvé qu’elle faisait mieux que les cotes ;
+      la fiche affiche donc les chances tirées des cotes et son classement est celui des favoris. Dans <b>📚 Examen</b>, la colonne
+      Appli mesure quand même sa formule (pour voir si elle progresse) ; dans <b>📅 Vrais pronostics</b>, elle montre ce qui était
+      affiché à l’écran.</p>` : ""}</details>`;
   return `<div class="card large" id="rangs"><b>🔢 Les 4 premiers du classement : gagnent-ils, se placent-ils ?</b>
     <div class="muted" style="margin-top:4px">Pour le n°1, le n°2, le n°3 et le n°4 de l’appli, comparés au 1er, 2ᵉ, 3ᵉ et 4ᵉ favori
       des parieurs (et au classement 📚 Historique).</div>

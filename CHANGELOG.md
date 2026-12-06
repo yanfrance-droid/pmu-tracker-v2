@@ -3,6 +3,13 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.37] — 2026-12-06
+### Ajouté
+- Bilan → 🔢 : volet **« Que veulent dire Appli, Favoris, Historique ? »** sous le tableau (comment chaque colonne
+  classe les chevaux ; en plat et obstacle, si la formule n'est pas adoptée, la fiche affiche les chances des cotes :
+  différence entre la colonne Appli de l'examen et celle des vrais pronostics). Même explication, en tableau, dans
+  le mode d'emploi (section 4, point 3).
+
 ## [2.0.36] — 2026-12-06
 ### Ajouté
 - **Bilan → 🔢 Les 4 premiers du classement** : pour le n°1, n°2, n°3 et n°4 de l'appli, % de courses où le cheval
