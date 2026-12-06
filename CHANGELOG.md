@@ -3,6 +3,11 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.39] — 2026-12-06
+### Documentation
+- Relecture de tous les .md après les versions 2.0.33 à 2.0.38 : base de connaissances (résumé des sauvegardes :
+  x/N du dossier externe, prochain envoi Nextcloud) et AGENTS.md (examen et bilan rang par rang) remis à jour.
+
 ## [2.0.38] — 2026-12-06
 ### Ajouté
 - **Page d'une course → « Les 4 premiers selon… »** : trois lignes de numéros, ⭐ Favoris (cote), 🎯 Appli (chances

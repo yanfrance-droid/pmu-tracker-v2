@@ -273,8 +273,9 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
   cohérente + gzip dans `data/telechargement_XXXX/` (dossier unique, effacé après l'envoi par une `BackgroundTask` ;
   restes > 1 h purgés à l'appel suivant), une préparation à la fois (sinon 429). N'affecte pas les rotations nocturnes.
   Le service worker ne met jamais `/api/sauvegarde/` en cache (fichier de plusieurs dizaines de Mo).
-- Résumé (onglet Sauvegarde) : `GET /api/sauvegarde/etat` → `restauration.resume()` (dernière copie, x/7 volume, x/30
-  externe, Nextcloud sans mot de passe, `a_jour` si copie < 26 h).
+- Résumé (onglet Sauvegarde) : `GET /api/sauvegarde/etat` → `restauration.resume()` (dernière copie, x/7 volume, x/N
+  externe avec N = `PMU_SAUVEGARDE_JOURS`, 7 par défaut ; Nextcloud sans mot de passe, avec `garder` et `prochain` ;
+  `a_jour` si copie < 26 h).
 - Restauration (`pmutracker/restauration.py`, onglet Sauvegarde) : `preparer_fichier|serveur|nextcloud` décompresse dans
   `data/restauration/candidat.db` (gzip ou SQLite reconnus par leur contenu, 8 Go max) et vérifie : `quick_check`,
   tables requises, aucune vue/déclencheur/table inconnue (`trusted_schema=OFF`), ≥ 1 course terminée ; infos + jeton
