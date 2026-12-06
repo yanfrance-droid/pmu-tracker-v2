@@ -213,6 +213,17 @@ parieurs** et du classement **📚 Historique** (la valeur des chevaux seule, sa
 - Utile pour les jeux à plusieurs chevaux (couplé, trio, 2 sur 4, multi) : on voit jusqu'à quel rang le classement
   reste fiable.
 
+**4. 🔬 Piste à l'essai : le mérite délaissé**
+Une idée **en observation, pas un conseil** : miser 1 € gagnant sur le **n°1 de 📚 Historique** (le meilleur cheval
+« au mérite ») seulement quand les parieurs **ne le mettent pas dans leurs 3 favoris**. Sur l'historique (5 876 courses
+jamais vues), c'était le seul filtre positif : retenu dans 18 % des courses, gagnant 1 fois sur 10, rendement
+**+26 %**… mais avec une fourchette de −5 % à +66 % : le hasard n'est pas écarté.
+- La carte compte les vrais pronostics notés depuis la version 2.0.40 : courses jouées, % gagnées, rendement et sa
+  fourchette, placé.
+- Verdict : ⏳ moins de 300 courses · 🤔 pas tranché (la fourchette passe par zéro) · ✅ plus-value prouvée (même le
+  bas de la fourchette est positif) · ❌ à abandonner (même le haut est négatif).
+- Elle n'entrera dans les sélections que si elle devient ✅. Il gagne rarement : de longues séries sans gain sont normales.
+
 **4. 🎯 Et les sélections par pari ?** La même chose pour les sélections Quinté+, Tiercé, Couplé…, avec les mêmes
 deux boutons (📚 Examen sur l'historique, 📅 Vrais pronostics) et un filtre par discipline : % de courses où le pari
 a été touché, rendement, comparaison avec le même pari fait sur les favoris (« mieux / pareil / moins bien »). Un appui

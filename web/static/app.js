@@ -473,6 +473,36 @@ function carteDirect(b, jours) {
       ${b.courses_evaluees} course(s) comptée(s)${b.en_attente ? `, ${b.en_attente} en attente d’arrivée` : ""}.</div>`}</div>`;
 }
 
+// ---------------------------------------------------------------- piste à l'essai : le mérite délaissé
+// 📚 Historique n°1 hors des 3 favoris, 1 € gagnant. Suivi sur les vrais pronostics, PAS intégré aux sélections :
+// n'y entrera que si la fourchette à 95 % reste au-dessus de zéro (règle de la plus-value prouvée).
+function carteEssai(b) {
+  const s = b.strategies.historique;
+  if (!s) return "";
+  const n = s.mises, ic = s.ic95_roi_sg;
+  const verdict = n < 300 ? `⏳ Trop tôt : <b>${n}</b> course${n > 1 ? "s" : ""} jouée${n > 1 ? "s" : ""} sur les 300 nécessaires.`
+    : ic && ic[0] > 0 ? "✅ Plus-value prouvée : même le bas de la fourchette est positif."
+    : ic && ic[1] < 0 ? "❌ À abandonner : même le haut de la fourchette est négatif."
+    : "🤔 Pas encore tranché : la fourchette passe par zéro.";
+  return `<div class="card large"><b>🔬 Piste à l’essai : le mérite délaissé</b>
+    <div class="muted" style="margin-top:4px">1 € gagnant sur le <b>n°1 de 📚 Historique</b>, seulement quand les parieurs ne le mettent
+      <b>pas dans leurs 3 favoris</b>. Suivi pour savoir s’il mérite d’entrer dans les sélections : <b>pas encore conseillé</b>.</div>
+    <div class="grid3" style="margin-top:8px">
+      <div class="stat"><b>${n}</b>courses jouées</div>
+      <div class="stat"><b>${pc(s.taux_gagnant)}</b>gagnées</div>
+      <div class="stat"><b>${roiTxt(s.roi_simple_gagnant)}</b>rendement</div></div>
+    <div class="gros-verdict" style="margin-top:8px">${verdict}</div>
+    ${n < 300 ? `<div class="jauge"><i style="width:${Math.min(100, Math.round(n / 3))}%"></i></div>` : ""}
+    <div class="muted" style="margin-top:6px">${ic ? `Fourchette du rendement : ${roiCourt(ic[0])} à ${roiCourt(ic[1])}. ` : ""}Placé :
+      ${pc(s.taux_place)}, rendement placé ${roiCourt(s.roi_simple_place)}. Retenu dans ${s.mises} des ${s.courses_suivies || 0} courses notées.</div>
+    <details class="aide"><summary>Pourquoi cette piste ?</summary>
+      <p>Étude sur l’historique (5 876 courses jamais vues, décembre 2026) : ce cheval était retenu dans 18 % des courses,
+        gagnait 1 fois sur 10 et rapportait <b>+26 %</b> en simple gagnant… mais avec une fourchette de −5 % à +66 % :
+        le hasard ne peut pas être écarté. C’est le seul filtre positif sur les deux périodes testées.</p>
+      <p>Il gagne rarement : de longues séries sans gain sont normales, le rendement vient de quelques grosses cotes.
+        Compté seulement sur les pronostics notés depuis la version 2.0.40.</p></details></div>`;
+}
+
 // ---------------------------------------------------------------- les 4 premiers du classement, rang par rang
 // Examen (courses jamais vues, refait chaque lundi) ou vrais pronostics figés ; appli / favoris / 📚 Historique.
 function rangsExamen(m, disc) {
@@ -596,6 +626,7 @@ async function renderBilan(jours = st.bilanJours ?? 0) {
     ${carteExamen(m)}
     ${carteDirect(b, jours)}
     ${carteRangs(m, b)}
+    ${carteEssai(b)}
     </div>
     <details class="aide"><summary>Voir le détail des vrais pronostics</summary>
       <div class="grille trois" style="margin-top:8px">

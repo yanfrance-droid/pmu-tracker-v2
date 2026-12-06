@@ -423,7 +423,8 @@ def freeze_prediction(cid: str, minutes_avant: int) -> bool:
     choix_favori = min(act, key=lambda r: (r["cote"], r["num"]))["num"]
     vals = [r for r in act if r["esperance"] and r["esperance"] >= 1.15 and (r["p_modele"] or 0) >= 0.05]
     choix_value = max(vals, key=lambda r: r["esperance"])["num"] if vals else None
-    probas = {r["num"]: {"p_modele": r["p_modele"], "p_marche": r["p_marche"], "cote": r["cote"]} for r in act}
+    probas = {r["num"]: {"p_modele": r["p_modele"], "p_marche": r["p_marche"], "cote": r["cote"],
+                         "p_historique": r.get("p_historique")} for r in act}
     with db.session() as con:
         con.execute("INSERT OR IGNORE INTO predictions VALUES (?,?,?,?,?,?,?,?)",
                     (cid, now_ms(), minutes_avant, v["modele"]["version"] or "marche", json.dumps(probas),

@@ -328,7 +328,10 @@ service worker bloqué, rien d'enregistré ; les champs Nextcloud de la capture 
   classement** (2.0.36 : `model.rangs` → `rangs_modele` / `rangs_favori` dans chaque groupe de l'examen et
   `rangs_historique` dans la note historique, % gagnant et % dans les 3 premiers pour les rangs 1 à 4 + repère
   « au hasard » ; en direct, `bilan._compter_rangs` sur les `probas` figées : appli = `p_modele` sinon `p_marche`,
-  favoris = cote croissante ; vert si ≥ 1 point d'avance ; « Toutes » = moyenne pondérée par courses), puis sélections par pari
+  favoris = cote croissante ; vert si ≥ 1 point d'avance ; « Toutes » = moyenne pondérée par courses), puis 🔬 **piste
+  à l'essai** (2.0.40, `bilan.choix_historique` : 1er de `p_historique` figé, s'il est 4ᵉ cote ou au-delà ; stratégie
+  `historique` de `/api/bilan` avec `ic95_roi_sg` et `courses_suivies` ; verdict ⏳ < 300 courses / ✅ IC > 0 / ❌ IC < 0
+  / 🤔 ; non intégrée aux sélections), puis sélections par pari
   (`/api/suivi`, « Examen sur l'historique » = `reconstitue` par défaut). « Adopté / Non adopté » dit « ✅ L'appli
   calcule ses propres chances » / « 📊 Chances tirées des cotes ».
 - Onglets : Santé = ce qu'on regarde (collecteur, base, modèle, journal) ; Sauvegarde = ce qu'on fait (état, télécharger,
@@ -403,6 +406,18 @@ chances (avec la cote), apport −0,0017 IC [−0,0046 ; +0,0012] sur les 30 % r
 sur 40–70 % → **pas prouvé**, non retenu (et le modèle avec vitesse ne passerait plus l'adoption sur les récentes).
 Dans la note historique : +0,0153 IC [+0,0069 ; +0,0239] et +0,0324 IC [+0,0250 ; +0,0397] → **retenu** (2.0.25) ;
 n°1 gagnant 27,3 → 28,0 % et 27,7 → 29,7 %, dans les 3 premiers 54,2 → 54,9 % et 54,2 → 55,8 %.
+
+**Filtres de sélection** (`etude_filtres.py`, 5 876 courses jamais vues : 70 % anciennes pour apprendre Appli et
+Historique, 30 % récentes coupées en A 21/08–29/10 et B 16/10–05/12 selon la discipline ; 1 € par cheval). % gagnant /
+% placé / rendement gagnant / placé : favori n°1 33 / 63 / −9 / −5 % ; Appli n°1 33 / 63 / −10 / −5 % ; Historique
+n°1 26 / 55 / −5 / −6 % ; triple accord (même n°1 partout, 46 % des courses) 36 / 66 / −13 / −5 % ; course lisible
+(≤ 10 partants, favori ≥ 35 %) 46 / **79** / −12 / −4 % ; favori ≥ 2 × le 2e 44 / 72 / −8 / −3 % ; trot Appli n°1
+34 / 62 / −9 / **≈ 0 %** ; trot sous-coté 18 / 38 / +1 / −4 % ; cote ≥ 8 en baisse ≥ 30 % + Historique top 3
+8 / 28 / −17 / −17 %. **Filtrer fait gagner plus souvent, jamais plus.** Seul **Historique n°1 hors des 3 favoris**
+(18 % des courses) est positif en A et B : 10 / 30 / **+21 / +31 % (AB +26 %, IC [−5 ; +66])** / −12 % ; par
+discipline trot +41 %, plat +4 %, obstacle +60 % (89 courses), tout IC traversant 0 ; gain porté par quelques
+grosses cotes. À rapprocher de « Délaissés » ci-dessus (top 3 Historique au-delà du 5e favori : −23 / −20 %) :
+prudence. → suivi dans le Bilan (2.0.40), non intégré aux sélections.
 
 **Simple placé sur le favori** (`etude_place_favori.py`, % placé / rendement, toute l'année) : trot 3 places 61 % /
 −1 % (A −1,6 %, B −1,1 %), 2 places 70 % / −4 % ; plat 60 % / −8 %, 67 % / −9 % ; obstacle 61 % / −5 %, 68 % / 0 %

@@ -3,6 +3,18 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.40] — 2026-12-06
+### Ajouté
+- **Bilan → 🔬 Piste à l'essai : le mérite délaissé.** Suivi, sur les vrais pronostics, du n°1 de la note 📚 Historique
+  quand les parieurs ne le mettent pas dans leurs 3 favoris (1 € gagnant) : courses jouées, % gagnées, rendement et
+  sa fourchette à 95 %, verdict ⏳ (moins de 300 courses) / ✅ prouvé / 🤔 pas tranché / ❌ à abandonner. **Pas intégré
+  aux sélections** : il n'y entrera que si le bas de la fourchette devient positif.
+- Le pronostic figé avant le départ garde désormais la note historique de chaque cheval (`p_historique` dans
+  `predictions.probas`) ; la piste ne compte que les courses notées à partir de cette version.
+- `outils/etude_filtres.py` : étude de 11 filtres sur 5 876 courses jamais vues (deux périodes). Filtrer fait gagner
+  plus souvent (course lisible : 79 % placé) mais jamais plus ; seul « Historique n°1 hors des 3 favoris » est positif
+  sur les deux périodes (+26 % en simple gagnant, fourchette −5 % à +66 %) : non prouvé, d'où ce suivi.
+
 ## [2.0.39] — 2026-12-06
 ### Documentation
 - Relecture de tous les .md après les versions 2.0.33 à 2.0.38 : base de connaissances (résumé des sauvegardes :
