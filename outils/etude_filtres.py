@@ -4,8 +4,8 @@ Historique), 30 % les plus récentes jamais vues pour mesurer. Ces 30 % sont cou
 et période B (contrôle). Un filtre n'est crédible que s'il tient sur les deux.
 Mesures pour 1 € par cheval joué : % gagnant, % placé (3 premiers), rendement simple gagnant / simple placé
 avec fourchette à 95 % (bootstrap par course).
-Résultat (06/12/2026) : seul « Historique n°1 hors des 3 favoris » est positif sur A et B, non prouvé → suivi dans le
-Bilan (bilan.choix_historique). Lancer : PYTHONPATH=. python outils/etude_filtres.py"""
+Résultat (06/12/2026) : seul « Historique n°1 hors des 3 favoris » est positif sur A et B, non prouvé ; suivi dans le
+Bilan en 2.0.40, retiré en 2.0.41. Lancer : PYTHONPATH=. python outils/etude_filtres.py"""
 import math
 
 import numpy as np

@@ -19,7 +19,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/model.py` | logit conditionnel par discipline, validation et adoption ; note historique (sans la cote) ; examen rang par rang (`rangs`) |
 | `pmutracker/arrivees.py` | placé, combinaisons, règles des paris (Harville escompté) |
 | `pmutracker/service.py` | vues programme / course, ticket, pronostics figés |
-| `pmutracker/bilan.py` | bilan réel sur pronostics figés, dont les 4 premiers rang par rang (appli / favoris) et la piste à l'essai « Historique n°1 hors des 3 favoris » (`choix_historique`) |
+| `pmutracker/bilan.py` | bilan réel sur pronostics figés, dont les 4 premiers rang par rang (appli / favoris) |
 | `pmutracker/collector.py` | collecteur 24 h/24 (cotes, résultats, nuit, lundi, amorçage) |
 | `pmutracker/strategies.py` | rôles des chevaux, degré de confiance 🟢/🟡/🔴, sélections par pari (fonctions de l'origine) |
 | `pmutracker/conseils.py` | conseil de jeu par degré de confiance, 🎯 pari qui perd le moins (simple placé favori, chiffres de `PLACE_FAVORI`), repères outsiders 🔎/⚠️ dont « Parmi les plus rapides du lot » (issus des études, sans promesse) |

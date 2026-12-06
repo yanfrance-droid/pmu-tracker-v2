@@ -64,28 +64,3 @@ def test_bilan_rang_par_rang_appli_et_favoris(base):
     assert [x["gagnant"] for x in appli] == [0, 1, 0, 0] and [x["place"] for x in appli] == [1, 1, 0, 1]
     # favoris : 2 (2,5), 1 (3), 3 (5), 4 (7) → le 1er favori gagne
     assert [x["gagnant"] for x in fav] == [1, 0, 0, 0] and [x["place"] for x in fav] == [1, 1, 0, 1]
-
-
-def test_choix_historique_hors_des_3_favoris():
-    p = lambda h, c: {"p_historique": h, "cote": c}
-    # n°1 historique = cheval 5, 5e cote → retenu
-    assert bilan.choix_historique({"1": p(.1, 2), "2": p(.1, 3), "3": p(.1, 4), "4": p(.1, 6), "5": p(.6, 9)}) == (True, 5)
-    # n°1 historique = 3e favori → pas retenu, mais course comptée
-    assert bilan.choix_historique({"1": p(.1, 2), "2": p(.1, 3), "3": p(.7, 4), "4": p(.1, 6)}) == (True, None)
-    # anciens pronostics sans note historique → course non comptée
-    assert bilan.choix_historique({"1": {"cote": 2}, "2": {"cote": 3}, "3": {"cote": 4}}) == (False, None)
-
-
-def test_bilan_suit_la_piste_historique(base):
-    from datetime import date
-    jour = date.today().isoformat()
-    p = lambda h, c: {"p_modele": None, "p_marche": 1 / c, "cote": c, "p_historique": h}
-    probas = {"1": p(.1, 2), "2": p(.1, 3), "3": p(.1, 4), "4": p(.1, 6), "5": p(.6, 9)}
-    _ajoute_course("Z_R1_C1", 0, definitive=1, arrivee=[5, 1, 2], jour=jour)
-    with db.session() as con:
-        con.execute("INSERT INTO predictions VALUES (?,?,?,?,?,?,?,?)", ("Z_R1_C1", 0, 3, "t", json.dumps(probas), 1, 1, None))
-        con.execute("INSERT INTO rapports(course_id, type_pari, combinaison, dividende_1e) VALUES ('Z_R1_C1','SIMPLE_GAGNANT','5',9.5)")
-        con.execute("INSERT INTO rapports(course_id, type_pari, combinaison, dividende_1e) VALUES ('Z_R1_C1','SIMPLE_PLACE','5',2.5)")
-    h = bilan.bilan(30)["strategies"]["historique"]
-    assert h["mises"] == 1 and h["taux_gagnant"] == 1 and h["courses_suivies"] == 1
-    assert abs(h["roi_simple_gagnant"] - 8.5) < 1e-9

@@ -4,10 +4,6 @@ Trois façons de jouer 1 € en simple sont comparées sur les mêmes courses :
 - « Modèle »  : le cheval de plus forte probabilité affichée ;
 - « Favori »  : la cote la plus basse au même instant (référence) ;
 - « Value »   : un cheval seulement quand probabilité × cote ≥ 1,15 (sinon on ne joue pas).
-Plus une piste à l'essai, suivie sans être intégrée aux sélections :
-- « Historique » : le n°1 de la note 📚 Historique, seulement s'il n'est pas dans les 3 favoris (4e cote ou au-delà).
-  Étude du 06/12/2026 (5 876 courses jamais vues) : +26 % en simple gagnant, fourchette −5 % à +66 %, non prouvé.
-  Notée à partir des pronostics figés qui contiennent la note historique (depuis la v2.0.40).
 """
 from __future__ import annotations
 
@@ -52,16 +48,6 @@ def _compter_rangs(acc: dict, r: dict, arr: list) -> None:
                 c[2] += 1
 
 
-def choix_historique(probas: dict) -> tuple[bool, Optional[int]]:
-    """(note historique disponible ?, n° du 1er de l'Historique s'il est hors des 3 favoris, sinon None)."""
-    pr = {int(k): v for k, v in probas.items()}
-    if len(pr) < 3 or any(v.get("p_historique") is None for v in pr.values()):
-        return False, None
-    n1 = max(pr, key=lambda n: (pr[n]["p_historique"], -n))
-    favoris = sorted(pr, key=lambda n: (pr[n].get("cote") or 1e9, n))
-    return True, (n1 if favoris.index(n1) >= 3 else None)
-
-
 def _rangs(acc: dict) -> dict:
     """{groupe: {source: [{rang, courses, gagnant, place}]}}"""
     out: dict = {}
@@ -86,10 +72,9 @@ def bilan(jours: Optional[int] = None) -> dict:
                              "WHERE type_pari IN ('SIMPLE_GAGNANT','SIMPLE_PLACE')"):
             div.setdefault(r[0], {}).setdefault(r[1], {})[r[2]] = r[3]
     strategies = {k: {"mises": 0, "gagnants": 0, "places": 0, "gains_sg": [], "gains_sp": []}
-                  for k in ("modele", "favori", "value", "historique")}
+                  for k in ("modele", "favori", "value")}
     detail = []
     en_attente = 0
-    suivies_historique = 0                    # courses figées avec la note historique (le filtre n'en retient qu'une partie)
     par_rang: dict = {}                       # (groupe, source, rang) -> [gagnés, placés, courses]
     for r in rows:
         if not r["arrivee_definitive"]:
@@ -100,13 +85,7 @@ def bilan(jours: Optional[int] = None) -> dict:
         sg, sp = d.get("SIMPLE_GAGNANT", {}), d.get("SIMPLE_PLACE", {})
         ligne = {"course_id": r["course_id"], "jour": r["jour"], "course": f"R{r['reunion']}C{r['course']}",
                  "libelle": r["libelle"], "hippodrome": r["hippodrome"], "arrivee": arr[:5]}
-        try:
-            avec_h, choix_h = choix_historique(json.loads(r["probas"] or "{}"))
-        except (ValueError, TypeError, AttributeError):
-            avec_h, choix_h = False, None
-        suivies_historique += int(avec_h and bool(sg))
-        for k, num in (("modele", r["choix_modele"]), ("favori", r["choix_favori"]), ("value", r["choix_value"]),
-                       ("historique", choix_h)):
+        for k, num in (("modele", r["choix_modele"]), ("favori", r["choix_favori"]), ("value", r["choix_value"])):
             ligne[k] = num
             if num is None or not sg:
                 continue
@@ -130,9 +109,7 @@ def bilan(jours: Optional[int] = None) -> dict:
             "roi_simple_place": sum(s["gains_sp"]) / len(s["gains_sp"]) if s["gains_sp"] else None,
             "resultat_euros_sg": round(sum(s["gains_sg"]), 2),
             "ic95_roi_sg": _ic_roi(s["gains_sg"]),
-            "ic95_roi_sp": _ic_roi(s["gains_sp"]),
         }
-    res["historique"]["courses_suivies"] = suivies_historique
     return {"strategies": res, "courses_evaluees": len(detail), "rangs": _rangs(par_rang), "en_attente": en_attente, "detail": detail[:200],
             "avertissement": ("Moins de 300 courses : les écarts observés peuvent être dus au hasard."
                               if len(detail) < 300 else None)}

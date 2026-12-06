@@ -3,6 +3,11 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.41] — 2026-12-06
+### Retiré
+- Carte **🔬 Piste à l'essai** du Bilan, et la note historique ajoutée au pronostic figé pour elle (décision de
+  l'utilisateur : option jugée inutile). L'étude `outils/etude_filtres.py` et ses résultats restent comme référence.
+
 ## [2.0.40] — 2026-12-06
 ### Ajouté
 - **Bilan → 🔬 Piste à l'essai : le mérite délaissé.** Suivi, sur les vrais pronostics, du n°1 de la note 📚 Historique
