@@ -245,7 +245,12 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
 ## 11 bis. Sauvegardes (`collector.backup`, `pmutracker/nextcloud.py`)
 
 - Nuit (03:00) : `db.sauvegarde_gz` (API `backup` SQLite → gzip niveau 6 → relecture complète, contrôle CRC → renommage
-  atomique) → volume `data/backups/pmu_*.db.gz` (7) ; même fichier + modèle → `PMU_SAUVEGARDE_EXTERNE` (30).
+  atomique) → volume `data/backups/pmu_*.db.gz` (7) ; même fichier + modèle → `PMU_SAUVEGARDE_EXTERNE` (`PMU_SAUVEGARDE_JOURS`, 7 par défaut
+  depuis 2.0.35, transmis aussi au conteneur web pour l'affichage x/N).
+- « Sauvegarder maintenant » (2.0.35) : `collector.envoi_nextcloud_maintenant()` = copie temporaire comme l'envoi
+  programmé ; n'appelle plus `backup()` (qui prenait une des 7 places de la nuit et une copie du dossier externe).
+- `restauration.resume()` → `nextcloud.garder` et `nextcloud.prochain` (`nextcloud.prochain_envoi`, d'après la meta
+  « nextcloud » du dernier envoi programmé) pour la case Nextcloud de l'onglet.
 - Nextcloud (2.0.33) : **jours et heure au choix** (`reglages.json` → `nextcloud.jours` 0 = lundi … 6 = dimanche,
   `heure` « HH:MM », défaut tous les jours 03:00 ; `verifie_jours` / `verifie_heure` → 400 lisible). La boucle du
   collecteur (chaque minute) appelle `nextcloud.a_envoyer(maintenant, meta « nextcloud »)` : activé, jour coché, heure

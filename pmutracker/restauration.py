@@ -21,6 +21,7 @@ import shutil
 import sqlite3
 import threading
 import time
+from datetime import datetime
 from typing import Optional
 
 from . import db, nextcloud
@@ -84,7 +85,7 @@ def resume() -> dict:
         return {"copies": len(cs), "garder": garder, "derniere": cs[0]["date"] if cs else None,
                 "taille": cs[0]["taille"] if cs else None}
     volume = _lieu("Volume de données", 7)
-    externe = _lieu("Dossier de sauvegarde externe", int(os.environ.get("PMU_SAUVEGARDE_JOURS", "30")))
+    externe = _lieu("Dossier de sauvegarde externe", int(os.environ.get("PMU_SAUVEGARDE_JOURS", "7")))
     externe["visible"] = _dossier_externe() is not None
     dates = [x["derniere"] for x in (volume, externe) if x["derniere"]]
     derniere = max(dates) if dates else None
@@ -92,10 +93,17 @@ def resume() -> dict:
     if derniere:
         age_h = (time.time() - time.mktime(time.strptime(derniere, "%Y-%m-%d %H:%M"))) / 3600
     nc = nextcloud.public()
+    try:
+        with db.session() as con:
+            r = con.execute("SELECT valeur FROM meta WHERE cle='nextcloud'").fetchone()
+        deja = r[0] if r else None
+    except sqlite3.Error:
+        deja = None
     return {"derniere": derniere, "a_jour": age_h is not None and age_h < 26, "volume": volume, "externe": externe,
             "securite": sum(1 for c in copies if c["securite"]),
             "nextcloud": {"actif": nc["actif"], "dernier_envoi": nc["dernier_envoi"],
-                          "dernier_resultat": nc["dernier_resultat"], "garder": nc["garder"]}}
+                          "dernier_resultat": nc["dernier_resultat"], "garder": nc["garder"],
+                          "prochain": nextcloud.prochain_envoi(datetime.now(), deja) if nc["actif"] else None}}
 
 
 def _chemin_serveur(ident: str) -> str:

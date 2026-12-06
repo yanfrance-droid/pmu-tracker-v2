@@ -176,3 +176,37 @@ def test_envoi_programme_copie_fraiche_puis_effacee(base, monkeypatch):
     assert vus and vus[0][1] and not os.path.exists(vus[0][0])
     with db.session() as con:
         assert con.execute("SELECT 1 FROM sante WHERE message='Sauvegarde envoyée sur Nextcloud'").fetchone()
+
+
+def test_prochain_envoi():
+    from datetime import datetime
+    r = {"actif": True, "jours": [0, 3], "heure": "04:00"}           # lundi et jeudi
+    assert nextcloud.prochain_envoi(datetime(2026, 12, 7, 3, 0), None, r) == "2026-12-07 04:00"        # lundi, avant l'heure
+    assert nextcloud.prochain_envoi(datetime(2026, 12, 7, 5, 0), "2026-12-07", r) == "2026-12-10 04:00"  # fait → jeudi
+    assert nextcloud.prochain_envoi(datetime(2026, 12, 7, 5, 0), None, r) == "2026-12-07 05:00"        # dû : maintenant
+    assert nextcloud.prochain_envoi(datetime(2026, 12, 7, 5, 0), None, r | {"actif": False}) is None
+    assert nextcloud.prochain_envoi(datetime(2026, 12, 10, 4, 30), "2026-12-10", r) == "2026-12-14 04:00"
+
+
+def test_sauvegarder_maintenant_ne_touche_pas_aux_copies_de_la_nuit(base, monkeypatch):
+    import os
+    from fastapi.testclient import TestClient
+    from pmutracker.config import BACKUP_DIR
+    from web.server import app
+    avant = sorted(os.listdir(BACKUP_DIR)) if os.path.isdir(BACKUP_DIR) else []
+    envoyes = []
+    monkeypatch.setattr(nextcloud, "envoyer", lambda gz, r=None: envoyes.append(os.path.exists(gz)) or "pmu_x.db.gz")
+    rep = TestClient(app).post("/api/reglages/nextcloud/maintenant").json()
+    assert rep["ok"] and envoyes == [True]
+    assert (sorted(os.listdir(BACKUP_DIR)) if os.path.isdir(BACKUP_DIR) else []) == avant
+    assert nextcloud.lire()["dernier_resultat"] == "OK : pmu_x.db.gz"
+
+
+def test_etat_sauvegardes_donne_le_prochain_envoi(base):
+    from fastapi.testclient import TestClient
+    from web.server import app
+    nextcloud.mettre_a_jour({"actif": True, "url": "cloud.exemple.fr", "garder": 7, "heure": "04:00"})
+    nc = TestClient(app).get("/api/sauvegarde/etat").json()["nextcloud"]
+    assert nc["garder"] == 7 and nc["prochain"] is not None
+    nextcloud.mettre_a_jour({"actif": False})
+    assert TestClient(app).get("/api/sauvegarde/etat").json()["nextcloud"]["prochain"] is None

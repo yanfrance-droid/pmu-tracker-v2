@@ -3,6 +3,19 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.35] — 2026-12-06
+### Modifié
+- **Dossier externe** (`sauvegardes/quotidiennes`) : **7 copies** gardées par défaut au lieu de 30. Installations
+  existantes : le `.env` garde `PMU_SAUVEGARDE_JOURS=30` tant qu'on ne le change pas (commande dans le guide de
+  déploiement, section 5).
+- Onglet Sauvegarde, **État des sauvegardes** : chaque case dit d'où vient son chiffre (« chaque nuit à 3 h »), une
+  ligne explique « 4/7 » ; la case Nextcloud affiche le nombre de copies gardées et le prochain envoi.
+### Corrigé
+- **Sauvegarder maintenant** ne prend plus la place d'une copie de la nuit sur le serveur ni une copie du dossier
+  externe : copie temporaire, envoyée puis effacée (comme l'envoi programmé).
+- Le nombre de copies du dossier externe affiché par l'onglet (« x/30 ») ne suivait pas `PMU_SAUVEGARDE_JOURS` :
+  la variable est maintenant transmise aussi au conteneur web.
+
 ## [2.0.34] — 2026-12-06
 ### Ajouté
 - **Captures d'écran format téléphone** : bannière en tête du README, galerie « En images » (programme, course,

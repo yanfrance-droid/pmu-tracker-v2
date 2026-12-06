@@ -30,6 +30,7 @@ services:
       PMU_HISTORIQUE_JOURS: ${PMU_HISTORIQUE_JOURS:-365}
       PMU_RATE_PER_SECOND: ${PMU_RATE_PER_SECOND:-6}
       PMU_SAUVEGARDE_LECTURE: /sauvegarde-externe
+      PMU_SAUVEGARDE_JOURS: ${PMU_SAUVEGARDE_JOURS:-7}     # affiché dans l'onglet Sauvegarde
     volumes:
       - pmu_data:/data
       # Lecture seule : pour proposer les copies de la nuit dans « Restaurer une sauvegarde » (onglet Santé)
@@ -46,7 +47,7 @@ services:
       PMU_HISTORIQUE_JOURS: ${PMU_HISTORIQUE_JOURS:-365}
       PMU_RATE_PER_SECOND: ${PMU_RATE_PER_SECOND:-6}
       PMU_SAUVEGARDE_EXTERNE: /sauvegarde-externe
-      PMU_SAUVEGARDE_JOURS: ${PMU_SAUVEGARDE_JOURS:-30}
+      PMU_SAUVEGARDE_JOURS: ${PMU_SAUVEGARDE_JOURS:-7}
     volumes:
       - pmu_data:/data
       # Copie quotidienne HORS du volume : dossier de l'hôte (idéalement un partage NAS ou un disque monté)

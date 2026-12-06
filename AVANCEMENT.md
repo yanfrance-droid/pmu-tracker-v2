@@ -38,6 +38,8 @@ Après la mise en service (versions 2.0.1 → 2.0.22, détail dans `CHANGELOG.md
 - [x] Nextcloud : lien du dossier collé compris, adresse vérifiée (plus de plantage), cases étiquetées (2.0.32)
 - [x] Nextcloud : jours et heure de sauvegarde au choix (2.0.33)
 - [x] Captures format téléphone dans le README et le mode d'emploi, bannière (2.0.34)
+- [x] Dossier externe : 7 copies par défaut ; « Sauvegarder maintenant » sans toucher aux copies de la nuit ; encadré
+      État des sauvegardes lisible (2.0.35)
 
 En attente (décision de l'utilisateur, « pas maintenant ») : documentation de l'onglet Ticket, suppression du champ
 « Mise de base ».

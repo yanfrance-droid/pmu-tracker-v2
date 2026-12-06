@@ -134,8 +134,8 @@ def test_nextcloud():
 @app.post("/api/reglages/nextcloud/maintenant")
 def nextcloud_maintenant():
     try:
+        nom = collector.envoi_nextcloud_maintenant()        # copie temporaire : les copies de la nuit restent intactes
         r = nextcloud.lire()
-        nom = nextcloud.envoyer(collector.backup(), r)
         r["dernier_envoi"], r["dernier_resultat"] = int(time.time() * 1000), f"OK : {nom}"
         nextcloud.ecrire(r)
         return {"ok": True, "message": f"Sauvegarde envoyée : {nom}"}

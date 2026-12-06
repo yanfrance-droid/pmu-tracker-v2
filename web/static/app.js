@@ -654,11 +654,13 @@ async function renderSauvegarde() {
   $("#view").innerHTML = `<div class="grille">
     <div class="card large"><b>État des sauvegardes</b>${etat}
       <div class="grid3" style="margin-top:10px">
-        <div class="stat"><b>${e.volume.copies}/${e.volume.garder}</b>sur le serveur<div class="muted">${e.volume.taille ? tailleTxt(e.volume.taille) + " chacune" : "chaque nuit"}</div></div>
-        <div class="stat"><b>${e.externe.visible ? `${e.externe.copies}/${e.externe.garder}` : "–"}</b>dossier externe<div class="muted">${e.externe.visible ? "hors du volume" : "non visible ici"}</div></div>
+        <div class="stat"><b>${e.volume.copies}/${e.volume.garder}</b>sur le serveur<div class="muted">chaque nuit à 3 h${e.volume.taille ? " · " + tailleTxt(e.volume.taille) + " chacune" : ""}</div></div>
+        <div class="stat"><b>${e.externe.visible ? `${e.externe.copies}/${e.externe.garder}` : "–"}</b>dossier externe<div class="muted">${e.externe.visible ? "chaque nuit à 3 h" : "non visible ici"}</div></div>
         <div class="stat"><b>${nc.actif ? (ncOk ? "✅" : nc.dernier_envoi ? "❌" : "⏳") : "Off"}</b>Nextcloud<div class="muted">${nc.actif
-          ? (nc.dernier_envoi ? new Date(nc.dernier_envoi).toLocaleDateString("fr-FR") : "pas encore d’envoi") : "désactivé"}</div></div>
+          ? `${nc.garder} copies${nc.prochain ? ` · prochain ${nc.prochain.slice(8, 10)}/${nc.prochain.slice(5, 7)} ${nc.prochain.slice(11)}` : ""}` : "désactivé"}</div></div>
       </div>
+      <div class="muted" style="margin-top:6px">« ${e.volume.copies}/${e.volume.garder} » = copies présentes / copies gardées. Serveur et dossier externe : une copie par nuit,
+        les plus anciennes effacées au-delà. Nextcloud : réglé plus bas (jours, heure, copies gardées).</div>
       ${e.securite ? `<div class="muted" style="margin-top:6px">${e.securite} copie(s) de sécurité d’avant restauration (pour annuler une restauration).</div>` : ""}
       ${bandeauxRattrapage(s)}
     </div>

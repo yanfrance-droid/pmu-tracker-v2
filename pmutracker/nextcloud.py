@@ -122,6 +122,26 @@ def a_envoyer(maintenant, deja_fait: Optional[str], r: Optional[dict] = None) ->
     return maintenant.weekday() in jours and f"{maintenant:%H:%M}" >= heure
 
 
+def prochain_envoi(maintenant, deja_fait: Optional[str], r: Optional[dict] = None) -> Optional[str]:
+    """Date et heure du prochain envoi programmé (« AAAA-MM-JJ HH:MM »), pour l'onglet Sauvegarde. Si l'envoi du
+    jour est dû mais pas encore fait (serveur arrêté…), c'est maintenant."""
+    from datetime import timedelta
+    r = r or lire()
+    if not r.get("actif"):
+        return None
+    if a_envoyer(maintenant, deja_fait, r):
+        return f"{maintenant:%Y-%m-%d %H:%M}"
+    try:
+        jours, heure = verifie_jours(r.get("jours", DEFAUT["jours"])), verifie_heure(r.get("heure", DEFAUT["heure"]))
+    except (TypeError, ValueError):
+        return None
+    for i in range(0, 8):
+        d = maintenant.date() + timedelta(days=i)
+        if d.weekday() in jours and (i > 0 or (f"{maintenant:%H:%M}" < heure and deja_fait != d.isoformat())):
+            return f"{d.isoformat()} {heure}"
+    return None
+
+
 def normalise_adresse(url: str) -> tuple[str, str]:
     """Accepte l'adresse telle qu'on la copie depuis le navigateur ou l'adresse WebDAV de Nextcloud
     (…/index.php/apps/files, …/remote.php/dav/files/IDENTIFIANT/) : renvoie (adresse de base, identifiant trouvé)."""

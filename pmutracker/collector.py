@@ -124,7 +124,7 @@ def compresser_anciennes_copies(dossier: str = BACKUP_DIR) -> int:
 def backup() -> str:
     """Copie cohérente et compressée de la base dans data/backups (7 copies, `pmu_AAAAMMJJ_HHMM.db.gz`).
     Si PMU_SAUVEGARDE_EXTERNE est défini (dossier monté vers un NAS, un disque USB…), la même copie y est
-    aussi déposée, avec les modèles, et PMU_SAUVEGARDE_JOURS copies sont gardées (30 par défaut)."""
+    aussi déposée, avec les modèles, et PMU_SAUVEGARDE_JOURS copies sont gardées (7 par défaut)."""
     os.makedirs(BACKUP_DIR, exist_ok=True)
     stamp = f"{datetime.now():%Y%m%d_%H%M}"
     dest = db.sauvegarde_gz(os.path.join(BACKUP_DIR, f"pmu_{stamp}.db.gz"))
@@ -139,7 +139,7 @@ def backup() -> str:
             modeles = os.path.join(os.path.dirname(DB_PATH), "models", "modele_actif.json")
             if os.path.exists(modeles):
                 shutil.copy2(modeles, os.path.join(externe, "modele_actif.json"))
-            _rotation(externe, "pmu_", int(os.environ.get("PMU_SAUVEGARDE_JOURS", "30")))
+            _rotation(externe, "pmu_", int(os.environ.get("PMU_SAUVEGARDE_JOURS", "7")))
         except OSError as e:
             with db.session() as con:
                 db.log_sante(con, "ERREUR", "sauvegarde", f"Copie externe impossible ({externe}) : {e}")
@@ -169,6 +169,16 @@ def copie_a_telecharger() -> tuple[str, str]:
         raise
     finally:
         _VERROU_TELECHARGEMENT.release()
+
+
+def envoi_nextcloud_maintenant() -> str:
+    """Bouton « Sauvegarder maintenant » : copie fraîche dans un dossier temporaire, envoyée puis effacée. Ne touche
+    ni aux 7 copies de la nuit ni au dossier externe. Renvoie le nom du fichier envoyé (NextcloudError sinon)."""
+    gz, dossier = copie_a_telecharger()
+    try:
+        return nextcloud.envoyer(gz)
+    finally:
+        shutil.rmtree(dossier, ignore_errors=True)
 
 
 def envoi_nextcloud_programme() -> bool:

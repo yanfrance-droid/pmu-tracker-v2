@@ -89,12 +89,19 @@ sur la box). Tailscale ou un proxy authentifié uniquement.
 
 **Automatique, chaque nuit à 03:00 :**
 1. copie compressée de la base dans le volume (`/data/backups`, 7 copies) : protège contre une erreur ou une base abîmée ;
-2. copie compressée de la base et du modèle **hors du volume**, dans `PMU_SAUVEGARDE_DOSSIER` (30 copies) :
+2. copie compressée de la base et du modèle **hors du volume**, dans `PMU_SAUVEGARDE_DOSSIER` (`PMU_SAUVEGARDE_JOURS` copies, **7** par défaut) :
    protège contre la perte du volume. Par défaut `./sauvegardes/quotidiennes` à côté de l'appli.
 
 **« N copies gardées »** = les N dernières nuits, pas N jours de courses : **chaque copie contient tout l'historique**
-(≈ 55 Mo compressés par année d'historique : 30 copies ≈ 1,7 Go la 1ʳᵉ année, ≈ 3,3 Go la 2ᵉ ; les 7 copies du volume
-≈ 0,4 Go la 1ʳᵉ année). Toutes les copies sont compressées (gzip, sans perte) et relues après écriture pour vérifier
+(≈ 55 Mo compressés par année d'historique : 7 copies ≈ 0,4 Go la 1ʳᵉ année, ≈ 0,8 Go la 2ᵉ, pour chacun des deux
+endroits).
+
+**Passer de 30 à 7 copies (installations d'avant la 2.0.35)** : le fichier `.env` créé à l'installation contient encore
+`PMU_SAUVEGARDE_JOURS=30`. Sur le serveur :
+```bash
+cd /root/pmu-tracker-v2 && sed -i 's/^PMU_SAUVEGARDE_JOURS=.*/PMU_SAUVEGARDE_JOURS=7/' .env && docker compose up -d
+```
+Les copies en trop du dossier externe sont effacées à la sauvegarde de la nuit suivante (les 7 plus récentes restent). Toutes les copies sont compressées (gzip, sans perte) et relues après écriture pour vérifier
 qu'elles sont intactes. Une seule copie suffit
 pour restaurer ; les autres servent à revenir en arrière.
 
@@ -120,10 +127,10 @@ La sauvegarde Proxmox de la VM/LXC Docker (vzdump / PBS) reste la protection la 
    habituel et le code 2FA ne fonctionnent pas pour une connexion automatique.
 2. Dans l'appli : adresse du Nextcloud (ou, plus simple, le lien du dossier voulu copié depuis la barre d'adresse du
    navigateur : l'adresse et le dossier sont remplis tout seuls), **nom d'utilisateur** affiché par Nextcloud (pas forcément l'e-mail), ce mot de
-   passe d'application, dossier (`PMU-Tracker` par défaut), nombre de copies gardées (30).
+   passe d'application, dossier (`PMU-Tracker` par défaut), nombre de copies gardées (30 par défaut, 7 à 14 suffisent), jours et heure d'envoi.
    **Tester**, cocher **Activer**, **Enregistrer**.
 3. Chaque nuit à 03:00 la base est compressée et envoyée ; les plus anciennes au-delà du nombre choisi sont supprimées.
-   **Sauvegarder maintenant** fait un envoi immédiat. Le résultat du dernier envoi s'affiche sous le formulaire ; un échec
+   **Sauvegarder maintenant** fait un envoi immédiat (copie temporaire : les copies de la nuit ne bougent pas). Le résultat du dernier envoi s'affiche sous le formulaire ; un échec
    apparaît aussi dans le journal de l'onglet Santé.
 
 Le mot de passe est stocké dans `/data/reglages.json` (hors base), n'est jamais renvoyé par l'appli, et il est effacé si

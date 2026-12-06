@@ -224,8 +224,10 @@ Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
 Ce qu'on **fait** : copier, restaurer, régler Nextcloud.
 
 - **État des sauvegardes** (en haut) : ✅ si une copie de la nuit a moins d'un jour, ⚠️ sinon (voir alors Santé →
-  collecteur). Trois cases : copies **sur le serveur** (x/7), dans le **dossier externe** (x/30, s'il est visible), et
-  état de **Nextcloud** (dernier envoi ✅ / ❌, ou « Off »). Toutes les copies sont compressées (≈ 55 Mo par année
+  collecteur). Trois cases : copies **sur le serveur** (x/7) et dans le **dossier externe**
+  (x/7, s'il est visible), une par nuit à 3 h ; et **Nextcloud** : dernier envoi ✅ / ❌ (ou « Off »), nombre de copies
+  gardées et date du prochain envoi. « 4/7 » se lit « 4 copies présentes sur 7 gardées » ; au-delà, les plus anciennes
+  sont effacées. Toutes les copies sont compressées (≈ 55 Mo par année
   d'historique) et vérifiées après écriture.
 - **Sauvegarde sur cet appareil** : le bouton **⬇️ Télécharger une sauvegarde maintenant** enregistre une copie à jour
   de la base (historique, sélections figées, suivi) dans les Téléchargements de l'ordinateur ou du téléphone, quand vous
@@ -291,12 +293,12 @@ et collez-le dans la case **Adresse** : à l'enregistrement, l'appli garde l'adr
 | Utilisateur | le nom d'utilisateur affiché à l'étape 1 — **pas forcément votre e-mail**. En cas de doute : Fichiers → **Paramètres de Fichiers** (en bas à gauche) → WebDAV : l'identifiant est à la fin de l'adresse |
 | Mot de passe | le mot de passe d'application (une fois enregistré, il n'est plus jamais affiché) |
 | Dossier | `PMU-Tracker` par défaut, ou le chemin voulu avec de vrais espaces, ex. `Sauvegarde BD/Pmu Tracker/Auto` (créé tout seul s'il n'existe pas ; `%20` est compris comme un espace) |
-| Copies gardées | 30 par défaut (de 1 à 365) |
+| Copies gardées | 30 par défaut (de 1 à 365) ; **7 à 14 suffisent** |
 | Jours de sauvegarde | tous cochés par défaut ; touchez un jour pour le retirer (au moins un) |
 | Heure de sauvegarde | `03:00` par défaut |
 
 Puis **Tester** → bandeau **vert** = tout va bien. Cochez **Activer**, **Enregistrer**, et éventuellement
-**Sauvegarder maintenant** pour un premier envoi immédiat. Le résultat de chaque envoi (✅ vert / ❌ rouge) s'affiche
+**Sauvegarder maintenant** pour un premier envoi immédiat (il ne prend pas la place d'une copie de la nuit sur le serveur). Le résultat de chaque envoi (✅ vert / ❌ rouge) s'affiche
 sous le formulaire et dans le journal.
 
 ### En cas de bandeau rouge

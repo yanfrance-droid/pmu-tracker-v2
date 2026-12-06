@@ -98,7 +98,7 @@ Deux conteneurs, redémarrage automatique (`restart: unless-stopped`) :
 - **web** : le site + l'API (FastAPI) ;
 - **collector** : toutes les minutes — programme (toutes les 10 min), photos des cotes à 30, 10 et 3 min du départ,
   pronostic et sélections figés à 3 min, arrivées et rapports officiels ; chaque nuit à 03:00 — sauvegardes
-  (toutes compressées, ≈ 55 Mo par année d'historique ; volume : 7 copies ; dossier externe / NAS : 30 ; Nextcloud si activé) et rattrapage des 7 derniers jours ;
+  (toutes compressées, ≈ 55 Mo par année d'historique ; volume : 7 copies ; dossier externe / NAS : 7 ; Nextcloud si activé, aux jours et à l'heure choisis) et rattrapage des 7 derniers jours ;
   chaque lundi — réentraînement validé puis suivi des sélections reconstitué.
 
 Données dans le volume Docker `pmu_data` : `pmu.db` (SQLite), `raw/` (réponses PMU brutes compressées,
