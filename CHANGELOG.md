@@ -3,6 +3,14 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.38] — 2026-12-06
+### Ajouté
+- **Page d'une course → « Les 4 premiers selon… »** : trois lignes de numéros, ⭐ Favoris (cote), 🎯 Appli (chances
+  affichées), 📚 Historique (sans la cote). Un cheval absent des 4 favoris est **entouré d'or** : on voit tout de suite
+  quand l'appli ou l'historique ne pense pas comme la foule. Course terminée : fond vert pour les 3 premiers de
+  l'arrivée. Un appui sur un numéro descend jusqu'au cheval. Phrase de synthèse dessous.
+- Captures du README et du mode d'emploi refaites avec cette carte.
+
 ## [2.0.37] — 2026-12-06
 ### Ajouté
 - Bilan → 🔢 : volet **« Que veulent dire Appli, Favoris, Historique ? »** sous le tableau (comment chaque colonne

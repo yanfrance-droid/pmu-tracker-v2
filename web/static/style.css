@@ -211,3 +211,15 @@ table.rangs td.rg-n { font-weight: 800; white-space: nowrap; }
 table.rangs .rg-top { font-weight: 800; color: var(--brand2); }
 table.rangs .rg-barre { display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: var(--brand2); opacity: .35;
   max-width: 100%; }
+
+/* Page d'une course : les 4 premiers selon les favoris, l'appli et l'historique */
+.classements .cl-l { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.classements .cl-t { flex: none; width: 108px; font-size: 14px; font-weight: 600; }
+.classements .cl-nums { display: flex; gap: 6px; flex-wrap: wrap; }
+.classements .cl-n { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: var(--chip);
+  color: var(--brand); font-weight: 800; font-size: 18px; cursor: pointer; }
+.classements .cl-n.hors { background: #fff; color: var(--brand); border-color: #d4a017; box-shadow: 0 0 0 2px #f6e3a6; }
+.classements .cl-n.arr { background: var(--good); border-color: var(--good); color: #fff; }
+.classements .cl-n.hors.arr { background: var(--good); color: #fff; border-color: #d4a017; }
+.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { 0% { box-shadow: 0 0 0 4px #f2c94c; } 100% { box-shadow: 0 0 0 0 transparent; } }

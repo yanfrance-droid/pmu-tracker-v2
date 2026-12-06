@@ -67,6 +67,23 @@ En haut : heure, discipline, distance, terrain, allocation, bandeau **Quinté+**
   100 et −8 % ; en obstacle 61 fois sur 100 et −5 %) et la chance d'être placé que l'appli lui donne pour cette
   course. C'est le pari le moins coûteux, pas un pari gagnant.
 
+- **Les 4 premiers selon…** : trois lignes de numéros pour voir d'un coup d'œil qui pense quoi.
+
+  | Ligne | Les 4 chevaux classés en tête par… |
+  |---|---|
+  | ⭐ Favoris | la cote, la plus petite d'abord : ce que joue la foule |
+  | 🎯 Appli | la chance « Gagnant x % » de l'appli (cote corrigée par la valeur du cheval) |
+  | 📚 Historique | la note 📚 Historique, la valeur des chevaux seule, sans la cote |
+
+  - **Entouré d'or** : cheval absent des 4 favoris des parieurs. Sur la ligne 📚 Historique, ce sont les chevaux que
+    l'historique remonte et que la foule délaisse : **l'avis qui diffère des autres**.
+  - **Fond vert** (course terminée) : cheval arrivé dans les 3 premiers.
+  - Une phrase dessous résume : « l'appli classe comme les parieurs », ou quel cheval l'historique remonte.
+  - Touchez un numéro : la page descend jusqu'à la carte de ce cheval.
+  - En plat et en obstacle (formule non adoptée), les lignes ⭐ et 🎯 sont identiques : l'appli affiche les chances des
+    cotes. Sans cotes publiées, seule la ligne 📚 Historique est remplie.
+  - Sur quel rang se fier, en moyenne : Bilan → 🔢 Les 4 premiers du classement.
+
 Puis, pour chaque cheval (du plus probable au moins probable ; selon l'historique quand les cotes manquent) :
 
 | Élément | Signification |

@@ -144,6 +144,33 @@ function openCourse(id) {
 }
 
 // silencieux : actualisation sur place (auto ou bouton) — garde les panneaux ouverts et la position, sans écran de chargement
+// Les 4 premiers selon les parieurs, l'appli et l'historique : ce qui diffère de la foule saute aux yeux.
+function troisClassements(v, c) {
+  const act = v.partants.filter((p) => !p.non_partant);
+  const fav = act.filter((p) => p.cote).sort((a, b) => a.cote - b.cote || a.num - b.num).slice(0, 4).map((p) => p.num);
+  const app = act.filter((p) => p.proba).sort((a, b) => b.proba - a.proba || a.num - b.num).slice(0, 4).map((p) => p.num);
+  const his = act.filter((p) => p.rang_historique).sort((a, b) => a.rang_historique - b.rang_historique).slice(0, 4).map((p) => p.num);
+  if (!his.length && !fav.length) return "";
+  const top3 = c.terminee ? (c.arrivee || []).slice(0, 3) : [];
+  const badge = (n, hors) => `<button class="cl-n${hors ? " hors" : ""}${top3.includes(n) ? " arr" : ""}" data-va="${n}"
+    aria-label="Voir le cheval ${n}">${n}</button>`;
+  const ligne = (titre, nums, comparer) => `<div class="cl-l"><span class="cl-t">${titre}</span><span class="cl-nums">${nums.length
+    ? nums.map((n) => badge(n, comparer && fav.length && !fav.includes(n))).join("")
+    : '<span class="muted">cotes pas encore publiées</span>'}</span></div>`;
+  const horsHis = fav.length ? his.filter((n) => !fav.includes(n)) : [];
+  const pareil = app.length && app.join() === fav.join();
+  const notes = [];
+  if (pareil) notes.push("🎯 Ici, l’appli classe comme les parieurs.");
+  else if (app.some((n) => !fav.includes(n))) notes.push("🎯 L’appli remonte un cheval absent des 4 favoris (entouré).");
+  if (horsHis.length) notes.push(`📚 L’historique remonte ${horsHis.length > 1 ? "les n°" : "le n°"} ${horsHis.join(", ")} :
+    absent${horsHis.length > 1 ? "s" : ""} des 4 favoris, l’avis qui diffère de la foule.`);
+  else if (fav.length && his.length) notes.push("📚 L’historique est d’accord avec la foule sur les 4 premiers.");
+  if (top3.length) notes.push("Fond vert : arrivé dans les 3 premiers.");
+  return `<div class="card classements"><b>Les 4 premiers selon…</b>
+    ${ligne("⭐ Favoris", fav, false)}${ligne("🎯 Appli", app, true)}${ligne("📚 Historique", his, true)}
+    <div class="muted" style="margin-top:6px">${notes.join(" ")} Touchez un numéro pour voir le cheval.</div></div>`;
+}
+
 async function renderCourse(refresh = false, silencieux = false) {
   const id = st.courseId;
   const box = zone("detail");
@@ -179,6 +206,7 @@ async function renderCourse(refresh = false, silencieux = false) {
     ${v.sans_cotes ? `<div class="banner warn" style="margin:0 0 10px">⏳ Cotes pas encore publiées : pas de chances de gain ni de sélections pour l’instant.
       Les chevaux sont classés d’après leur historique seulement. Revenez le jour de la course.</div>`
       : `<div class="banner info" style="margin:0 0 10px">${esc(v.modele.message)}</div>`}
+    ${troisClassements(v, c)}
     <button class="btn ghost" id="btn-sel" style="margin:0 0 10px" ${v.sans_cotes ? "hidden" : ""}>🎯 Sélections par pari</button><div id="sel"></div>
     <button class="btn ghost" id="btn-marche" style="margin:0 0 10px">💡 Favoris & mouvements du marché</button><div id="marche"></div>
     <button class="btn ghost" id="btn-histo" style="margin:0 0 10px">📚 Ce que dit l’historique</button><div id="histo"></div>
@@ -197,6 +225,12 @@ async function renderCourse(refresh = false, silencieux = false) {
     const n = +el.dataset.h; st.open.has(n) ? st.open.delete(n) : st.open.add(n); renderCourseCached();
   }));
   document.querySelectorAll(".add").forEach((b) => (b.onclick = () => { toggleNum(c, +b.dataset.n); renderCourseCached(); }));
+  document.querySelectorAll("[data-va]").forEach((b) => (b.onclick = () => {
+    const el = document.querySelector(`[data-h="${b.dataset.va}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  }));
 }
 function renderCourseCached() { // re-rendu sans réseau
   const v = st.lastCourse; if (!v) return;

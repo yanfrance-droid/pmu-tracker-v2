@@ -317,6 +317,9 @@ service worker bloqué, rien d'enregistré ; les champs Nextcloud de la capture 
   (cartes en colonnes, `.large` = pleine largeur) pour Santé, Sauvegarde, Bilan, Ticket et suivi ; Courses en deux
   volets : `zone("liste")` / `zone("detail")` dans `#split` (liste collante qui défile seule, course choisie surlignée
   `.choisie`), sans `pushState` ni bouton retour. Sur téléphone, `zone()` renvoie `#view`.
+- Page d'une course : carte **« Les 4 premiers selon… »** (2.0.38, `troisClassements` dans `app.js`, sans appel
+  serveur) : ⭐ cote croissante, 🎯 `proba` décroissante (modèle, sinon marché), 📚 `rang_historique` ; entouré d'or
+  = absent des 4 favoris ; fond vert = dans les 3 premiers de l'arrivée ; un appui fait défiler jusqu'à `[data-h]`.
 - Lisibilité (décisions de l'utilisateur) : pas de jargon à l'écran ; **pourcentages** (pas d'euros « pour 100 € » :
   jugés peu parlants, 2.0.21). Bilan dans cet ordre : 📚 **examen sur l'historique** (test du modèle, `/api/modele` :
   % gagnant du n°1 contre le favori par discipline, verdict 🟢/🟡/🔴 à ±1 point), puis 📅 **vrais pronostics** depuis
