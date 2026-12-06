@@ -403,6 +403,20 @@ entraîneur qui déferre rarement le fait pour cette course). La ferrure est rel
 plus sur peu de paris. Avec le simple placé sur le favori au trot, on finit gagnant environ 47 fois sur 100 après 10
 paris, 43 après 100. Avec un tocard (> 50), 24 fois sur 100 après 10 paris, presque jamais après 100.
 
+**Et le Quinté+, les Multi, le Tiercé ?** Plus un pari est combiné, plus le PMU garde une grosse part : en jouant les
+favoris toute l'année, on perd environ 4 % au simple placé, 15 % au 2 sur 4, 20 % au trio, 30 à 40 % au Multi et 20 à
+60 % au Quinté+, Quarté+ et Tiercé. Au Quinté+, les 5 premiers ne sont dans les 8 favoris qu'une fois sur 5. Surtout,
+un seul gros rapport dans l'année fait tout le résultat : une méthode qui paraît gagnante redevient perdante dès qu'on
+retire ce coup-là. À jouer comme un loto, avec un petit budget. Les combinés qui perdent le moins : 2 sur 4 en 3
+chevaux, trio en 4 (au trot, dans les grands pelotons), Multi en 6 ou 7 plutôt qu'en 4 ou 5.
+
+**Existe-t-il une niche gagnante ?** Pas de façon prouvée. Plus de quinze études ont été faites : presque tout ce qui
+se voit est déjà dans la cote. Le pari qui perd le moins est le simple placé sur le favori au trot (environ −1 à
+−2 %). Une seule piste sérieuse : 🔎 **Déferré pour le jour J** au trot, qui a gagné nettement plus souvent que sa
+cote l'annonçait sur un an, mais son résultat tient à quelques gros rapports ; il faudra un à deux ans pour savoir si
+c'est du hasard. Les chiffres sur le passé sont un peu flatteurs (calculés avec les cotes du départ) ; la preuve sans
+biais, ce sont les vrais pronostics de l'onglet Bilan.
+
 **L'appli peut-elle me faire gagner à coup sûr ?** Non. Elle aide à choisir et mesure honnêtement sa propre fiabilité
 dans l'onglet Bilan. Jouez avec modération.
 

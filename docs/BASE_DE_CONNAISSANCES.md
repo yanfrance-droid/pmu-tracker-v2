@@ -351,7 +351,7 @@ service worker bloqué, rien d'enregistré ; les champs Nextcloud de la capture 
 
 Règle commune : recherche sur une période, contrôle sur une autre jamais regardée ; une piste n'est retenue que si elle
 reste positive au contrôle **et** que le bas de son IC 95 % (bootstrap) est > 0. Cotes = cotes du départ (un peu
-avantageuses par rapport à 3 min avant).
+avantageuses par rapport à 3 min avant : environ 1 à 2 points, voir « Fiabilité des calculs » ci-dessous).
 
 **Rendement par tranche de cote** (215 000 partants, simple gagnant) : ≤ 3 : 26 % des victoires, −12 % ; 3–6 : −11 % ;
 6–10 : −11 % ; 10–20 : 13 % des victoires, −16 % ; 20–50 : −24 % ; > 50 : 1,4 % des victoires, **−43 %**
@@ -416,6 +416,39 @@ discipline trot +41 %, plat +4 %, obstacle +60 % (89 courses), tout IC traversan
 grosses cotes. À rapprocher de « Délaissés » ci-dessus (top 3 Historique au-delà du 5e favori : −23 / −20 %) :
 prudence. Suivi dans le Bilan ajouté en 2.0.40, **retiré en 2.0.41** (jugé inutile par l'utilisateur) : rien
 n'est intégré à l'appli.
+
+**Jeux combinés** (`etude_combines.py`, 15 290 courses avec rapports dont 364 Quinté+ ; ordre Appli / Historique sur
+4 554 courses jamais vues dont 100 Quinté+ ; rendement pour 1 € par combinaison, `suivi.evaluer`). Favoris toute
+l'année, taille habituelle : simple placé −4 % ; couplé placé −10 % ; 2 sur 4 en 2 / 3 / 4 −15 / −15 / −20 % ; trio
+en 3 / 4 / 5 −21 / −20 / −23 % ; Super 4 −26 % ; Mini Multi en 4 / 5 / 6 −43 / −40 / −27 % ; Multi en 4 / 5 / 6 / 7
+−35 / −40 / −36 / −31 % ; Tiercé, Quarté+, Quinté+ −20 à −60 % selon la taille. **Plus le jeu est combiné, plus le
+prélèvement pèse.** Couverture : les 4 premiers d'une course ordinaire sont dans les 7 favoris 49 % du temps (8 : 63 %,
+10 : 82 %) ; au Quinté+, les 5 premiers sont dans les 8 favoris **18 %** du temps (10 : 44 %, 12 : 66 %). Appli ≈
+favoris (trio en 4 −16 contre −19 %, 2 sur 4 en 3 −13 contre −14 %) ; Historique touche moins souvent, paie un peu
+plus, pas mieux au total ; mélanges favoris + Historique ou + « délaissés au mérite » : rien de solide. **Quinté+ =
+loterie** : un seul rapport fait l'année (7 chevaux Historique +3 390 %, **−20 % sans** l'Ordre + Tirelire du
+04/10/2026 ; 8 favoris +11 %, −48 % sans l'Ordre du 20/04/2026 ; Quarté 6 Historique +109 % → −8 %) ; ≈ 360 Quinté+
+par an : aucune méthode Quinté+ n'est vérifiable avant des dizaines d'années. Filtres de course (favoris) : Multi en 6
+favori net −20 % (−36 % en tout), trio en 4 à 14 partants et plus −14 %, trio trot −16 % : aucun positif. Moins
+perdants : 2 sur 4 en 3, trio en 4 (grands pelotons, trot), Multi en 6 ou 7 plutôt qu'en 4 ou 5, Mini Multi en 6.
+Piste non explorée : la popularité des combinaisons (« rapports probables » couplé, trio, multi), seule information
+que l'appli n'a pas ; existence et intérêt non vérifiés.
+
+**Fiabilité des calculs et niches des jeux simples** (`etude_fiabilite_niches.py`, 19 582 courses, A / B = moitiés
+de l'année). **Cotes finales** : les études choisissent le favori avec la cote du départ, inconnue au moment du pari ;
+même favori le matin et au départ dans 60 % des courses (trot 67 %, plat 52 %). Favori au départ / du matin : simple
+placé −4,0 / −6,3 % (trot −1,5 / −2,5 %, plat −8,4 / −13,1 %), simple gagnant −7,3 / −9,3 % → les études sur le passé
+sont **flatteuses d'environ 1 à 2 points** (la réalité à 3 min est entre les deux, plus près du départ) ; le Bilan
+« 📅 Vrais pronostics » du serveur n'a pas ce biais. **Taille d'échantillon** (fourchette ±2 points) : simple placé
+favori ≈ 6 600 paris, simple gagnant favori ≈ 21 000, simple gagnant cote 10–20 ≈ 150 000 (invérifiable). Signaux
+joués seuls (SG / SP) : corde 4–6 −11 / −17 % (cote ≤ 10 : +3 % IC [−5 ; +12] / −4 %) ; le plus rapide du lot −10 /
+−10 % ; cote −30 % et ≤ 10 −4 / −8 % ; favori avis positif −6 / −2 % ; regarni −56 / −51 %. **Seule piste sérieuse :
+nouveau déferrage chez un entraîneur qui déferre peu** (trot, `def_jour_j`, calculé sur les 365 jours précédents, sans
+fuite) : 621 chevaux, **83 victoires pour 57 attendues** (×1,45), SG **+64 % IC [+8 ; +131]**, A +89 / B +42 %, 3
+trimestres sur 4 positifs ; cote ≤ 10 SG +46 / +37 %, SP +12 / +2 %. Fragile : sans les 5 plus gros rapports +4 %,
+sans les 10 plus gros −24 % ; seuil de 30 % choisi après coup ; avec la correction pour les nombreux essais, la
+fourchette repasse sous 0 ; variante « ferrure » non retenue par le calcul. → aucune modification ; à suivre avec le
+repère 🔎 « Déferré pour le jour J » (≈ 2 chevaux par jour), un à deux ans pour conclure.
 
 **Simple placé sur le favori** (`etude_place_favori.py`, % placé / rendement, toute l'année) : trot 3 places 61 % /
 −1 % (A −1,6 %, B −1,1 %), 2 places 70 % / −4 % ; plat 60 % / −8 %, 67 % / −9 % ; obstacle 61 % / −5 %, 68 % / 0 %

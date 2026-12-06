@@ -3,6 +3,18 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.42] — 2026-12-06
+### Documentation
+- Deux études archivées dans `outils/` (lecture seule) et résumées dans la base de connaissances :
+  - `etude_combines.py` : jeux combinés (Quinté+, Quarté+, Tiercé, Multi, Mini Multi, Super 4, Trio, 2 sur 4). Plus
+    le jeu est combiné, plus le PMU prélève ; le Quinté+ est une loterie, où un seul rapport fait l'année.
+  - `etude_fiabilite_niches.py` : fiabilité des calculs et niches des jeux simples. Les études sur le passé sont
+    flatteuses d'environ 1 à 2 points, à cause des cotes du départ. Seule piste sérieuse : le nouveau déferrage chez
+    un entraîneur qui déferre peu, fragile et non prouvé.
+- Mode d'emploi, questions fréquentes : « Et le Quinté+, les Multi, le Tiercé ? » et « Existe-t-il une niche
+  gagnante ? ».
+- Aucune modification de l'appli.
+
 ## [2.0.41] — 2026-12-06
 ### Retiré
 - Carte **🔬 Piste à l'essai** du Bilan, et la note historique ajoutée au pronostic figé pour elle (décision de

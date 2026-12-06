@@ -87,7 +87,7 @@ Sauvegarde à la demande : `./backup.sh`. Nettoyage seul : `./nettoyage.sh`.
 
 Mode d'emploi de l'appli : [docs/MODE_EMPLOI.md](docs/MODE_EMPLOI.md).
 Guide complet (Proxmox, Portainer, accès depuis le téléphone, HTTPS, sauvegardes, sécurité) : [docs/GUIDE_DEPLOIEMENT.md](docs/GUIDE_DEPLOIEMENT.md).
-Résultats mesurés sur 12 mois et études (niches, signaux sur les outsiders) : [RAPPORT_V2.md](RAPPORT_V2.md).
+Résultats mesurés sur 12 mois et études (niches, signaux sur les outsiders) : [RAPPORT_V2.md](RAPPORT_V2.md). Toutes les études (jeux combinés, fiabilité des calculs, niches…) sont résumées dans la [base de connaissances](docs/BASE_DE_CONNAISSANCES.md).
 Base de connaissances (règles des paris, données PMU, méthodes) : [docs/BASE_DE_CONNAISSANCES.md](docs/BASE_DE_CONNAISSANCES.md).
 Historique des versions : [CHANGELOG.md](CHANGELOG.md). Consignes de contribution : [AGENTS.md](AGENTS.md).
 
