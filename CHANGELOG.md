@@ -3,6 +3,15 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.36] — 2026-12-06
+### Ajouté
+- **Bilan → 🔢 Les 4 premiers du classement** : pour le n°1, n°2, n°3 et n°4 de l'appli, % de courses où le cheval
+  gagne et où il finit dans les 3 premiers, comparés au 1er…4ᵉ favori des parieurs et au classement 📚 Historique
+  (sans la cote), avec le repère « au hasard ». Boutons 📚 Examen / 📅 Vrais pronostics, discipline, Placé / Gagnant.
+  L'examen est calculé au réentraînement (le prochain lundi 04:30 sur le serveur) ; les vrais pronostics tout de suite.
+  Sur l'historique local : n°1 placé 62 % (appli) contre 63 % (favori), n°2 52 % / 52 %, n°3 43 % / 43 %,
+  n°4 35 % / 35 % ; 📚 Historique 55 / 46 / 39 / 34 % ; au hasard 30 %.
+
 ## [2.0.35] — 2026-12-06
 ### Modifié
 - **Dossier externe** (`sauvegardes/quotidiennes`) : **7 copies** gardées par défaut au lieu de 30. Installations

@@ -24,8 +24,41 @@ def _ic_roi(gains: list[float]) -> Optional[list[float]]:
     return [m - 1.96 * sd / math.sqrt(n), m + 1.96 * sd / math.sqrt(n)]
 
 
+RANGS = 4
+
+
+def _compter_rangs(acc: dict, r: dict, arr: list) -> None:
+    """Classement figé avant le départ : appli (chance affichée = modèle, sinon cotes) et favoris (cote croissante).
+    Pour chaque rang 1 à 4 : a-t-il gagné ? fini dans les 3 premiers ?"""
+    try:
+        pr = {int(k): v for k, v in json.loads(r["probas"] or "{}").items()}
+    except (ValueError, TypeError):
+        return
+    if len(pr) < 3 or not arr:
+        return
+    appli = sorted(pr, key=lambda n: (-((pr[n].get("p_modele") if pr[n].get("p_modele") is not None
+                                          else pr[n].get("p_marche")) or 0), n))
+    favoris = sorted(pr, key=lambda n: (pr[n].get("cote") or 1e9, n))
+    for g in (r.get("groupe") or "AUTRE", "TOUTES"):
+        for source, ordre in (("appli", appli), ("favori", favoris)):
+            for k, num in enumerate(ordre[:RANGS]):
+                c = acc.setdefault((g, source, k + 1), [0, 0, 0])
+                c[0] += int(arr[0] == num)
+                c[1] += int(num in arr[:3])
+                c[2] += 1
+
+
+def _rangs(acc: dict) -> dict:
+    """{groupe: {source: [{rang, courses, gagnant, place}]}}"""
+    out: dict = {}
+    for (g, source, k), (gg, pl, n) in sorted(acc.items()):
+        out.setdefault(g, {}).setdefault(source, []).append(
+            {"rang": k, "courses": n, "gagnant": gg / n if n else None, "place": pl / n if n else None})
+    return out
+
+
 def bilan(jours: Optional[int] = None) -> dict:
-    q = """SELECT p.*, c.arrivee, c.arrivee_definitive, c.jour, c.libelle, c.hippodrome, c.reunion, c.course
+    q = """SELECT p.*, c.arrivee, c.arrivee_definitive, c.jour, c.libelle, c.hippodrome, c.reunion, c.course, c.groupe
            FROM predictions p JOIN courses c USING(course_id)"""
     args: list = []
     if jours:
@@ -42,6 +75,7 @@ def bilan(jours: Optional[int] = None) -> dict:
                   for k in ("modele", "favori", "value")}
     detail = []
     en_attente = 0
+    par_rang: dict = {}                       # (groupe, source, rang) -> [gagnés, placés, courses]
     for r in rows:
         if not r["arrivee_definitive"]:
             en_attente += 1
@@ -63,6 +97,7 @@ def bilan(jours: Optional[int] = None) -> dict:
             if sp:
                 s["gains_sp"].append(sp.get(str(num), 0.0) - 1)
         detail.append(ligne)
+        _compter_rangs(par_rang, r, arr)
     res = {}
     for k, s in strategies.items():
         n = s["mises"]
@@ -75,6 +110,6 @@ def bilan(jours: Optional[int] = None) -> dict:
             "resultat_euros_sg": round(sum(s["gains_sg"]), 2),
             "ic95_roi_sg": _ic_roi(s["gains_sg"]),
         }
-    return {"strategies": res, "courses_evaluees": len(detail), "en_attente": en_attente, "detail": detail[:200],
+    return {"strategies": res, "courses_evaluees": len(detail), "rangs": _rangs(par_rang), "en_attente": en_attente, "detail": detail[:200],
             "avertissement": ("Moins de 300 courses : les écarts observés peuvent être dus au hasard."
                               if len(detail) < 300 else None)}

@@ -439,6 +439,88 @@ function carteDirect(b, jours) {
       ${b.courses_evaluees} course(s) comptée(s)${b.en_attente ? `, ${b.en_attente} en attente d’arrivée` : ""}.</div>`}</div>`;
 }
 
+// ---------------------------------------------------------------- les 4 premiers du classement, rang par rang
+// Examen (courses jamais vues, refait chaque lundi) ou vrais pronostics figés ; appli / favoris / 📚 Historique.
+function rangsExamen(m, disc) {
+  const G = Object.entries((m && m.groupes) || {}).filter(([g, v]) => v.rangs_modele && (disc === "TOUTES" || g === disc));
+  if (!G.length) return null;
+  const H = (m.historique && m.historique.groupes) || {};
+  const fusion = (liste) => {                       // moyenne pondérée par le nombre de courses, rang par rang
+    const L = liste.filter(Boolean);
+    if (!L.length) return null;
+    const rg = [1, 2, 3, 4].map((k) => {
+      const xs = L.map((x) => x.rangs.find((r) => r.rang === k)).filter((r) => r && r.courses);
+      const n = xs.reduce((t, r) => t + r.courses, 0);
+      const moy = (c) => (n ? xs.reduce((t, r) => t + (r[c] ?? 0) * r.courses, 0) / n : null);
+      return { rang: k, courses: n, gagnant: moy("gagnant"), place: moy("place") };
+    });
+    const n = L.reduce((t, x) => t + x.courses, 0);
+    const moy = (c) => L.reduce((t, x) => t + (x[c] ?? 0) * x.courses, 0) / n;
+    return { rangs: rg, courses: n, hasard_gagnant: moy("hasard_gagnant"), hasard_place: moy("hasard_place") };
+  };
+  return { appli: fusion(G.map(([, v]) => v.rangs_modele)), favori: fusion(G.map(([, v]) => v.rangs_favori)),
+           historique: fusion(G.map(([g]) => H[g] && H[g].rangs_historique)) };
+}
+
+function carteRangs(m, b) {
+  st.rg = st.rg || { source: "examen", disc: "TOUTES", mesure: "place" };
+  const o = st.rg;
+  let d, n, hasard = null;
+  if (o.source === "examen") {
+    d = rangsExamen(m, o.disc);
+    n = d && d.appli ? d.appli.courses : 0;
+    if (d && d.appli) hasard = o.mesure === "place" ? d.appli.hasard_place : d.appli.hasard_gagnant;
+  } else {
+    const r = (b.rangs || {})[o.disc] || {};
+    d = r.appli ? { appli: { rangs: r.appli }, favori: { rangs: r.favori } } : null;
+    n = r.appli ? r.appli[0].courses : 0;
+  }
+  const chips = (cle, choix) => `<div class="chips">${choix.map(([v, l]) =>
+    `<button class="chip ${o[cle] === v ? "active" : ""}" data-rg="${cle}:${v}">${l}</button>`).join("")}</div>`;
+  const col = [["appli", "🎯 Appli"], ["favori", "⭐ Favoris"]].concat(o.source === "examen" ? [["historique", "📚 Historique"]] : []);
+  let corps;
+  if (!d || !d.appli) {
+    corps = `<div class="muted" style="margin-top:6px">${o.source === "examen"
+      ? "Disponible après le prochain examen (chaque lundi, ou après le téléchargement de l’historique)."
+      : "Aucune course terminée pour l’instant : les vrais pronostics se remplissent chaque jour."}</div>`;
+  } else {
+    const val = (src, k) => { const r = d[src] && d[src].rangs.find((x) => x.rang === k); return r ? r[o.mesure] : null; };
+    const lignes = [1, 2, 3, 4].map((k) => {
+      const vs = col.map(([src]) => val(src, k));
+      const tri = vs.filter((v) => v != null).sort((x, y) => y - x);
+      const max = tri.length > 1 && tri[0] - tri[1] >= 0.01 ? tri[0] : null;   // en vert seulement s'il devance d'1 point
+      return `<tr><td class="rg-n">n°${k}</td>${vs.map((v) => `<td><span class="${v != null && v === max ? "rg-top" : ""}">${pc(v)}</span>
+        <i class="rg-barre" style="width:${v == null ? 0 : Math.round(v * 100)}%"></i></td>`).join("")}</tr>`;
+    }).join("");
+    const ecart = [1, 2, 3, 4].reduce((t, k) => t + ((val("appli", k) ?? 0) - (val("favori", k) ?? 0)), 0) / 4;
+    const verdict = n < 300 ? `⏳ ${n} course${n > 1 ? "s" : ""} : trop peu pour conclure, le hasard pèse encore.`
+      : Math.abs(ecart) < 0.01 ? "🟡 Le classement de l’appli fait <b>comme celui des parieurs</b>, rang par rang."
+      : ecart > 0 ? "🟢 En moyenne sur les 4 rangs, l’appli fait <b>un peu mieux</b> que le classement des parieurs."
+      : "🔴 En moyenne sur les 4 rangs, l’appli fait <b>un peu moins bien</b> que le classement des parieurs.";
+    corps = `<table class="rangs"><tr><th></th>${col.map(([, l]) => `<th>${l}</th>`).join("")}</tr>${lignes}</table>
+      <div class="gros-verdict" style="font-size:15px">${verdict}</div>
+      <div class="muted">${o.mesure === "place" ? "% de courses où ce cheval finit dans les 3 premiers." : "% de courses où ce cheval gagne."}
+        ${hasard != null ? `Au hasard, un cheval ${o.mesure === "place" ? "finit dans les 3 premiers" : "gagne"} ${pc(hasard)} des fois.` : ""}
+        ${o.source === "examen" ? "📚 Historique : le classement sans regarder la cote (la valeur des chevaux seule)." : ""}
+        ${n ? `${n.toLocaleString("fr-FR")} courses.` : ""}</div>`;
+  }
+  return `<div class="card large" id="rangs"><b>🔢 Les 4 premiers du classement : gagnent-ils, se placent-ils ?</b>
+    <div class="muted" style="margin-top:4px">Pour le n°1, le n°2, le n°3 et le n°4 de l’appli, comparés au 1er, 2ᵉ, 3ᵉ et 4ᵉ favori
+      des parieurs (et au classement 📚 Historique).</div>
+    <div style="margin-top:8px">${chips("source", [["examen", "📚 Examen"], ["direct", "📅 Vrais pronostics"]])}
+    ${chips("disc", [["TOUTES", "Toutes"], ["TROT", "Trot"], ["PLAT", "Plat"], ["OBSTACLE", "Obstacle"]])}
+    ${chips("mesure", [["place", "Placé (3 premiers)"], ["gagnant", "Gagnant"]])}</div>${corps}</div>`;
+}
+
+function brancherRangs(m, b) {
+  document.querySelectorAll("[data-rg]").forEach((x) => (x.onclick = () => {
+    const [cle, v] = x.dataset.rg.split(":");
+    st.rg[cle] = v;
+    $("#rangs").outerHTML = carteRangs(m, b);
+    brancherRangs(m, b);
+  }));
+}
+
 async function renderBilan(jours = st.bilanJours ?? 0) {
   st.bilanJours = jours;
   setHeader("Bilan : l’appli tombe-t-elle juste ?", false);
@@ -469,6 +551,7 @@ async function renderBilan(jours = st.bilanJours ?? 0) {
     <div class="grille">
     ${carteExamen(m)}
     ${carteDirect(b, jours)}
+    ${carteRangs(m, b)}
     </div>
     <details class="aide"><summary>Voir le détail des vrais pronostics</summary>
       <div class="grille trois" style="margin-top:8px">
@@ -482,6 +565,7 @@ async function renderBilan(jours = st.bilanJours ?? 0) {
           <td${vert(d.favori, d)}>${d.favori ?? "–"}</td><td>${d.arrivee.join("-")}</td></tr>`).join("")}</table></div></details>
     <div id="suivi"></div>`;
   document.querySelectorAll("[data-j]").forEach((x) => (x.onclick = () => renderBilan(+x.dataset.j || 0)));
+  brancherRangs(m, b);
   renderSuivi();
 }
 

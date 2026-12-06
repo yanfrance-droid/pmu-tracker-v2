@@ -169,7 +169,20 @@ favori, chevaux sous-cotés, et le tableau des dernières courses (gagnant en ve
 > météorologue : il faut ses prévisions faites la veille. L'examen (1) rejoue le passé pour avoir des chiffres tout de
 > suite ; les vrais pronostics (2) s'accumulent depuis l'installation.
 
-**3. 🎯 Et les sélections par pari ?** La même chose pour les sélections Quinté+, Tiercé, Couplé…, avec les mêmes
+**3. 🔢 Les 4 premiers du classement : gagnent-ils, se placent-ils ?**
+L'appli classe les chevaux 1, 2, 3, 4… Ce tableau dit, **rang par rang**, combien de fois ce cheval finit dans les
+**3 premiers** (bouton « Placé ») ou **gagne** (bouton « Gagnant »), à côté du 1er, 2ᵉ, 3ᵉ et 4ᵉ **favori des
+parieurs** et du classement **📚 Historique** (la valeur des chevaux seule, sans regarder la cote).
+- Exemple de lecture : « n°2 · Appli 52 % » = le cheval que l'appli classe 2ᵉ finit dans les 3 premiers 52 fois sur 100.
+- En vert : la colonne qui devance les autres d'au moins un point sur ce rang. Phrase en dessous : 🟢 l'appli fait un
+  peu mieux que les parieurs en moyenne sur les 4 rangs, 🟡 pareil, 🔴 un peu moins bien (⏳ sous 300 courses).
+- Repère « au hasard » : avec 14 partants, un cheval pris au hasard finit dans les 3 premiers environ 21 fois sur 100.
+- Boutons 📚 Examen (courses jamais vues, refait chaque lundi) / 📅 Vrais pronostics (figés avant le départ ; pas de
+  colonne Historique), et Toutes / Trot / Plat / Obstacle.
+- Utile pour les jeux à plusieurs chevaux (couplé, trio, 2 sur 4, multi) : on voit jusqu'à quel rang le classement
+  reste fiable.
+
+**4. 🎯 Et les sélections par pari ?** La même chose pour les sélections Quinté+, Tiercé, Couplé…, avec les mêmes
 deux boutons (📚 Examen sur l'historique, 📅 Vrais pronostics) et un filtre par discipline : % de courses où le pari
 a été touché, rendement, comparaison avec le même pari fait sur les favoris (« mieux / pareil / moins bien »). Un appui
 sur une carte ouvre la courbe, le résultat selon le degré de confiance 🟢/🟡/🔴, ce qui a été touché, et le verdict

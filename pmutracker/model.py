@@ -120,6 +120,30 @@ def _standardise(samples, cols):
 
 # ------------------------------------------------------------------ évaluation
 
+RANGS = 4          # rangs du classement mesurés dans le Bilan (n°1 à n°4)
+
+
+def rangs(test: list[Sample], probs: list[np.ndarray]) -> dict:
+    """Pour chaque rang du classement (n°1 à n°4, par probabilité décroissante) : % de courses où ce cheval gagne et
+    % où il finit dans les 3 premiers, sur des courses jamais vues. Plus la référence « au hasard »."""
+    out = []
+    for k in range(RANGS):
+        g, pl = [], []
+        for s, p in zip(test, probs):
+            if len(p) <= k:
+                continue
+            i = int(np.argsort(-np.asarray(p), kind="stable")[k])
+            g.append(i == s.gagnant)
+            if s.top3:
+                pl.append(s.nums[i] in s.top3)
+        out.append({"rang": k + 1, "courses": len(g), "gagnant": float(np.mean(g)) if g else None,
+                    "place": float(np.mean(pl)) if pl else None})
+    hasard_g = [1 / len(s.nums) for s in test]
+    hasard_p = [min(3, len(s.nums)) / len(s.nums) for s in test if s.top3]
+    return {"rangs": out, "courses": len(test), "hasard_gagnant": float(np.mean(hasard_g)) if hasard_g else None,
+            "hasard_place": float(np.mean(hasard_p)) if hasard_p else None}
+
+
 def evaluate(test: list[Sample], probs: list[np.ndarray]) -> dict:
     """Mesures sur des courses jamais vues : taux de réussite, ROI, calibration."""
     res = {"courses": len(test)}
@@ -148,6 +172,8 @@ def evaluate(test: list[Sample], probs: list[np.ndarray]) -> dict:
     res["roi_sp_modele"] = roi(top, "SP")
     res["roi_sp_favori"] = roi(fav, "SP")
     res["roi_sg_value"] = roi(value, "SG")
+    res["rangs_modele"] = rangs(test, probs)
+    res["rangs_favori"] = rangs(test, [1 / s.cotes for s in test])        # 1er favori = plus petite cote
     bins = [0, .05, .1, .2, .3, .5, 1.01]
     cal = []
     for lo, hi in zip(bins, bins[1:]):
@@ -283,8 +309,10 @@ def note_historique(samples: list[Sample], test_fraction: float = 0.3, verbose: 
                 noms, cols, mu, sd, b, ll = vnoms, vcols, vmu, vsd, vb, vll
         top_h, top_f, plc_h, plc_f, top3_h_dans_top3 = [], [], [], [], []
         surprises = []                          # 1er de l'historique hors des 3 favoris du marché
+        probs_h = []
         for s in te:
             p = _softmax(((s.X[:, cols] - mu) / sd) @ b)
+            probs_h.append(p)
             kh, kf = int(np.argmax(p)), int(np.argmin(s.cotes))
             top_h.append(kh == s.gagnant)
             top_f.append(kf == s.gagnant)
@@ -309,6 +337,7 @@ def note_historique(samples: list[Sample], test_fraction: float = 0.3, verbose: 
                              "place": float(np.mean(sp)) if sp else None},
             "mu": mu2.tolist(), "sd": sd2.tolist(), "coef": fit(S, cols, mu2, sd2).tolist(),
             "features": noms, "variantes": variantes,
+            "rangs_historique": rangs(te, probs_h),
         }
         out["groupes"][g] = res
         if verbose:

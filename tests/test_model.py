@@ -181,3 +181,20 @@ def test_note_historique_garde_le_sexe_seulement_si_plus_value():
     assert p[2] > p[1]                                          # la femelle face aux mâles est moins bien notée
     g = model.note_historique(_echantillons_sexe(False), verbose=False)["groupes"]["PLAT"]
     assert not g["variantes"][0]["retenue"] and g["features"] == FEATURES_HISTORIQUE       # pas de plus-value : poubelle
+
+
+def test_rangs_gagnant_et_place_par_rang():
+    s = model.Sample("c", "2026-01-01", "TROT", None, [1, 2, 3, 4, 5], np.zeros((5, 1)), np.array([2.0, 3, 4, 8, 9]),
+                     2, {}, {}, (3, 1, 5))
+    r = model.rangs([s], [np.array([0.1, 0.4, 0.3, 0.15, 0.05])])          # classement : 2, 3, 4, 1, 5
+    assert [x["gagnant"] for x in r["rangs"]] == [0.0, 1.0, 0.0, 0.0]
+    assert [x["place"] for x in r["rangs"]] == [0.0, 1.0, 0.0, 1.0]
+    assert r["hasard_gagnant"] == 0.2 and abs(r["hasard_place"] - 0.6) < 1e-9
+
+
+def test_examen_donne_les_rangs_appli_favoris_historique():
+    h = model.note_historique(_echantillons(), verbose=False)["groupes"]["TROT"]
+    assert len(h["rangs_historique"]["rangs"]) == model.RANGS
+    test = _echantillons()[:50]
+    ev = model.evaluate(test, [np.ones(len(s.nums)) / len(s.nums) for s in test])
+    assert ev["rangs_modele"]["courses"] == 50 and len(ev["rangs_favori"]["rangs"]) == 4

@@ -202,3 +202,12 @@ table.journal td:first-child { white-space: nowrap; }
   font-size: 13px; cursor: pointer; user-select: none; }
 .nc-jours input:checked + span { background: var(--brand2); border-color: var(--brand2); color: #fff; font-weight: 600; }
 .nc-jours input:focus-visible + span { outline: 2px solid var(--brand2); }
+
+/* Bilan : les 4 premiers du classement, rang par rang */
+table.rangs { margin-top: 4px; font-size: 15px; }
+table.rangs th { font-size: 12px; font-weight: 600; color: var(--muted); }
+table.rangs td { vertical-align: top; padding: 8px 4px; }
+table.rangs td.rg-n { font-weight: 800; white-space: nowrap; }
+table.rangs .rg-top { font-weight: 800; color: var(--brand2); }
+table.rangs .rg-barre { display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: var(--brand2); opacity: .35;
+  max-width: 100%; }

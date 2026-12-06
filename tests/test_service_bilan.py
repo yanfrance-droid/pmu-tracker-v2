@@ -46,3 +46,21 @@ def test_decode_musique_lisible():
     lignes = service.decode_musique("1a(25)Dm")
     assert lignes[0].startswith("1er") or "1" in lignes[0]
     assert any("année précédente" in x for x in lignes)
+
+
+def test_bilan_rang_par_rang_appli_et_favoris(base):
+    """Classement figé : appli par chance affichée (modèle, sinon cotes), favoris par cote croissante."""
+    from datetime import date
+    jour = date.today().isoformat()
+    probas = {"1": {"p_modele": 0.40, "p_marche": 0.30, "cote": 3.0}, "2": {"p_modele": 0.30, "p_marche": 0.35, "cote": 2.5},
+              "3": {"p_modele": 0.20, "p_marche": 0.20, "cote": 5.0}, "4": {"p_modele": 0.10, "p_marche": 0.15, "cote": 7.0}}
+    _ajoute_course("Y_R1_C1", 0, definitive=1, arrivee=[2, 4, 1, 3], jour=jour)
+    with db.session() as con:
+        con.execute("INSERT INTO predictions VALUES (?,?,?,?,?,?,?,?)", ("Y_R1_C1", 0, 3, "t", json.dumps(probas), 1, 2, None))
+    r = bilan.bilan(30)["rangs"]
+    appli, fav = r["TROT"]["appli"], r["TOUTES"]["favori"]
+    assert [x["rang"] for x in appli] == [1, 2, 3, 4]
+    # appli : 1, 2, 3, 4 → le n°2 (cheval 2) gagne ; n°1, n°2, n°4 dans les 3 premiers
+    assert [x["gagnant"] for x in appli] == [0, 1, 0, 0] and [x["place"] for x in appli] == [1, 1, 0, 1]
+    # favoris : 2 (2,5), 1 (3), 3 (5), 4 (7) → le 1er favori gagne
+    assert [x["gagnant"] for x in fav] == [1, 0, 0, 0] and [x["place"] for x in fav] == [1, 1, 0, 1]
