@@ -258,7 +258,9 @@ Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
   **Attention** : « ✅ » ne veut pas dire que son n°1 gagne plus souvent que le favori. Le test regarde si les chances
   de **tous** les chevaux sont plus justes ; l'appli le signale par une ligne 👉 quand son n°1 ne fait pas mieux.
   Les chiffres bruts sont sous « Détails techniques ».
-- **Journal** : les derniers événements et erreurs.
+- **Journal** : les derniers événements et erreurs. Chaque nuit : « Sauvegarde et rattrapage effectués » (03:00), puis
+  « Sauvegarde envoyée sur Nextcloud » si elle est activée ; le lundi, « Réentraînement ». Une ERREUR isolée suivie
+  d'un fonctionnement normal n'est pas grave ; si elle se répète, regardez la ligne du collecteur en haut.
 - Le numéro de **version** est en bas de page (sur ordinateur : en bas du menu).
 
 ---

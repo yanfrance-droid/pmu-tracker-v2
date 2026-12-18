@@ -59,7 +59,9 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 5. **API PMU** (`turfinfo.api.pmu.fr`, non officielle) : toujours passer par `pmutracker/api.py`.
    `dividendePourUnEuro` et gains en centimes. `nombrePlaces` ≠ podium.
 6. **Archive brute = source de vérité** : la base se reconstruit avec `python -m pmutracker.ingest`.
-7. **Le collecteur ne meurt jamais** : toute erreur est journalisée dans la table `sante` et la boucle continue.
+7. **Le collecteur ne meurt jamais** : toute erreur est journalisée dans la table `sante` et la boucle continue. Ne pas
+   journaliser de fausses erreurs : un cas attendu (ex. programme du jour pas encore téléchargé à minuit,
+   `tick_resultats`) se traite sans exception.
 8. **Secrets** : le mot de passe Nextcloud reste dans `data/reglages.json`, n'est jamais renvoyé par l'API et est
    effacé si l'adresse ou l'utilisateur change. Aucune donnée (`data/`, `.env`) dans git.
 9. **Pas de régression par rapport à l'appli d'origine** (`../pmu_tracker`, en lecture seule) : programme et heures

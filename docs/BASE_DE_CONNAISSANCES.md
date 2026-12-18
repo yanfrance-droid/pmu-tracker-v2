@@ -331,6 +331,9 @@ service worker bloqué, rien d'enregistré ; les champs Nextcloud de la capture 
   favoris = cote croissante ; vert si ≥ 1 point d'avance ; « Toutes » = moyenne pondérée par courses), puis sélections par pari
   (`/api/suivi`, « Examen sur l'historique » = `reconstitue` par défaut). « Adopté / Non adopté » dit « ✅ L'appli
   calcule ses propres chances » / « 📊 Chances tirées des cotes ».
+- Journal (table `sante`) : à 00:00 le collecteur appelle `tick_resultats(aujourd'hui)` avant que `ensure_programme`
+  (toutes les 10 min) ait téléchargé le programme du nouveau jour → `tick_resultats` renvoie 0 sans programme
+  (2.0.43 ; avant : fausse ERREUR FileNotFoundError chaque nuit, sans perte de données).
 - Onglets : Santé = ce qu'on regarde (collecteur, base, modèle, journal) ; Sauvegarde = ce qu'on fait (état, télécharger,
   restaurer, Nextcloud).
 

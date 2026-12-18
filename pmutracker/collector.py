@@ -75,7 +75,10 @@ def tick_courses(today: date) -> None:
 
 
 def tick_resultats(d: date) -> int:
-    """Récupère participants + rapports des courses terminées non encore archivées."""
+    """Récupère participants + rapports des courses terminées non encore archivées.
+    Programme du jour pas encore téléchargé (juste après minuit) : rien à faire, le passage suivant s'en chargera."""
+    if not api.has_raw(RAW_DIR, d, "programme"):
+        return 0
     prog = api.load_raw(RAW_DIR, d, "programme")
     n = 0
     dispo = {(r.get("numOfficiel"), c.get("numOrdre")): bool(c.get("rapportsDefinitifsDisponibles"))

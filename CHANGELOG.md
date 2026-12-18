@@ -3,6 +3,12 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.43] — 2026-12-18
+### Corrigé
+- Journal (onglet Santé) : fausse erreur chaque nuit à 00:00 « FileNotFoundError … programme.json.gz ». Juste après
+  minuit, le collecteur cherchait les arrivées du nouveau jour avant d'avoir téléchargé son programme. Il attend
+  désormais le passage suivant (10 min plus tard), sans rien journaliser. Aucune donnée n'était perdue.
+
 ## [2.0.42] — 2026-12-06
 ### Documentation
 - Deux études archivées dans `outils/` (lecture seule) et résumées dans la base de connaissances :

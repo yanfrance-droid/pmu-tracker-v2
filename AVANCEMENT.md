@@ -45,6 +45,7 @@ Après la mise en service (versions 2.0.1 → 2.0.22, détail dans `CHANGELOG.md
 - [x] Page d'une course : « Les 4 premiers selon » favoris / appli / historique, chevaux hors favoris entourés (2.0.38)
 - [x] Étude de 11 filtres de sélection (2.0.40) ; aucun prouvé. Carte 🔬 piste à l'essai ajoutée en 2.0.40, retirée en
       2.0.41 (décision de l'utilisateur)
+- [x] Journal : plus de fausse erreur « programme.json.gz » à minuit (2.0.43)
 - [x] Études archivées : jeux combinés, fiabilité des calculs et niches des jeux simples ; aucune niche prouvée,
       aucune modification de l'appli (2.0.42)
 

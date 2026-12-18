@@ -65,3 +65,10 @@ def test_copies_du_volume_compressees(base):
     for n in noms:
         with gzip.open(os.path.join(BACKUP_DIR, n), "rb") as f:
             assert f.read(16).startswith(b"SQLite format 3")
+
+
+def test_resultats_sans_programme_du_jour_pas_d_erreur(base):
+    """Juste après minuit, le programme du jour n'est pas encore téléchargé : rien à faire, pas d'erreur au journal."""
+    jour = date(2031, 1, 1)
+    assert not api.has_raw(RAW_DIR, jour, "programme")
+    assert collector.tick_resultats(jour) == 0
