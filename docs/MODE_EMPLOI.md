@@ -94,7 +94,7 @@ Puis, pour chaque cheval (du plus probable au moins probable ; selon l'historiqu
 | **📚 Historique** | chance selon l'historique seul, **sans regarder la cote** (forme, carrière, jockey/entraîneur, ferrure… et, au trot, les chronos récents comparés au reste du lot), et son rang |
 | **Délaissé par les parieurs** | dans le top 3 de l'historique mais au-delà du 5ᵉ rang des cotes : un cheval à regarder |
 | **Sous-coté / Surcoté** | selon le modèle, la cote paie plus (ou moins) que le risque réel (seulement si le modèle est validé) |
-| **▼ / ▲ x %** | la cote a baissé (cheval joué) ou monté depuis le matin |
+| **▼ / ▲ x %** | la cote a baissé (cheval joué) ou monté par rapport à la cote de référence du PMU, relevée environ 30 minutes avant le départ |
 | **Cote** | cote PMU en direct, et cote « tabac » en dessous |
 
 **Repères** tirés d'études sur l'année d'historique. Ce sont des tendances mesurées, **pas des promesses**. Au trot
@@ -112,7 +112,7 @@ Les autres repères concernent les outsiders (cote de 10 à 50) et les tocards (
 
 | Repère | Ce que dit l'historique |
 |---|---|
-| 🔎 **Cote en forte baisse** (−30 % depuis le matin) | ces outsiders gagnent un peu plus souvent que les autres |
+| 🔎 **Cote en forte baisse** (−30 % par rapport à la cote de référence du PMU, environ 30 minutes avant le départ) | ces outsiders gagnent un peu plus souvent que les autres |
 | 🔎 **Déferré pour l'occasion** | déferré alors qu'il ne l'était pas à sa dernière course : un peu favorable |
 | 🔎 **Entraîneur en forme** (≥ 20 % de victoires sur 30 jours) | un peu favorable |
 | 🔎 **Parmi les plus rapides du lot** (trot) | une des 3 meilleures réductions kilométriques récentes de la course : à cote égale, ces outsiders finissent dans les 3 premiers environ 15 % plus souvent |
@@ -134,7 +134,8 @@ Le bouton **+** ajoute le cheval au ticket.
   simples, Multi, Super 4…), avec la chance d'obtenir un rapport et un bouton **Mettre dans mon ticket**.
   Ce bouton n'apparaît pas tant que les cotes ne sont pas publiées.
 - **💡 Favoris & mouvements du marché** : les 3 favoris (cotes PMU.fr et tabac, poids, driver, musique, ferrure)
-  et les 3 chevaux les plus soutenus (plus forte baisse de cote depuis le matin).
+  et les 3 chevaux les plus soutenus (plus forte baisse par rapport à la cote de référence du PMU, relevée
+  environ 30 minutes avant le départ).
 - **📚 Ce que dit l'historique** : le classement selon l'historique seul, comparé au rang des cotes, avec sa
   fiabilité mesurée (sur 12 mois, le n°1 de l'historique gagne moins souvent que le favori : c'est un second avis).
 
@@ -153,7 +154,7 @@ Le bouton **+** ajoute le cheval au ticket.
 1. Ajoutez des chevaux avec **+** (ou « Mettre dans mon ticket » depuis les sélections).
 2. Choisissez le pari : seuls ceux **proposés sur cette course** sont listés.
 3. L'appli affiche la **chance d'obtenir un rapport** (avec le détail ordre / désordre / bonus) et le nombre de
-   combinaisons.
+   combinaisons. Au Quinté+, le bonus 4 sur 5 compte : il suffit de 4 chevaux parmi les 5 premiers.
 4. Les numéros s'affichent **en très gros** pour les dicter ou les montrer au comptoir.
 
 ---
@@ -167,24 +168,28 @@ Le bouton **+** ajoute le cheval au ticket.
 
 Il y a deux façons de la noter, l'une sous l'autre :
 
-**1. 📚 L'examen sur l'historique** (en haut, des milliers de courses dès le premier jour)
+**1. 📅 Les vrais pronostics, depuis l'installation** (en haut)
+Notés 3 minutes avant chaque départ sur votre serveur, sans pouvoir être changés, puis comparés à l'arrivée. C'est
+la preuve la plus sûre, mais elle se remplit petit à petit (quelques dizaines de courses par jour). Tant qu'il y a
+moins de 300 courses, l'appli affiche ⏳ et une jauge : trop tôt pour conclure, regardez l'examen en attendant.
+Boutons 7 jours / 30 jours / 90 jours / Tout pour la période. « Voir le détail » ouvre les cartes n°1 de l'appli,
+favori, chevaux sous-cotés, et le tableau des dernières courses (gagnant en vert).
+
+**2. 📚 L'examen sur l'historique** (des milliers de courses dès le premier jour)
 On cache à l'appli les derniers mois de l'année d'historique téléchargée, puis on lui demande de pronostiquer ces
 courses **sans connaître les résultats**, et on corrige. Refait chaque lundi.
 - Grande phrase : « Son n°1 a gagné **33 %** des courses, le favori **33 %** : pareil que le favori. »
 - Tableau par discipline (Trot, Plat, Obstacle, Toutes) : % de courses gagnées par le n°1 de l'appli et par le
   favori (Trot = attelé + monté ; Obstacle = haies + steeple-chase + cross), et un verdict 🟢 mieux · 🟡 pareil · 🔴 moins bien (écart de plus d'un point).
-
-**2. 📅 Les vrais pronostics, depuis l'installation**
-Notés 3 minutes avant chaque départ sur votre serveur, sans pouvoir être changés, puis comparés à l'arrivée. C'est
-la preuve la plus sûre, mais elle se remplit petit à petit (quelques dizaines de courses par jour). Tant qu'il y a
-moins de 300 courses, l'appli affiche ⏳ et une jauge : trop tôt pour conclure, fiez-vous à l'examen.
-Boutons 7 jours / 30 jours / 90 jours / Tout pour la période. « Voir le détail » ouvre les cartes n°1 de l'appli,
-favori, chevaux sous-cotés, et le tableau des dernières courses (gagnant en vert).
+- ⚠️ **Ses chiffres sont un peu flatteurs** : il utilise les cotes finales, connues seulement au départ. En vrai, il faut
+  choisir avant, et les cotes bougent encore beaucoup à la fin. En décembre 2026, sur 1 178 vraies courses, le favori
+  choisi 3 minutes avant a gagné environ 3 courses de moins sur 100 que le favori des cotes finales. La comparaison entre
+  l'appli et le favori reste utile ; les pourcentages, eux, sont trop hauts.
 
 > **Pourquoi « une vingtaine de courses » alors qu'on a un an d'historique ?** L'historique contient les résultats,
 > pas de pronostics : l'appli n'était pas installée l'an dernier et n'a rien prévu. C'est comme juger un
-> météorologue : il faut ses prévisions faites la veille. L'examen (1) rejoue le passé pour avoir des chiffres tout de
-> suite ; les vrais pronostics (2) s'accumulent depuis l'installation.
+> météorologue : il faut ses prévisions faites la veille. L'examen (2) rejoue le passé pour avoir des chiffres tout de
+> suite ; les vrais pronostics (1) s'accumulent depuis l'installation.
 
 **3. 🔢 Les 4 premiers du classement : gagnent-ils, se placent-ils ?**
 L'appli classe les chevaux 1, 2, 3, 4… Ce tableau dit, **rang par rang**, combien de fois ce cheval finit dans les
@@ -208,13 +213,13 @@ parieurs** et du classement **📚 Historique** (la valeur des chevaux seule, sa
 - En vert : la colonne qui devance les autres d'au moins un point sur ce rang. Phrase en dessous : 🟢 l'appli fait un
   peu mieux que les parieurs en moyenne sur les 4 rangs, 🟡 pareil, 🔴 un peu moins bien (⏳ sous 300 courses).
 - Repère « au hasard » : avec 14 partants, un cheval pris au hasard finit dans les 3 premiers environ 21 fois sur 100.
-- Boutons 📚 Examen (courses jamais vues, refait chaque lundi) / 📅 Vrais pronostics (figés avant le départ ; pas de
-  colonne Historique), et Toutes / Trot / Plat / Obstacle.
+- Boutons 📅 Vrais pronostics (figés avant le départ ; pas de colonne Historique ; affichés d'abord dès 300 courses) /
+  📚 Examen (courses jamais vues, refait chaque lundi, un peu flatteur), et Toutes / Trot / Plat / Obstacle.
 - Utile pour les jeux à plusieurs chevaux (couplé, trio, 2 sur 4, multi) : on voit jusqu'à quel rang le classement
   reste fiable.
 
 **4. 🎯 Et les sélections par pari ?** La même chose pour les sélections Quinté+, Tiercé, Couplé…, avec les mêmes
-deux boutons (📚 Examen sur l'historique, 📅 Vrais pronostics) et un filtre par discipline : % de courses où le pari
+deux boutons (📅 Vrais pronostics, 📚 Examen sur l'historique) et un filtre par discipline : % de courses où le pari
 a été touché, rendement, comparaison avec le même pari fait sur les favoris (« mieux / pareil / moins bien »). Un appui
 sur une carte ouvre la courbe, le résultat selon le degré de confiance 🟢/🟡/🔴, ce qui a été touché, et le verdict
 ✅ gagnant de façon sûre · ❌ perdant de façon sûre · ❔ impossible de trancher (le hasard peut suffire à l'expliquer).
@@ -384,8 +389,8 @@ sur des courses qu'il n'a jamais vues. Sinon l'appli affiche les cotes et le dit
 **Comment dénicher la grosse cote qui va se placer ?** Dans 8 courses sur 10 (9 sur 10 à partir de 14 partants), au
 moins un cheval à plus de 10 contre 1 finit dans les 3 premiers ; la difficulté est de savoir lequel (il y en a 8 en
 moyenne par course). Pris au hasard, un outsider se place 16 fois sur 100. Les repères 🔎 aident un peu : au trot,
-privilégiez un outsider entre 10 et 20 contre 1, **parmi les plus rapides du lot**, dont la cote baisse depuis le
-matin ; évitez ceux qui reviennent d'une longue absence ou montent de catégorie. On atteint alors environ 28 fois sur
+privilégiez un outsider entre 10 et 20 contre 1, **parmi les plus rapides du lot**, dont la cote baisse dans la
+dernière demi-heure ; évitez ceux qui reviennent d'une longue absence ou montent de catégorie. On atteint alors environ 28 fois sur
 100, mais la cote seule en donne déjà 27 : les parieurs voient presque tout. Les « délaissés par les parieurs » gagnent
 autant que leur cote l'annonce, pas plus.
 
@@ -443,7 +448,7 @@ vues. Ceux qui sont « testés chaque lundi » ne sont gardés que la semaine o�
 | Famille | Paramètre | Ce qu'il mesure | Chances | 📚 Historique |
 |---|---|---|---|---|
 | **Marché** | Cote | chance donnée par les parieurs (cote du moment) | ✅ | ❌ jamais |
-| | Mouvement de cote | cote en baisse (cheval « joué ») ou en hausse depuis le matin | ✅ | ❌ jamais |
+| | Mouvement de cote | cote en baisse (cheval « joué ») ou en hausse par rapport à la cote de référence du PMU (environ 30 minutes avant le départ) | ✅ | ❌ jamais |
 | **Forme du cheval** (ses courses connues, jusqu'aux 30 dernières) | Nombre de courses connues | cheval connu ou débutant dans nos données | ✅ | ✅ |
 | | % de victoires, % de podiums | sa réussite passée (lissée : 1 victoire sur 1 course ne fait pas 100 %) | ✅ | ✅ |
 | | Forme récente | ses 5 dernières courses, la plus récente compte le plus | ✅ | ✅ |

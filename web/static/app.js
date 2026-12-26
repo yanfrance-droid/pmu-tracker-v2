@@ -435,6 +435,10 @@ async function remplirProbaTicket(el, t) {
 // ---------------------------------------------------------------- écran : bilan
 const DISC_COURT = { TROT: "Trot", PLAT: "Plat", OBSTACLE: "Obstacle" };
 
+// l'examen classe avec les cotes finales, inconnues quand on joue : à dire partout où ses chiffres s'affichent
+const FLATTEUR = `⚠️ <b>Chiffres un peu flatteurs</b> : l’examen utilise les cotes finales, connues seulement au départ.
+  En vrai, il faut choisir avant, et les cotes bougent encore beaucoup dans les 3 dernières minutes.`;
+
 function carteExamen(m) {
   const g = Object.entries((m && m.groupes) || {}).filter(([, v]) => v.gagnant_modele != null && v.courses);
   if (!g.length) return `<div class="card large"><b>📚 L’examen sur l’historique</b><div class="muted" style="margin-top:4px">
@@ -449,6 +453,9 @@ function carteExamen(m) {
   return `<div class="card large"><b>📚 L’examen sur l’historique</b>
     <div class="muted" style="margin-top:4px">On a caché à l’appli les derniers mois de l’historique téléchargé (du ${esc(periode)}),
       puis on lui a demandé de pronostiquer ces ${n.toLocaleString("fr-FR")} courses sans connaître les résultats. Refait chaque lundi.</div>
+    <div class="banner warn" style="margin:8px 0 0">${FLATTEUR} En décembre 2026, sur 1 178 vraies courses, le favori choisi 3 minutes avant
+      a gagné environ 3 courses de moins sur 100 que le favori des cotes finales. La comparaison entre l’appli et le favori reste utile ;
+      les pourcentages, eux, sont trop hauts.</div>
     <div class="gros-verdict">${voy} Son n°1 a gagné <b>${pc(tot[2])}</b> des courses, le favori <b>${pc(tot[3])}</b> : ${txt}.</div>
     <table><tr><th></th><th>Courses</th><th>N°1 appli gagne</th><th>Favori gagne</th><th>Verdict</th></tr>
       ${lignes.map((l, i) => `<tr${i === lignes.length - 1 ? ' class="total"' : ""}><td>${esc(l[0])}</td><td>${l[1].toLocaleString("fr-FR")}</td>
@@ -468,7 +475,7 @@ function carteDirect(b, jours) {
     ${!n ? `<div class="muted">Aucune course terminée sur cette période.</div>` : `
     <div class="gros-verdict">${n < 300 ? "⏳" : voy} Son n°1 a gagné <b>${pc(a.taux_gagnant)}</b> des courses, le favori <b>${pc(f.taux_gagnant)}</b>${n < 300 ? "." : ` : ${txt}.`}</div>
     ${n < 300 ? `<div class="muted">${n} course${n > 1 ? "s" : ""} sur les 300 nécessaires pour conclure : trop tôt, le hasard pèse encore trop.
-      En attendant, fiez-vous à l’examen ci-dessus.</div><div class="jauge"><i style="width:${Math.round(n / 3)}%"></i></div>` : ""}
+      En attendant, regardez l’examen ci-dessous, un peu flatteur.</div><div class="jauge"><i style="width:${Math.round(n / 3)}%"></i></div>` : ""}
     <div class="muted" style="margin-top:6px">Rendement en misant 1 € gagnant : appli ${roiCourt(a.roi_simple_gagnant)}, favori ${roiCourt(f.roi_simple_gagnant)}.
       ${b.courses_evaluees} course(s) comptée(s)${b.en_attente ? `, ${b.en_attente} en attente d’arrivée` : ""}.</div>`}</div>`;
 }
@@ -496,8 +503,11 @@ function rangsExamen(m, disc) {
            historique: fusion(G.map(([g]) => H[g] && H[g].rangs_historique)) };
 }
 
+// assez de vrais pronostics pour les montrer d'abord ; sinon l'examen sur l'historique, avec son avertissement
+const assezDeVrais = (b) => b.strategies.modele.mises >= 300;
+
 function carteRangs(m, b) {
-  st.rg = st.rg || { source: "examen", disc: "TOUTES", mesure: "place" };
+  st.rg = st.rg || { source: assezDeVrais(b) ? "direct" : "examen", disc: "TOUTES", mesure: "place" };
   const o = st.rg;
   let d, n, hasard = null;
   if (o.source === "examen") {
@@ -535,7 +545,8 @@ function carteRangs(m, b) {
       <div class="gros-verdict" style="font-size:15px">${verdict}</div>
       <div class="muted">${o.mesure === "place" ? "% de courses où ce cheval finit dans les 3 premiers." : "% de courses où ce cheval gagne."}
         ${hasard != null ? `Au hasard, un cheval ${o.mesure === "place" ? "finit dans les 3 premiers" : "gagne"} ${pc(hasard)} des fois.` : ""}
-        ${n ? `${n.toLocaleString("fr-FR")} courses.` : ""}</div>`;
+        ${n ? `${n.toLocaleString("fr-FR")} courses.` : ""}</div>
+      ${o.source === "examen" ? `<div class="muted" style="margin-top:6px">${FLATTEUR}</div>` : ""}`;
   }
   const parCotes = Object.entries((m && m.groupes) || {}).filter(([, v]) => v.statut === "non_adopte").map(([g]) => DISC_COURT[g] || g);
   corps += `<details class="aide" style="margin-top:8px"><summary>Que veulent dire Appli, Favoris, Historique ?</summary>
@@ -551,7 +562,7 @@ function carteRangs(m, b) {
   return `<div class="card large" id="rangs"><b>🔢 Les 4 premiers du classement : gagnent-ils, se placent-ils ?</b>
     <div class="muted" style="margin-top:4px">Pour le n°1, le n°2, le n°3 et le n°4 de l’appli, comparés au 1er, 2ᵉ, 3ᵉ et 4ᵉ favori
       des parieurs (et au classement 📚 Historique).</div>
-    <div style="margin-top:8px">${chips("source", [["examen", "📚 Examen"], ["direct", "📅 Vrais pronostics"]])}
+    <div style="margin-top:8px">${chips("source", [["direct", "📅 Vrais pronostics"], ["examen", "📚 Examen"]])}
     ${chips("disc", [["TOUTES", "Toutes"], ["TROT", "Trot"], ["PLAT", "Plat"], ["OBSTACLE", "Obstacle"]])}
     ${chips("mesure", [["place", "Placé (3 premiers)"], ["gagnant", "Gagnant"]])}</div>${corps}</div>`;
 }
@@ -583,18 +594,20 @@ async function renderBilan(jours = st.bilanJours ?? 0) {
       <div class="muted" style="margin-top:6px">Placé : ${pc(s.taux_place)} des courses, rendement ${roiCourt(s.roi_simple_place)}.</div></div>`;
   };
   const vert = (n, d) => (n != null && d.arrivee[0] === n ? ` class="pos"` : "");
+  st.suiviSource ??= assezDeVrais(b) ? "direct" : "reconstitue";   // les vrais pronostics d’abord, dès qu’il y en a assez
   $("#view").innerHTML = `
     <details class="aide"><summary>Comment lire cette page ?</summary>
       <p>Une seule question : <b>si je suivais le n°1 de l’appli, gagnerais-je plus souvent qu’en jouant le favori du PMU</b>
         (la plus petite cote) ? Cette page ne parle pas de la course du jour : c’est le carnet de notes de l’appli.</p>
-      <p><b>📚 L’examen</b> utilise l’année d’historique téléchargée : des milliers de courses, réponse immédiate.
-        <b>📅 Les vrais pronostics</b> sont ceux notés avant chaque départ depuis l’installation : moins nombreux au début,
-        mais impossibles à arranger.</p>
+      <p><b>📅 Les vrais pronostics</b> sont ceux notés avant chaque départ depuis l’installation : moins nombreux au début,
+        mais impossibles à arranger. Ce sont eux qui comptent.
+        <b>📚 L’examen</b> utilise l’année d’historique téléchargée : des milliers de courses, réponse immédiate, mais un
+        résultat un peu flatteur, car il connaît les cotes finales.</p>
       <p><b>Rendement</b> : ce qu’on aurait gagné ou perdu en misant 1 € à chaque course. -8 % = 8 % des mises perdues.
         Il est presque toujours négatif, car le PMU garde sa part : comparez-le à celui du favori.</p></details>
     <div class="grille">
-    ${carteExamen(m)}
     ${carteDirect(b, jours)}
+    ${carteExamen(m)}
     ${carteRangs(m, b)}
     </div>
     <details class="aide"><summary>Voir le détail des vrais pronostics</summary>
@@ -631,7 +644,7 @@ function courbeSVG(pts) {
 
 async function renderSuivi(reutiliser = false) {
   const box = $("#suivi"); if (!box) return;
-  st.suiviSource ??= "reconstitue"; st.suiviGroupe ??= "";   // l’examen sur l’historique d’abord, comme en haut de page
+  st.suiviSource ??= "reconstitue"; st.suiviGroupe ??= "";
   let s = reutiliser ? st.lastSuivi : null;
   if (!s) {
     box.innerHTML = '<div class="card muted">Calcul du suivi des sélections…</div>';
@@ -670,12 +683,12 @@ async function renderSuivi(reutiliser = false) {
   };
   box.innerHTML = `
     <h3 style="margin:16px 4px 6px">🎯 Et les sélections par pari (Quinté+, Tiercé, Couplé…) ?</h3>
-    ${chips("suiviSource", [["reconstitue", "📚 Examen sur l’historique"], ["direct", "📅 Vrais pronostics"]])}
+    ${chips("suiviSource", [["direct", "📅 Vrais pronostics"], ["reconstitue", "📚 Examen sur l’historique"]])}
     ${chips("suiviGroupe", [["", "Toutes"], ["TROT", "Trot"], ["PLAT", "Plat"], ["OBSTACLE", "Obstacle"]])}
     <div class="banner info" style="margin:0 0 10px">${st.suiviSource === "direct"
       ? "Les vrais pronostics : sélections notées 3 min avant chaque départ depuis l’installation, puis comparées à l’arrivée et aux vrais rapports."
       : `L’examen sur l’historique : sélections refaites sur des courses passées que l’appli n’avait jamais vues${rc ? ` (depuis le ${esc(jourFr(rc.debut))}, ${rc.courses} courses)` : ""},
-         sans connaître la suite.`}
+         sans connaître la suite. ${FLATTEUR}`}
       Rendement : comme si on misait 1 € par combinaison, sans aucun jeu réel. ${s.courses_evaluees} course(s) évaluée(s)${s.du ? ` du ${esc(jourFr(s.du))} au ${esc(jourFr(s.au))}` : ""}${s.en_attente ? `, ${s.en_attente} en attente d’arrivée` : ""}.</div>
     ${s.avertissement ? `<div class="banner warn" style="margin:0 0 10px">${esc(s.avertissement)}</div>` : ""}
     ${s.selections.length ? `<div class="grille">${s.selections.map(ligne).join("")}</div>` : `<div class="card muted">${st.suiviSource === "direct"

@@ -28,13 +28,28 @@ def test_nb_places_payees():
 def test_inclusions_logiques():
     q = a.proba_ticket(P, [0, 1, 2, 3, 4], "QUINTE_PLUS")
     d = {x["gain"]: x["proba"] for x in q["detail"]}
-    assert d["Ordre exact"] <= d["Désordre (5 premiers)"] <= d["Bonus 4 (4 premiers)"] <= d["Bonus 3 (3 premiers)"]
-    assert q["proba"] == d["Bonus 3 (3 premiers)"]
+    b4, b3 = d["Bonus 4 sur 5 (4 des 5 premiers)"], d["Bonus 3 (3 premiers)"]
+    assert d["Ordre exact"] <= d["Désordre (5 premiers)"] <= min(b4, b3)
+    assert max(b4, b3) < q["proba"] < b4 + b3                    # l'un, l'autre ou les deux
     cg = a.proba_ticket(P, [0, 1], "COUPLE_GAGNANT")["proba"]
     co = a.proba_ticket(P, [0, 1], "COUPLE_ORDRE")["proba"]
     cp = a.proba_ticket(P, [0, 1], "COUPLE_PLACE")["proba"]
     dsq = a.proba_ticket(P, [0, 1], "DEUX_SUR_QUATRE")["proba"]
     assert co < cg < cp < dsq
+
+
+def test_quinte_bonus_4_sur_5(monkeypatch):
+    """Le bonus paie 4 chevaux parmi les 5 premiers, même si l'un des 4 premiers manque (règle PMU « Bonus 4sur5 »)."""
+    arrivees = np.array([[0, 1, 2, 3, 4],       # les 5 premiers : tout est touché
+                         [0, 7, 1, 2, 3],       # le 2e manque, 4 des 5 premiers : bonus 4 sur 5 seul
+                         [0, 1, 2, 6, 7],       # les 3 premiers : bonus 3 seul
+                         [0, 1, 7, 2, 6]])      # 3 des 5 premiers, sans les 3 premiers : rien
+    monkeypatch.setattr(a, "simuler", lambda *args, **kw: arrivees)
+    q = a.proba_ticket(P, [0, 1, 2, 3, 4], "QUINTE_PLUS")
+    d = {x["gain"]: x["proba"] for x in q["detail"]}
+    assert d["Désordre (5 premiers)"] == 0.25
+    assert d["Bonus 4 sur 5 (4 des 5 premiers)"] == 0.5 and d["Bonus 3 (3 premiers)"] == 0.5
+    assert q["proba"] == 0.75
 
 
 def test_couple_ordre_exact_harville():

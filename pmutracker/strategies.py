@@ -22,7 +22,7 @@ SEUIL_REGULIER = 0.05
 
 def role(r: dict) -> str:
     p, cote = r.get("proba") or 0.0, r.get("cote") or 20.0
-    soutenu = (r.get("evolution_pct") or 0) <= -10                 # cote en baisse depuis le matin
+    soutenu = (r.get("evolution_pct") or 0) <= -10                 # cote en baisse depuis la cote de référence
     avis_pos = (r.get("avis") or "") == "POSITIF"
     if p >= SEUIL_BASE:
         return "🛡️ Base solide"

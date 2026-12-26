@@ -136,7 +136,8 @@ def reperes(p: dict, cote: Optional[float], fb, jour: date, rapide: bool = False
     ref = p.get("cote_reference")
     if ref and cote <= 0.7 * ref:
         out.append({"type": "signal", "court": "Cote en forte baisse",
-                    "texte": "Cote en baisse de 30 % ou plus depuis le matin : ces outsiders gagnent un peu plus souvent que les autres."})
+                    "texte": "Cote en baisse de 30 % ou plus par rapport à la cote de référence du PMU (relevée environ 30 min avant "
+                             "le départ) : ces outsiders gagnent un peu plus souvent que les autres."})
     if last and p.get("ferrure") in DEFERRE and last.ferrure not in DEFERRE and not jour_j:   # pas deux fois
         out.append({"type": "signal", "court": "Déferré pour l’occasion",
                     "texte": "Déferré alors qu’il ne l’était pas à sa dernière course : signal un peu favorable."})

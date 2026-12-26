@@ -104,7 +104,7 @@ TYPES = {
     "TRIO_ORDRE": ("Trio ordre", 3, 8),             # les 3 premiers dans l'ordre
     "TIERCE": ("Tiercé", 3, 8),                     # 3 premiers : ordre ou désordre
     "QUARTE_PLUS": ("Quarté+", 4, 8),               # 4 premiers : ordre, désordre, ou bonus (3 premiers)
-    "QUINTE_PLUS": ("Quinté+", 5, 8),               # 5 premiers : ordre, désordre, bonus 4, bonus 3
+    "QUINTE_PLUS": ("Quinté+", 5, 8),               # 5 premiers : ordre, désordre, bonus 4sur5, bonus 3
     "MULTI": ("Multi", 4, 7),                       # les 4 premiers parmi 4 à 7 chevaux joués
     "MINI_MULTI": ("Mini Multi", 4, 6),             # les 4 premiers parmi 4 à 6 chevaux joués
     "SUPER_QUATRE": ("Super 4", 4, 8),              # les 4 premiers dans l'ordre
@@ -165,7 +165,8 @@ def proba_ticket(p: np.ndarray, sel: list[int], type_pari: str, lambdas: Optiona
             ("Désordre (4 premiers)", dans(4)), ("Bonus (3 premiers)", dans(3))]
     elif type_pari == "QUINTE_PLUS":
         lignes = ([("Ordre exact", ordre_exact(5))] if n == 5 else []) + [
-            ("Désordre (5 premiers)", dans(5)), ("Bonus 4 (4 premiers)", dans(4)), ("Bonus 3 (3 premiers)", dans(3))]
+            ("Désordre (5 premiers)", dans(5)),
+            ("Bonus 4 sur 5 (4 des 5 premiers)", S[o[:, :5]].sum(axis=1) >= 4), ("Bonus 3 (3 premiers)", dans(3))]
     elif type_pari in ("MULTI", "MINI_MULTI"):
         lignes = [("Les 4 premiers", dans(4))]
     elif type_pari == "SUPER_QUATRE":

@@ -129,7 +129,7 @@ choix : le public les surjoue.
 +24 % sur 489 courses) perd **20 % sur les 1 152 courses** des 8 mois plus anciens. **Aucune niche prouvée.**
 
 **Signaux sur les outsiders** (100 620 chevaux à 10–50 contre 1, 21 signaux et leurs paires) : aucun signal sûr.
-Quelques-uns perdent moins que la moyenne des outsiders (−20 %) : cote en baisse de 30 % depuis le matin (−14 / −6 %),
+Quelques-uns perdent moins que la moyenne des outsiders (−20 %) : cote en baisse de 30 % depuis la cote de référence (−14 / −6 %),
 déferré alors qu'il ne l'était pas (−9 / −14 %), descente de catégorie (−11 / −9 %), entraîneur en forme sur 30 jours
 (−17 / −6 %). Les signaux visibles de tous sont **surjoués** : avis PMU positif (−28 / −34 %), placé à sa dernière
 course (−26 / −33 %).
@@ -141,7 +141,7 @@ tendances, jamais comme des promesses de gain.
 **Suite des études (2.0.24) : dénicher la grosse cote placée.** Au moins un outsider (≥ 10 contre 1) finit dans les
 3 premiers dans 81 % des courses, mais il y en a 8 par course en moyenne : pris au hasard, un outsider se place
 16 fois sur 100. Les indices utiles, à cote égale : la vitesse déjà montrée au trot (top 3 des réductions km du lot,
-×1,15 environ), la cote en baisse depuis le matin, le déferrage nouveau. Une vitesse corrigée (piste, distance,
+×1,15 environ), la cote en baisse depuis la cote de référence (~30 min avant), le déferrage nouveau. Une vitesse corrigée (piste, distance,
 départ) ne fait pas mieux que la réduction brute. En combinant tout, l'outsider désigné se place 28 fois sur 100,
 contre 27 pour le simple « outsider le moins coté » : **la foule voit presque tout**. Les « délaissés par les
 parieurs » gagnent exactement autant que leur cote l'annonce. Pour un joueur occasionnel, le pari le plus sûr reste

@@ -47,7 +47,7 @@ Base : `https://turfinfo.api.pmu.fr/rest/client/60/programme/{JJMMAAAA}`
 |---|---|---|
 | Programme | `/programme/{date}` | réunions, courses, `arriveeDefinitive`, `ordreArrivee`, `paris` proposés, `rapportsDefinitifsDisponibles` |
 | Partants | `/R{r}/C{c}/participants` | chevaux, jockey/driver, entraîneur, musique, ferrure, carrière, cotes tabac |
-| Cotes en ligne | `/R{r}/C{c}/rapports/E_SIMPLE_GAGNANT` | `rapportDirect` (cote du moment), `rapportReference` (cote du matin) |
+| Cotes en ligne | `/R{r}/C{c}/rapports/E_SIMPLE_GAGNANT` | `rapportDirect` (cote du moment), `rapportReference` (cote de référence, relevée environ 30 min avant le départ en médiane [OBS], pas le matin) |
 | Rapports officiels | `/R{r}/C{c}/rapports-definitifs` | dividendes par pari ; `dividendePourUnEuro` **en centimes** |
 
 Faits établis [OBS] :
@@ -75,7 +75,7 @@ ajout ou retrait de variable).
 
 | Famille | Variables |
 |---|---|
-| Marché | `log_p_marche` (log de la probabilité implicite) ; `mouvement_cote` = log(cote du matin / cote actuelle), borné ±2 (cheval « joué » si > 0) |
+| Marché | `log_p_marche` (log de la probabilité implicite) ; `mouvement_cote` = log(cote de référence / cote actuelle), borné ±2 (cheval « joué » si > 0) |
 | Historique local du cheval | `h_nb`, `h_sans_histo`, `h_victoire`, `h_top3`, `h_forme` (5 dernières, ×0,7), `h_jours_repos`, `h_distance` (±12 %), `h_hippodrome`, `h_incidents` |
 | Musique | `mus_forme`, `mus_victoire`, `mus_incidents`, `mus_vide` |
 | Carrière | `car_victoire`, `car_podium`, `gains_course` (gains par course, écart à la moyenne du lot) |
@@ -161,7 +161,7 @@ pour les places). λ2, λ3, λ4 calibrés par maximum de vraisemblance sur nos a
 | Trio / Trio ordre | 3+ | les 3 premiers (désordre / ordre) |
 | Tiercé | 3+ | les 3 premiers : ordre ou désordre |
 | Quarté+ | 4+ | les 4 premiers (ordre, désordre) ; **bonus** : les 3 premiers parmi vos 4 |
-| Quinté+ | 5+ | les 5 premiers (ordre, désordre) ; **bonus 4** ; **bonus 3** |
+| Quinté+ | 5+ | les 5 premiers (ordre, désordre) ; **bonus 4 sur 5** : 4 chevaux parmi les 5 premiers (libellé PMU « Bonus 4sur5 ») ; **bonus 3** : les 3 premiers |
 | Multi | 4 à 7 | les 4 premiers parmi les chevaux joués |
 | Mini Multi | 4 à 6 | idem, sur les courses où il est proposé |
 | Super 4 | 4+ | les 4 premiers dans l'ordre |
@@ -213,7 +213,7 @@ C(5,3) = 10 combinaisons), Tiercé 5, Quarté+ 6, Trio 4, 2 sur 4 3, couplé sé
 (1er + 1er outsider à cote ≥ 7,5), simple base, simple placé outsider, Multi en 4 à 7, Super 4.
 
 **Favoris & mouvements du marché** : Top 3 = cotes du moment les plus basses ; chevaux soutenus = les 3 plus fortes
-baisses absolues (cote du moment − cote de référence du matin < 0), comme l'origine.
+baisses absolues (cote du moment − cote de référence du PMU < 0), comme l'origine.
 
 ## 10 bis. Suivi de fiabilité des sélections (`pmutracker/suivi.py`)
 
@@ -299,7 +299,7 @@ Les résultats de la v2 sur 12 mois sont dans le rapport final et, au fil de l'e
 ## 12. Glossaire
 
 - **Favori** : cheval à la cote la plus basse.
-- **Cote de référence** : cote du matin ; **cote directe** : cote du moment.
+- **Cote de référence** : cote PMU relevée environ 30 min avant le départ ; **cote directe** : cote du moment.
 - **Value / sous-coté** : cheval dont la chance estimée dépasse ce que la cote laisse penser.
 - **Fuite (leakage)** : utiliser, même indirectement, une information connue seulement après le départ.
 - **Log-vraisemblance** : mesure de la qualité de probabilités ; plus haute = meilleures probabilités.
@@ -322,14 +322,16 @@ service worker bloqué, rien d'enregistré ; les champs Nextcloud de la capture 
   serveur) : ⭐ cote croissante, 🎯 `proba` décroissante (modèle, sinon marché), 📚 `rang_historique` ; entouré d'or
   = absent des 4 favoris ; fond vert = dans les 3 premiers de l'arrivée ; un appui fait défiler jusqu'à `[data-h]`.
 - Lisibilité (décisions de l'utilisateur) : pas de jargon à l'écran ; **pourcentages** (pas d'euros « pour 100 € » :
-  jugés peu parlants, 2.0.21). Bilan dans cet ordre : 📚 **examen sur l'historique** (test du modèle, `/api/modele` :
-  % gagnant du n°1 contre le favori par discipline, verdict 🟢/🟡/🔴 à ±1 point), puis 📅 **vrais pronostics** depuis
-  l'installation (`/api/bilan`, ⏳ et jauge sous 300 courses, période par défaut « Tout »), puis 🔢 **les 4 premiers du
+  jugés peu parlants, 2.0.21). Bilan dans cet ordre depuis la 2.0.44 : 📅 vrais pronostics, 📚 examen (avec l'avertissement
+  `FLATTEUR` : cotes finales), 🔢 rangs, sélections par pari ; ces deux derniers s'ouvrent sur les vrais pronostics dès
+  300 courses (`assezDeVrais`), sinon sur l'examen. 📚 **Examen sur l'historique** (test du modèle, `/api/modele` :
+  % gagnant du n°1 contre le favori par discipline, verdict 🟢/🟡/🔴 à ±1 point) ; 📅 **vrais pronostics** depuis
+  l'installation (`/api/bilan`, ⏳ et jauge sous 300 courses, période par défaut « Tout ») ; 🔢 **les 4 premiers du
   classement** (2.0.36 : `model.rangs` → `rangs_modele` / `rangs_favori` dans chaque groupe de l'examen et
   `rangs_historique` dans la note historique, % gagnant et % dans les 3 premiers pour les rangs 1 à 4 + repère
   « au hasard » ; en direct, `bilan._compter_rangs` sur les `probas` figées : appli = `p_modele` sinon `p_marche`,
-  favoris = cote croissante ; vert si ≥ 1 point d'avance ; « Toutes » = moyenne pondérée par courses), puis sélections par pari
-  (`/api/suivi`, « Examen sur l'historique » = `reconstitue` par défaut). « Adopté / Non adopté » dit « ✅ L'appli
+  favoris = cote croissante ; vert si ≥ 1 point d'avance ; « Toutes » = moyenne pondérée par courses) ; sélections par pari
+  (`/api/suivi`, « Examen sur l'historique » = `reconstitue`). « Adopté / Non adopté » dit « ✅ L'appli
   calcule ses propres chances » / « 📊 Chances tirées des cotes ».
 - Journal (table `sante`) : à 00:00 le collecteur appelle `tick_resultats(aujourd'hui)` avant que `ensure_programme`
   (toutes les 10 min) ait téléchargé le programme du nouveau jour → `tick_resultats` renvoie 0 sans programme
@@ -370,7 +372,7 @@ Rendements de référence (recherche / contrôle) : simple placé n°1 −3 / �
 
 **Signaux outsiders** (`etude_signaux_outsiders.py`, 100 620 outsiders cote 10–50, 21 signaux et leurs paires,
 recherche < 01/08/2026, contrôle après) : référence −21 / −18 % ; 8 cases tiennent au contrôle, **aucune sûre**.
-Moins perdants que la référence : cote −30 % depuis le matin (−14 / −6 %), déferré nouveau (−9 / −14 %), descente de
+Moins perdants que la référence : cote −30 % depuis la cote de référence (−14 / −6 %), déferré nouveau (−9 / −14 %), descente de
 catégorie (−11 / −9 %), entraîneur ≥ 20 % sur 30 j (−17 / −6 %). Surjoués : avis PMU positif (0,83× les victoires
 attendues, −28 / −34 %), placé la dernière fois (0,79–0,86×, −26 / −33 %).
 → `pmutracker/conseils.py` : 💡 conseil par degré de confiance ; repères 🔎 (les 3 premiers ci-dessus, hors descente
@@ -439,10 +441,12 @@ que l'appli n'a pas ; existence et intérêt non vérifiés.
 
 **Fiabilité des calculs et niches des jeux simples** (`etude_fiabilite_niches.py`, 19 582 courses, A / B = moitiés
 de l'année). **Cotes finales** : les études choisissent le favori avec la cote du départ, inconnue au moment du pari ;
-même favori le matin et au départ dans 60 % des courses (trot 67 %, plat 52 %). Favori au départ / du matin : simple
+même favori à la cote de référence (~30 min avant) et au départ dans 60 % des courses (trot 67 %, plat 52 %). Favori au départ / à la référence : simple
 placé −4,0 / −6,3 % (trot −1,5 / −2,5 %, plat −8,4 / −13,1 %), simple gagnant −7,3 / −9,3 % → les études sur le passé
 sont **flatteuses d'environ 1 à 2 points** (la réalité à 3 min est entre les deux, plus près du départ) ; le Bilan
-« 📅 Vrais pronostics » du serveur n'a pas ce biais. **Taille d'échantillon** (fourchette ±2 points) : simple placé
+« 📅 Vrais pronostics » du serveur n'a pas ce biais. **Mesuré en direct** (1 178 pronostics figés, 05→26/12/2026) :
+n°1 de l'appli 28,1 % gagnant, favori à 3 min 28,4 %, favori final 31,6 % ; le favori à 3 min n'est plus le favori
+final dans 30 % des courses (plat 41 %). L'examen est donc trop haut d'environ 3 points sur le % gagnant. **Taille d'échantillon** (fourchette ±2 points) : simple placé
 favori ≈ 6 600 paris, simple gagnant favori ≈ 21 000, simple gagnant cote 10–20 ≈ 150 000 (invérifiable). Signaux
 joués seuls (SG / SP) : corde 4–6 −11 / −17 % (cote ≤ 10 : +3 % IC [−5 ; +12] / −4 %) ; le plus rapide du lot −10 /
 −10 % ; cote −30 % et ≤ 10 −4 / −8 % ; favori avis positif −6 / −2 % ; regarni −56 / −51 %. **Seule piste sérieuse :

@@ -3,6 +3,18 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.44] — 2026-12-26
+### Corrigé
+- **Quinté+** : la chance affichée oubliait une partie du bonus 4 sur 5. Le PMU paie dès que 4 chevaux joués sont parmi
+  les 5 premiers ; l'appli exigeait les 4 premiers. Sur 22 vrais Quintés, elle annonçait 48 % en moyenne pour 73 %
+  constatés ; avec la bonne règle, 66 %. Les gains du Bilan étaient déjà justes (rapports officiels du PMU).
+- **Mouvement de cote** : la cote de référence du PMU date d'environ 30 minutes avant le départ, pas du matin. Textes
+  corrigés dans l'appli et la documentation ; le calcul ne change pas.
+### Modifié
+- **Bilan** : les 📅 vrais pronostics passent en premier, et l'examen sur l'historique dit qu'il est un peu flatteur (il
+  utilise les cotes finales, inconnues au moment de choisir). Les 4 premiers du classement et les sélections par pari
+  s'ouvrent sur les vrais pronostics dès 300 courses.
+
 ## [2.0.43] — 2026-12-18
 ### Corrigé
 - Journal (onglet Santé) : fausse erreur chaque nuit à 00:00 « FileNotFoundError … programme.json.gz ». Juste après

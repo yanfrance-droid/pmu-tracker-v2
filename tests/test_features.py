@@ -69,7 +69,7 @@ def test_ferrure_dans_les_variables():
 def test_mouvement_de_cote():
     fb = FeatureBuilder()
     ps = _partants(1)
-    ps[0]["cote_reference"] = 10.0      # 10 le matin -> 5 maintenant : cheval joué
+    ps[0]["cote_reference"] = 10.0      # référence 10 -> 5 maintenant : cheval joué
     ps[1]["cote_reference"] = 3.0       # 3 -> 6 : délaissé
     f = fb.features(_course("2026-06-02"), ps, {1: 5.0, 2: 6.0, 3: 6.0})
     assert f[1]["mouvement_cote"] > 0.6 and f[2]["mouvement_cote"] < -0.6 and f[3]["mouvement_cote"] == 0.0
