@@ -18,11 +18,60 @@ def test_simulation_coherente_avec_les_chances_de_victoire():
 def test_place_somme_egale_au_nombre_de_places():
     pp = a.probas_place(P)
     assert abs(pp.sum() - 3) < 1e-9 and (np.diff(pp) <= 1e-3).all()
-    assert abs(a.probas_place(P[:6] / P[:6].sum()).sum() - 2) < 1e-9     # 4 à 7 partants : 2 places
+    assert abs(a.probas_place(P[:6] / P[:6].sum()).sum() - 2) < 1e-9     # 4 à 7 déclarés : 2 places
 
 
 def test_nb_places_payees():
     assert [a.nb_places_payees(n) for n in (3, 4, 7, 8, 18)] == [1, 2, 2, 3, 3]
+
+
+def test_places_payees_malgre_un_non_partant():
+    """8 déclarés, 1 non-partant : le PMU paie 3 places, pas 2 (toutes les courses de ce type dans l'historique)."""
+    p7 = P[:7] / P[:7].sum()
+    places = a.nb_places_payees(8)
+    pp = a.probas_place(p7, None, places)
+    assert places == 3 and abs(pp.sum() - 3) < 1e-9 and (pp > a.probas_place(p7)).all()
+    t = a.proba_ticket(p7, [2], "SIMPLE_PLACE", None, places)
+    assert abs(t["proba"] - pp[2]) < 1e-12 and t["detail"][0]["gain"] == "Dans les 3 premiers"
+    assert (a.probas_place(np.array([0.5, 0.3, 0.2]), None, 3) == 1).all()       # 3 partants, 3 places
+
+
+def test_places_exactes_comme_la_simulation():
+    for m in (1, 2, 3):
+        o = a.simuler(P, n=60000, profondeur=m)
+        assert np.allclose(a.places_exactes(P, None, m), [(o == i).any(axis=1).mean() for i in range(len(P))], atol=0.01)
+
+
+def _courses_place(biais: float, n: int, graine: int):
+    """Courses synthétiques : la vraie chance de placé est plus proche de 50 % que l'annoncée si `biais` < 1."""
+    rng = np.random.default_rng(graine)
+    out = []
+    for _ in range(n):
+        x = np.clip(rng.beta(1.2, 2, 10), 0.02, 0.97)
+        vrai = a.appliquer_calibration(x, [0.0, biais, 0.0])
+        out.append((x, (rng.random(10) < vrai).astype(float)))
+    return out
+
+
+def test_calibration_place_retenue_seulement_si_prouvee():
+    from pmutracker.model import _ic95
+    tr, te = _courses_place(0.6, 800, 1), _courses_place(0.6, 400, 2)
+    c = a.calibrer_places(tr, te, tr + te, _ic95)
+    haut = lambda t: next(x for x in t if x["tranche"] == "80-100 %")
+    assert c["retenue"] and c["ic95"][0] > 0 and c["coef"] and c["coef_validation"]
+    assert haut(c["avant"])["annonce"] - haut(c["avant"])["reel"] > 0.05         # trop optimiste avant correction
+    tr, te = _courses_place(1.0, 800, 3), _courses_place(1.0, 400, 4)
+    c = a.calibrer_places(tr, te, tr + te, _ic95)
+    assert not c["retenue"] and c["coef"] is None                                # déjà juste : rien n'est changé
+    assert not a.calibrer_places(tr[:50], te[:50], tr, _ic95)["retenue"]         # trop peu de courses
+
+
+def test_calibration_ne_change_jamais_l_ordre():
+    x = np.linspace(0.001, 0.999, 500)
+    for coef in ([-0.02, 0.77, -0.095], [0.03, 0.92, -0.4], [0.0, 0.8, 0.3]):
+        y = a.appliquer_calibration(x, coef)
+        assert (np.diff(y) >= -1e-12).all() and (y > 0).all() and (y < 1).all()
+    assert a.appliquer_calibration(x, None) is x
 
 
 def test_inclusions_logiques():

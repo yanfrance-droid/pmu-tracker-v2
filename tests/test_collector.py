@@ -72,3 +72,10 @@ def test_resultats_sans_programme_du_jour_pas_d_erreur(base):
     jour = date(2031, 1, 1)
     assert not api.has_raw(RAW_DIR, jour, "programme")
     assert collector.tick_resultats(jour) == 0
+
+
+def test_modele_sans_correction_des_places_a_recalculer(monkeypatch):
+    from pmutracker import collector
+    for m, attendu in ((None, False), ({"version": "ancien"}, True), ({"places": {}}, False)):
+        monkeypatch.setattr(collector.model, "load", lambda m=m: m)
+        assert collector.modele_incomplet() is attendu

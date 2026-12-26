@@ -63,8 +63,8 @@ En haut : heure, discipline, distance, terrain, allocation, bandeau **Quinté+**
 
 - **🎯 Pari qui perd le moins** (avant le départ, quand les cotes sont publiées) : le **simple placé sur le favori des
   parieurs**, nommé avec son numéro. L'encadré rappelle ce qu'il a donné sur l'année d'historique (au trot, il finit
-  dans les 3 premiers **61 fois sur 100**, pour une perte moyenne d'environ **1 %** des mises ; en plat 60 fois sur
-  100 et −8 % ; en obstacle 61 fois sur 100 et −5 %) et la chance d'être placé que l'appli lui donne pour cette
+  dans les 3 premiers **61 fois sur 100**, pour une perte moyenne d'environ **2 %** des mises ; en plat 60 fois sur
+  100 et −9 % ; en obstacle 61 fois sur 100 et −6 %) et la chance d'être placé que l'appli lui donne pour cette
   course. C'est le pari le moins coûteux, pas un pari gagnant.
 
 - **Les 4 premiers selon…** : trois lignes de numéros pour voir d'un coup d'œil qui pense quoi.
@@ -90,10 +90,10 @@ Puis, pour chaque cheval (du plus probable au moins probable ; selon l'historiqu
 |---|---|
 | **Rôle** | 🛡️ Base solide · ⚡ Challenger · 💣 Outsider spéculatif · 📋 Chance régulière · 🎲 Coup de poker · 📉 Second choix |
 | **Gagnant x %** | chance de gagner la course |
-| **Placé y %** | chance de finir dans les places payées (3 premiers, 2 de 4 à 7 partants) |
+| **Placé y %** | chance de finir dans les places payées : les 3 premiers à partir de 8 chevaux déclarés, les 2 premiers de 4 à 7. Un non-partant ne change rien : avec 8 déclarés et 7 au départ, 3 places sont payées. Au trot et en plat, le chiffre est corrigé d'après les arrivées réelles |
 | **📚 Historique** | chance selon l'historique seul, **sans regarder la cote** (forme, carrière, jockey/entraîneur, ferrure… et, au trot, les chronos récents comparés au reste du lot), et son rang |
 | **Délaissé par les parieurs** | dans le top 3 de l'historique mais au-delà du 5ᵉ rang des cotes : un cheval à regarder |
-| **Sous-coté / Surcoté** | selon le modèle, la cote paie plus (ou moins) que le risque réel (seulement si le modèle est validé) |
+| **Sous-coté / Surcoté** | selon le modèle, la cote paie plus (ou moins) que le risque réel (seulement si le modèle est validé). **Sous-coté est masqué** tant que l'appli n'a pas prouvé que ces chevaux rapportent : au 27 décembre 2026, ce n'est pas le cas |
 | **▼ / ▲ x %** | la cote a baissé (cheval joué) ou monté par rapport à la cote de référence du PMU, relevée environ 30 minutes avant le départ |
 | **Cote** | cote PMU en direct, et cote « tabac » en dessous |
 
@@ -256,6 +256,9 @@ Ce qu'on **regarde** : l'appli fonctionne-t-elle ?
     (gain tout juste à la limite) ; les repères ⚠️/🔎 s'affichent quand même sur les chevaux concernés.
   - **♀️ Femelle face aux mâles** (chaque discipline) : même test, mais pour la note 📚 Historique. « Prise en compte » :
     elle trie mieux les chevaux sur les courses récentes. Au 5 décembre 2026 : prise en compte en plat seulement.
+  - **💎 Badge « Sous-coté »** (trot) : chaque lundi, l'appli vérifie si ces chevaux rapportent vraiment. « Masqué » : pas
+    de gain prouvé, le badge n'apparaît pas dans les courses.
+
     Règle de l'appli : un paramètre qui n'apporte pas de plus-value prouvée n'est pas utilisé.
 
   Puis : le % de courses gagnées par son n°1, contre le favori, et le rendement de chacun (1 € misé gagnant à chaque

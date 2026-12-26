@@ -279,6 +279,7 @@ def course_view(cid: str, refresh: bool = False) -> dict:
     with db.session() as con:
         pr = con.execute("SELECT * FROM predictions WHERE course_id=?", (cid,)).fetchone()
         rap = [dict(r) for r in con.execute("SELECT type_pari, combinaison, dividende_1e FROM rapports WHERE course_id=? AND type_pari IN ('SIMPLE_GAGNANT','SIMPLE_PLACE','E_SIMPLE_GAGNANT','E_SIMPLE_PLACE')", (cid,))]
+    sc_prouve = sous_cote_prouve(mod, c["groupe"])
     rapides = conseils.plus_rapides(partants, fb, d, c["groupe"])
     runners = []
     for p in partants:
@@ -299,17 +300,22 @@ def course_view(cid: str, refresh: bool = False) -> dict:
             "p_historique": round(p_hist[p["num"]], 4) if p["num"] in p_hist else None,
             "rang_historique": rang_hist.get(p["num"]),
             "esperance": round(pm * cote, 2) if pm is not None and cote else None,
+            "sous_cote": bool(sc_prouve and pm is not None and cote and pm * cote >= model.SEUIL_SOUS_COTE
+                              and pm >= model.PROBA_MIN_SOUS_COTE),
             "explications": _explications(p, feats.get(p["num"], {}), fb, d) if p["statut"] != "NON_PARTANT" else None,
             "reperes": conseils.reperes(p, cote, fb, d, rapide=p["num"] in rapides,
                                         corde_auto=corde_autostart(c, p.get("place_corde")),
                                         regarni=feats.get(p["num"], {}).get("regarni") == 1.0,
                                         jour_j=feats.get(p["num"], {}).get("def_jour_j") == 1.0),
         })
-    # chances d'être placé (Harville escompté, λ calibrés sur nos arrivées)
+    # places payées : d'après les chevaux déclarés, non-partants compris (règle PMU)
+    places_payees = arrivees.nb_places_payees(len(partants))
+    # chances d'être placé (Harville escompté, λ calibrés sur nos arrivées, puis correction si elle est prouvée)
     actifs = [r for r in runners if not r["non_partant"] and r["proba"]]
     if len(actifs) >= 2:
         pv = np.array([r["proba"] for r in actifs])
-        pp = arrivees.probas_place(pv / pv.sum(), lambdas_pour(mod, c["groupe"]))
+        pp = arrivees.probas_place(pv / pv.sum(), lambdas_pour(mod, c["groupe"]), places_payees,
+                                   calibration_places(mod, c["groupe"]))
         for r, x in zip(actifs, pp):
             r["p_place"] = round(float(x), 4)
     for r in runners:
@@ -327,7 +333,6 @@ def course_view(cid: str, refresh: bool = False) -> dict:
     for r in runners:
         r["role"] = strategies.role(r) if r in classes else None
     difficulte = strategies.difficulte(classes) if len(classes) >= 2 else None
-    places_payees = arrivees.nb_places_payees(sum(1 for r in runners if not r["non_partant"]))
     paris_proposes = arrivees.paris_proposes(json.loads(c["paris"] or "[]"))
     return {
         "course": {**{k: c[k] for k in ("course_id", "jour", "reunion", "course", "hippodrome", "pays", "libelle", "distance",
@@ -357,14 +362,26 @@ def selections_view(cid: str) -> dict:
     """Sélections par type de pari (comme l'appli d'origine), sur les probabilités affichées."""
     v = course_view(cid)
     classes = [r for r in v["partants"] if not r["non_partant"] and r["proba"]]
-    sels = strategies.selections(classes, v["course"]["paris_proposes"], v["course"]["quinte"],
-                                 lambdas_pour(model.load(), v["course"]["groupe"]))
+    mod, g = model.load(), v["course"]["groupe"]
+    sels = strategies.selections(classes, v["course"]["paris_proposes"], v["course"]["quinte"], lambdas_pour(mod, g),
+                                 places=v["course"]["places_payees"], calibration=calibration_places(mod, g))
     return {"course_id": cid, "difficulte": v["course"]["difficulte"], "selections": sels,
             "source": "modèle" if v["modele"]["statut"] == "adopte" else "cotes du marché"}
 
 
 def lambdas_pour(mod: Optional[dict], groupe: str) -> list:
     return (((mod or {}).get("arrivees") or {}).get(groupe) or {}).get("lambdas") or arrivees.LAMBDAS_DEFAUT
+
+
+def calibration_places(mod: Optional[dict], groupe: str) -> Optional[list]:
+    """Correction des chances de placé, seulement si elle est prouvée pour la discipline (None sinon)."""
+    return (((mod or {}).get("places") or {}).get(groupe) or {}).get("coef")
+
+
+def sous_cote_prouve(mod: Optional[dict], groupe: str) -> bool:
+    """Le badge « Sous-coté » promet un cheval qui paie plus que son risque : affiché seulement si c'est démontré."""
+    g = ((mod or {}).get("groupes") or {}).get(groupe) or {}
+    return bool((g.get("sous_cotes") or {}).get("prouve"))
 
 
 def ticket_proba(cid: str, type_pari: str, nums: list[int]) -> dict:
@@ -378,8 +395,9 @@ def ticket_proba(cid: str, type_pari: str, nums: list[int]) -> dict:
     if manquants:
         return {"proba": None, "message": f"Cheval(aux) non partant(s) ou sans cote : {', '.join(map(str, manquants))}"}
     pv = np.array([r["proba"] for r in act])
-    res = arrivees.proba_ticket(pv / pv.sum(), [idx[n] for n in nums], type_pari,
-                                lambdas_pour(model.load(), v["course"]["groupe"]))
+    mod, g = model.load(), v["course"]["groupe"]
+    res = arrivees.proba_ticket(pv / pv.sum(), [idx[n] for n in nums], type_pari, lambdas_pour(mod, g),
+                                v["course"]["places_payees"], calibration_places(mod, g))
     res["propose"] = (type_pari in v["course"]["paris_proposes"]) if v["course"]["paris_proposes"] else None
     res["source"] = "modèle" if v["modele"]["statut"] == "adopte" else "cotes du marché"
     return res
@@ -421,7 +439,9 @@ def freeze_prediction(cid: str, minutes_avant: int) -> bool:
         return False
     choix_modele = max(act, key=lambda r: r["proba"] or 0)["num"]
     choix_favori = min(act, key=lambda r: (r["cote"], r["num"]))["num"]
-    vals = [r for r in act if r["esperance"] and r["esperance"] >= 1.15 and (r["p_modele"] or 0) >= 0.05]
+    # suivi des sous-cotés dans le Bilan : toujours figé, même quand le badge est masqué (c'est ce qui le prouvera ou non)
+    vals = [r for r in act if r["esperance"] and r["esperance"] >= model.SEUIL_SOUS_COTE
+            and (r["p_modele"] or 0) >= model.PROBA_MIN_SOUS_COTE]
     choix_value = max(vals, key=lambda r: r["esperance"])["num"] if vals else None
     probas = {r["num"]: {"p_modele": r["p_modele"], "p_marche": r["p_marche"], "cote": r["cote"]} for r in act}
     with db.session() as con:

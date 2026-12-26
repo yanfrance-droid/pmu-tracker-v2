@@ -17,7 +17,7 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 | `pmutracker/parsing.py`, `ingest.py`, `db.py` | lecture des réponses PMU → base SQLite `data/pmu.db` |
 | `pmutracker/features.py` | variables du modèle, historique **sans fuite** |
 | `pmutracker/model.py` | logit conditionnel par discipline, validation et adoption ; note historique (sans la cote) ; examen rang par rang (`rangs`) |
-| `pmutracker/arrivees.py` | placé, combinaisons, règles des paris (Harville escompté) |
+| `pmutracker/arrivees.py` | placé, combinaisons, règles des paris (Harville escompté) ; places payées d'après les chevaux **déclarés** (`nb_places_payees`) ; correction des chances de placé (`calibrer_places`) |
 | `pmutracker/service.py` | vues programme / course, ticket, pronostics figés |
 | `pmutracker/bilan.py` | bilan réel sur pronostics figés, dont les 4 premiers rang par rang (appli / favoris) |
 | `pmutracker/collector.py` | collecteur 24 h/24 (cotes, résultats, nuit, lundi, amorçage) |
@@ -75,7 +75,9 @@ Une méthode qui ne bat pas le marché doit le dire (statut « non adopté ») e
 12. **Jamais de classement inventé** : sans cote, pas de probabilité ni de sélection (pas de chances égales).
 13. **Jamais de promesse de gain** : aucun écran ne dit qu'une course ou un cheval « rapporte ». Un nouveau conseil ou
     repère doit venir d'une étude avec période de contrôle jamais regardée (voir « Études » dans la base de
-    connaissances) et être formulé comme une tendance mesurée.
+    connaissances) et être formulé comme une tendance mesurée. Le badge « Sous-coté » n'est affiché que si
+    `model.sous_cotes` le prouve : ne pas assouplir ce critère. De même, la correction des chances de placé n'est
+    appliquée que si son gain est sûr (`places.<discipline>.retenue`).
 
 ## À chaque commit (obligatoire)
 

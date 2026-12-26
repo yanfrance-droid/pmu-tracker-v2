@@ -77,16 +77,111 @@ def simuler(p: np.ndarray, lambdas: Optional[list] = None, n: int = N_SIMU, prof
     return ordres
 
 
-def nb_places_payees(nb_partants: int) -> int:
-    """Simple placé PMU : 3 places à partir de 8 partants, 2 places de 4 à 7 partants."""
-    return 3 if nb_partants >= 8 else 2 if nb_partants >= 4 else 1
+def nb_places_payees(nb_declares: int) -> int:
+    """Simple placé PMU : 3 places à partir de 8 chevaux DÉCLARÉS, 2 places de 4 à 7. Les non-partants comptent :
+    8 déclarés et 1 non-partant = 3 places payées (vérifié sur les rapports officiels, voir base de connaissances)."""
+    return 3 if nb_declares >= 8 else 2 if nb_declares >= 4 else 1
 
 
-def probas_place(p: np.ndarray, lambdas: Optional[list] = None, ordres: Optional[np.ndarray] = None) -> np.ndarray:
-    m = nb_places_payees(len(p))
-    o = ordres if ordres is not None else simuler(p, lambdas, profondeur=m)
-    top = o[:, :m]
-    return np.array([(top == i).any(axis=1).mean() for i in range(len(p))])
+def places_exactes(p: np.ndarray, lambdas: Optional[list], m: int) -> np.ndarray:
+    """Chance de chaque cheval de finir dans les m premiers (1 à 3) : même modèle que `simuler`, par formule exacte."""
+    n = len(p)
+    if n <= m:
+        return np.ones(n)
+    lam = list(lambdas or LAMBDAS_DEFAUT)
+    q = np.clip(np.asarray(p, dtype=float), 1e-9, None)
+    p1 = q ** lam[0]
+    p1 = p1 / p1.sum()
+    out = p1.copy()
+    if m >= 2:
+        w2 = q ** lam[1]
+        deux = p1[:, None] * w2[None, :] / (w2.sum() - w2)[:, None]           # [i, j] : i 1er puis j 2e
+        np.fill_diagonal(deux, 0.0)
+        out += deux.sum(axis=0)
+    if m >= 3:
+        w3 = q ** lam[2]
+        reste = w3.sum() - w3[:, None] - w3[None, :]
+        np.fill_diagonal(reste, 1.0)
+        t = deux / np.maximum(reste, 1e-300)
+        out += w3 * (t.sum() - t.sum(axis=0) - t.sum(axis=1))                 # 3e, ni 1er ni 2e
+    return np.clip(out, 0.0, 1.0)
+
+
+def probas_place(p: np.ndarray, lambdas: Optional[list] = None, places: Optional[int] = None,
+                 calibration: Optional[list] = None) -> np.ndarray:
+    """Chances d'être placé. `places` : nombre de places payées (d'après les chevaux déclarés, non-partants compris) ;
+    `calibration` : correction apprise sur les arrivées réelles (`calibrer_places`), None = aucune."""
+    m = places if places is not None else nb_places_payees(len(p))
+    x = places_exactes(p, lambdas, m)
+    return x if len(p) <= m else appliquer_calibration(x, calibration)
+
+
+# ------------------------------------------------------------------ calibration des chances de placé
+
+def _logit(x: np.ndarray) -> np.ndarray:
+    x = np.clip(x, 1e-6, 1 - 1e-6)
+    return np.log(x / (1 - x))
+
+
+def appliquer_calibration(x: np.ndarray, coef: Optional[list]) -> np.ndarray:
+    """logit(corrigé) = a + b·logit(x) + c·logit(x)². Toujours croissante : l'ordre des chevaux ne change jamais."""
+    if not coef:
+        return x
+    a, b, c = coef
+    z = _logit(x)
+    if abs(c) > 1e-12:                                 # au-delà du sommet de la parabole : palier
+        sommet = -b / (2 * c)
+        z = np.minimum(z, sommet) if c < 0 else np.maximum(z, sommet)
+    return 1 / (1 + np.exp(-(a + b * z + c * z * z)))
+
+
+def _regression(x: np.ndarray, y: np.ndarray) -> list:
+    z = _logit(x)
+    X = np.stack([np.ones_like(z), z, z * z], axis=1)
+    t = np.array([0.0, 1.0, 0.0])
+    for _ in range(30):
+        q = 1 / (1 + np.exp(-np.clip(X @ t, -30, 30)))
+        pas = np.linalg.solve((X.T * (q * (1 - q))) @ X + 1e-6 * np.eye(3), X.T @ (y - q))
+        t = t + pas
+        if np.abs(pas).max() < 1e-8:
+            break
+    return [float(v) for v in t]
+
+
+def _ll_places(courses: list, coef: Optional[list]) -> np.ndarray:
+    out = []
+    for x, y in courses:
+        q = np.clip(appliquer_calibration(x, coef), 1e-6, 1 - 1e-6)
+        out.append(np.mean(y * np.log(q) + (1 - y) * np.log(1 - q)))
+    return np.array(out)
+
+
+def _tranches(courses: list, coef: Optional[list]) -> list[dict]:
+    x = np.concatenate([appliquer_calibration(a, coef) for a, _ in courses])
+    y = np.concatenate([b for _, b in courses])
+    out = []
+    for lo, hi in ((0, .2), (.2, .35), (.35, .5), (.5, .65), (.65, .8), (.8, 1.01)):
+        m = (x >= lo) & (x < hi)
+        if m.any():
+            out.append({"tranche": f"{round(lo * 100)}-{min(100, round(hi * 100))} %", "n": int(m.sum()),
+                        "annonce": float(x[m].mean()), "reel": float(y[m].mean())})
+    return out
+
+
+def calibrer_places(train: list, test: list, complet: list, ic95) -> dict:
+    """Correction des chances de placé, apprise sur `train` et jugée sur `test` (courses jamais vues) : retenue seulement
+    si le gain de log-vraisemblance est sûr (IC 95 % > 0), puis réapprise sur `complet`.
+    Chaque course = (chances de placé non corrigées, 1 si le cheval a été placé, sinon 0)."""
+    if len(train) < 200 or len(test) < 100:
+        return {"retenue": False, "courses": len(test), "coef": None, "coef_validation": None}
+    coef = _regression(np.concatenate([x for x, _ in train]), np.concatenate([y for _, y in train]))
+    diff = _ll_places(test, coef) - _ll_places(test, None)
+    lo, hi = ic95(diff)
+    retenue = bool(lo > 0)
+    final = _regression(np.concatenate([x for x, _ in complet]), np.concatenate([y for _, y in complet]))
+    return {"retenue": retenue, "courses": len(test), "apport": float(diff.mean()), "ic95": [lo, hi],
+            "coef": final if retenue else None, "coef_validation": coef if retenue else None,
+            "avant": _tranches(test, None), "apres": _tranches(test, coef)}
 
 
 # ------------------------------------------------------------------ tickets
@@ -95,7 +190,7 @@ def probas_place(p: np.ndarray, lambdas: Optional[list] = None, ordres: Optional
 # (libellé, nb mini, nb maxi de chevaux) — règles PMU :
 TYPES = {
     "SIMPLE_GAGNANT": ("Simple gagnant", 1, 1),     # le 1er
-    "SIMPLE_PLACE": ("Simple placé", 1, 1),         # dans les 3 premiers (2 premiers si 4 à 7 partants)
+    "SIMPLE_PLACE": ("Simple placé", 1, 1),         # dans les 3 premiers (2 premiers si 4 à 7 déclarés)
     "COUPLE_GAGNANT": ("Couplé gagnant", 2, 8),     # les 2 premiers, dans n'importe quel ordre
     "COUPLE_PLACE": ("Couplé placé", 2, 8),         # 2 chevaux parmi les 3 premiers
     "COUPLE_ORDRE": ("Couplé ordre", 2, 8),         # les 2 premiers dans l'ordre
@@ -122,13 +217,20 @@ def paris_proposes(paris: list[str]) -> list[str]:
     return [k for k in TYPES if k in offerts]
 
 
-def proba_ticket(p: np.ndarray, sel: list[int], type_pari: str, lambdas: Optional[list] = None) -> dict:
+def proba_ticket(p: np.ndarray, sel: list[int], type_pari: str, lambdas: Optional[list] = None,
+                 places: Optional[int] = None, calibration: Optional[list] = None) -> dict:
     """Chances de gain d'un ticket. `sel` = indices des chevaux choisis, dans l'ordre saisi (utile pour les paris
-    dans l'ordre joués avec le nombre exact de chevaux). Renvoie la chance de toucher quelque chose et le détail."""
+    dans l'ordre joués avec le nombre exact de chevaux). Renvoie la chance de toucher quelque chose et le détail.
+    `places` et `calibration` : simple placé seulement, comme sur la fiche du cheval (`probas_place`)."""
     lib, mini, maxi = TYPES[type_pari]
     if not mini <= len(sel) <= maxi:
         return {"libelle": lib, "proba": None,
                 "message": f"Ce pari se joue avec {mini if mini == maxi else f'{mini} à {maxi}'} cheval(aux)."}
+    if type_pari == "SIMPLE_PLACE":                  # même calcul, donc même chiffre, que la fiche du cheval
+        m = places if places is not None else nb_places_payees(len(p))
+        x = float(probas_place(p, lambdas, m, calibration)[sel[0]])
+        return {"libelle": lib, "proba": x, "detail": [{"gain": f"Dans les {m} premiers" if m > 1 else "Gagnant",
+                                                        "proba": x}], "combinaisons": 1}
     o = simuler(p, lambdas, profondeur=min(5, len(p)))
     S = np.zeros(len(p), dtype=bool)
     S[sel] = True
@@ -143,9 +245,6 @@ def proba_ticket(p: np.ndarray, sel: list[int], type_pari: str, lambdas: Optiona
     lignes: list = []
     if type_pari == "SIMPLE_GAGNANT":
         lignes = [("Gagnant", dans(1))]
-    elif type_pari == "SIMPLE_PLACE":
-        m = nb_places_payees(len(p))
-        lignes = [(f"Dans les {m} premiers", S[o[:, :m]].any(axis=1))]
     elif type_pari == "COUPLE_GAGNANT":
         lignes = [("Les 2 premiers", dans(2))]
     elif type_pari == "COUPLE_ORDRE":

@@ -41,6 +41,7 @@ class Sample:
     sg: dict               # dividendes simple gagnant {num: div}
     sp: dict               # dividendes simple placé
     top3: tuple = ()       # numéros des 3 premiers (arrivée officielle)
+    declares: int = 0      # chevaux déclarés, non-partants compris : fixe le nombre de places payées
 
 
 def build_samples(con) -> list[Sample]:
@@ -66,7 +67,7 @@ def build_samples(con) -> list[Sample]:
             X = np.array([[feats[n][f] for f in COLONNES] for n in nums], dtype=float)
             out.append(Sample(c["course_id"], c["jour"], c["groupe"], c["pays"], nums, X,
                               np.array([cotes[n] for n in nums]), nums.index(arr[0]),
-                              rap[c["course_id"]]["SG"], rap[c["course_id"]]["SP"], tuple(arr[:3])))
+                              rap[c["course_id"]]["SG"], rap[c["course_id"]]["SP"], tuple(arr[:3]), len(ps)))
         fb.add_result(c, ps)
     return out
 
@@ -144,6 +145,30 @@ def rangs(test: list[Sample], probs: list[np.ndarray]) -> dict:
             "hasard_place": float(np.mean(hasard_p)) if hasard_p else None}
 
 
+SEUIL_SOUS_COTE, PROBA_MIN_SOUS_COTE = 1.15, 0.05
+MISES_MIN_SOUS_COTE = 300          # en dessous, aucune conclusion possible
+
+
+def sous_cotes(test: list[Sample], probs: list[np.ndarray]) -> dict:
+    """Chevaux « sous-cotés » (chance × cote ≥ 1,15) sur des courses jamais vues : gagnent-ils autant qu'annoncé, et
+    rapportent-ils ? Le badge n'est affiché que si le rendement est sûrement positif (IC 95 % > 0, ≥ 300 chevaux)."""
+    reel, annonce, marche, gains = [], [], [], []
+    for s, p in zip(test, probs):
+        inv = 1 / s.cotes
+        for i in np.flatnonzero((p * s.cotes >= SEUIL_SOUS_COTE) & (p >= PROBA_MIN_SOUS_COTE)):
+            reel.append(i == s.gagnant)
+            annonce.append(p[i])
+            marche.append(inv[i] / inv.sum())
+            if s.sg:
+                gains.append(s.sg.get(s.nums[i], 0.0) - 1)
+    n = len(reel)
+    ic = _ic95(np.array(gains)) if len(gains) >= 2 else None
+    return {"chevaux": n, "reel": float(np.mean(reel)) if n else None, "annonce": float(np.mean(annonce)) if n else None,
+            "marche": float(np.mean(marche)) if n else None, "mises": len(gains),
+            "rendement": float(np.mean(gains)) if gains else None, "ic95": list(ic) if ic else None,
+            "prouve": bool(ic and ic[0] > 0 and len(gains) >= MISES_MIN_SOUS_COTE)}
+
+
 def evaluate(test: list[Sample], probs: list[np.ndarray]) -> dict:
     """Mesures sur des courses jamais vues : taux de réussite, ROI, calibration."""
     res = {"courses": len(test)}
@@ -161,10 +186,10 @@ def evaluate(test: list[Sample], probs: list[np.ndarray]) -> dict:
         return {"mises": st, "roi": (ret / st - 1) if st else None}
     top = lambda s, p: int(np.argmax(p))
     fav = lambda s, p: int(np.argmin(s.cotes))
-    def value(s, p, seuil=1.15):
+    def value(s, p, seuil=SEUIL_SOUS_COTE):
         ev = p * s.cotes
         k = int(np.argmax(ev))
-        return k if ev[k] >= seuil and p[k] >= 0.05 else None
+        return k if ev[k] >= seuil and p[k] >= PROBA_MIN_SOUS_COTE else None
     res["gagnant_modele"] = float(np.mean([int(np.argmax(p)) == s.gagnant for s, p in zip(test, probs)]))
     res["gagnant_favori"] = float(np.mean([int(np.argmin(s.cotes)) == s.gagnant for s in test]))
     res["roi_sg_modele"] = roi(top, "SG")
@@ -172,6 +197,7 @@ def evaluate(test: list[Sample], probs: list[np.ndarray]) -> dict:
     res["roi_sp_modele"] = roi(top, "SP")
     res["roi_sp_favori"] = roi(fav, "SP")
     res["roi_sg_value"] = roi(value, "SG")
+    res["sous_cotes"] = sous_cotes(test, probs)
     res["rangs_modele"] = rangs(test, probs)
     res["rangs_favori"] = rangs(test, [1 / s.cotes for s in test])        # 1er favori = plus petite cote
     bins = [0, .05, .1, .2, .3, .5, 1.01]
@@ -201,12 +227,31 @@ VARIANTES = {"TROT": (("vitesse", VARIABLES_VITESSE), ("corde", VARIABLES_CORDE)
 VARIANTES_HISTORIQUE = {g: (("sexe", VARIABLES_SEXE),) for g in ("TROT", "PLAT", "OBSTACLE")}
 
 
+def _places_observees(samples: list[Sample], cols: list[int], m: Optional[dict], lambdas: Optional[list]) -> list:
+    """Par course : chances de placé non corrigées (modèle `m` s'il est adopté, sinon cotes) et placés réels."""
+    from . import arrivees
+    out = []
+    for s in samples:
+        k = arrivees.nb_places_payees(s.declares or len(s.nums))
+        if k < 2 or len(s.top3) < k or len(s.nums) <= k:
+            continue
+        if m:
+            p = _softmax(((s.X[:, cols] - np.array(m["mu"])) / np.array(m["sd"])) @ np.array(m["coef"]))
+        else:
+            p = (1 / s.cotes) / (1 / s.cotes).sum()
+        out.append((arrivees.places_exactes(p, lambdas, k), np.array([n in s.top3[:k] for n in s.nums], dtype=float)))
+    return out
+
+
 def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) -> dict:
     samples = build_samples(con)
     samples.sort(key=lambda s: (s.jour, s.course_id))
     rapport = {"cree_le": time.strftime("%Y-%m-%d %H:%M"), "features": FEATURES, "groupes": {}}
     final = {}
     all_test, all_probs, all_ll_m, all_ll_k = [], [], [], []
+    from . import arrivees
+    rapport["arrivees"] = arrivees.calibrer(con)
+    rapport["places"] = {}
     cols = list(range(len(FEATURES)))
     for g in GROUPES:
         S = [s for s in samples if s.groupe == g]
@@ -261,14 +306,19 @@ def train_and_validate(con, test_fraction: float = 0.3, verbose: bool = True) ->
         if adopte:
             mu2, sd2 = _standardise(S, gcols)
             final[g] = {"mu": mu2.tolist(), "sd": sd2.tolist(), "coef": fit(S, gcols, mu2, sd2).tolist(), "features": noms}
+        # chances de placé corrigées d'après les arrivées réelles, à partir des chances de gagner AFFICHÉES
+        lam = (rapport["arrivees"].get(g) or {}).get("lambdas")
+        val = ({"mu": mu, "sd": sd, "coef": b} if adopte else None)
+        rapport["places"][g] = arrivees.calibrer_places(
+            _places_observees(tr, gcols, val, lam), _places_observees(te, gcols, val, lam),
+            _places_observees(S, gcols, final.get(g), lam), _ic95)
         if verbose:
             print(g, json.dumps({k: v for k, v in ev.items() if k not in ("calibration", "coefficients")}, ensure_ascii=False))
+            print("PLACÉ", g, json.dumps(rapport["places"][g], ensure_ascii=False))
     if all_test:
         rapport["global"] = evaluate(all_test, all_probs)
     rapport["modeles"] = final
     rapport["historique"] = note_historique(samples, test_fraction, verbose)
-    from . import arrivees
-    rapport["arrivees"] = arrivees.calibrer(con)
     rapport["version"] = time.strftime("%Y%m%d-%H%M")
     return rapport
 

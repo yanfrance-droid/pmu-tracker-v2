@@ -211,8 +211,9 @@ async function renderCourse(refresh = false, silencieux = false) {
     <button class="btn ghost" id="btn-marche" style="margin:0 0 10px">💡 Favoris & mouvements du marché</button><div id="marche"></div>
     <button class="btn ghost" id="btn-histo" style="margin:0 0 10px">📚 Ce que dit l’historique</button><div id="histo"></div>
     ${v.partants.map((p) => horseCard(p, c, t)).join("")}
-    <p class="muted">« Gagnant » : chance de victoire estimée ; « Placé » : chance de finir dans les places payées. « Sous-coté » : proba × cote ≥ 1,15 (le cheval rapporterait
-      plus que son risque, d'après le modèle). Aucun pronostic n'est une garantie : jouez de façon responsable.</p>`;
+    <p class="muted">« Gagnant » : chance de victoire estimée ; « Placé » : chance de finir dans les ${c.places_payees > 1 ? `${c.places_payees} premiers (places payées)` : "places payées"}.${
+      v.partants.some((p) => p.esperance != null) ? " « Surcoté » : la cote paie nettement moins que la chance estimée par l’appli." : ""}${
+      v.partants.some((p) => p.sous_cote) ? " « Sous-coté » : la cote paie nettement plus que la chance estimée par l’appli." : ""} Aucun pronostic n'est une garantie : jouez de façon responsable.</p>`;
   st.panneaux ??= new Set();
   if ($("#btn-sel")) $("#btn-sel").onclick = () => { st.panneaux.add("sel"); renderSelections(c); };
   $("#btn-marche").onclick = () => { st.panneaux.add("marche"); renderMarche(v); };
@@ -287,7 +288,8 @@ function tagsReperes(rs) {
 
 function horseCard(p, c, t) {
   const sel = t && t.nums.includes(p.num);
-  const value = p.esperance != null && p.esperance >= 1.15 && (p.p_modele || 0) >= 0.05 ? '<span class="tag good">Sous-coté</span>'
+  // « Sous-coté » : décidé par le serveur, seulement si l'examen a prouvé que ces chevaux rapportent
+  const value = p.sous_cote ? '<span class="tag good">Sous-coté</span>'
     : p.esperance != null && p.esperance <= 0.8 ? '<span class="tag bad">Surcoté</span>' : "";
   const evo = p.evolution_pct == null ? "" : p.evolution_pct <= -15 ? `<span class="tag good">▼ ${-p.evolution_pct} %</span>`
     : p.evolution_pct >= 25 ? `<span class="tag bad">▲ ${p.evolution_pct} %</span>` : "";
@@ -614,7 +616,7 @@ async function renderBilan(jours = st.bilanJours ?? 0) {
       <div class="grille trois" style="margin-top:8px">
       ${bloc("modele", "🎯 Le n°1 de l’appli", "On mise sur le cheval que l’appli classe premier.")}
       ${bloc("favori", "⭐ Le favori du PMU", "On mise sur la plus petite cote, au même moment.")}
-      ${bloc("value", "💎 Les chevaux sous-cotés", "On ne mise que si la cote paie nettement plus que la chance estimée par l’appli.")}
+      ${bloc("value", "💎 Les chevaux sous-cotés", "On ne mise que si la cote paie nettement plus que la chance estimée par l’appli. Mesuré ici, mais le badge « Sous-coté » reste masqué dans les courses tant que ce n’est pas prouvé gagnant.")}
       </div>
       <div class="card"><b>Dernières courses</b> <span class="muted">(en vert : il a gagné)</span>
         <table><tr><th>Course</th><th>N°1 appli</th><th>Favori</th><th>Arrivée</th></tr>
@@ -741,7 +743,10 @@ function modeleGroupe(k, v, h) {
   const hv = ((h && h.variantes) || []).filter((va) => LIB_H[va.nom]).map((va) =>
     `<div class="muted">${LIB_H[va.nom]} : ${va.retenue ? "<b>prise en compte</b> dans la note 📚 Historique (plus-value sûre sur les courses récentes)"
       : "testée à chaque réentraînement, <b>pas prise en compte</b> dans la note 📚 Historique (pas de plus-value prouvée)"}.</div>`).join("");
-  return `<div style="margin-top:10px"><b>${esc(DISCIPLINE[k] || k)}</b> : ${etat}${n1}${vit}${hv}</div>`;
+  const s = v.statut === "adopte" ? v.sous_cotes : null;
+  const sc = s && s.chevaux ? `<div class="muted">💎 Badge « Sous-coté » : ${s.prouve ? "<b>affiché</b> (rendement sûrement positif sur les courses récentes)"
+    : `testé à chaque réentraînement, <b>masqué</b> (pas de gain prouvé : ${s.chevaux} chevaux, ${pc(s.annonce)} de victoires annoncées, ${pc(s.reel)} réelles)`}.</div>` : "";
+  return `<div style="margin-top:10px"><b>${esc(DISCIPLINE[k] || k)}</b> : ${etat}${n1}${vit}${hv}${sc}</div>`;
 }
 
 // ---------------------------------------------------------------- écran : santé (ce qu'on regarde)

@@ -35,7 +35,6 @@ MULTIS = {"MULTI", "MINI_MULTI"}
 # ordre d'affichage : celui de l'écran « Sélections par pari »
 ORDRE_AFFICHAGE = ["QUINTE_PLUS", "TIERCE", "QUARTE_PLUS", "TRIO", "DEUX_SUR_QUATRE", "COUPLE_GAGNANT", "COUPLE_PLACE",
                    "COUPLE_ORDRE", "SIMPLE_GAGNANT", "SIMPLE_PLACE", "MULTI", "MINI_MULTI", "SUPER_QUATRE", "TRIO_ORDRE"]
-N_SIMU_RECONSTITUTION = 2000
 
 
 # ------------------------------------------------------------------ évaluation d'une sélection
@@ -186,8 +185,8 @@ def _reconstituer_course(fb, c, ps, mod, lambdas, version) -> Optional[tuple]:
     nums = [p["num"] for p in actifs]
     feats = fb.features(c, ps, cotes)
     p, _ = _probas_validation(mod, c["groupe"], feats, nums, cotes)
-    pp = arrivees.probas_place(p, lambdas, arrivees.simuler(p, lambdas, n=N_SIMU_RECONSTITUTION,
-                                                             profondeur=arrivees.nb_places_payees(len(p))))
+    calib = (((mod or {}).get("places") or {}).get(c["groupe"]) or {}).get("coef_validation")    # apprise avant ces courses
+    pp = arrivees.probas_place(p, lambdas, arrivees.nb_places_payees(len(ps)), calib)
     runners = []
     for i, x in enumerate(actifs):
         ref = x.get("cote_reference")

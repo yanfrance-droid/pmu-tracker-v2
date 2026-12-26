@@ -64,3 +64,49 @@ def test_bilan_rang_par_rang_appli_et_favoris(base):
     assert [x["gagnant"] for x in appli] == [0, 1, 0, 0] and [x["place"] for x in appli] == [1, 1, 0, 1]
     # favoris : 2 (2,5), 1 (3), 3 (5), 4 (7) → le 1er favori gagne
     assert [x["gagnant"] for x in fav] == [1, 0, 0, 0] and [x["place"] for x in fav] == [1, 1, 0, 1]
+
+
+def _course_avec_non_partant(cid="20260601_R1_C1"):
+    """8 chevaux déclarés, dont 1 non-partant : 7 au départ, 3 places payées."""
+    _ajoute_course(cid, 0, definitive=1, arrivee=[1, 2, 3, 4, 5, 6, 7])
+    with db.session() as con:
+        con.execute("UPDATE courses SET paris=?, discipline='ATTELE' WHERE course_id=?",
+                    (json.dumps(["SIMPLE_GAGNANT", "SIMPLE_PLACE"]), cid))
+        for n in range(1, 9):
+            con.execute("INSERT INTO partants(course_id, num, nom, statut, cote_finale) VALUES (?,?,?,?,?)",
+                        (cid, n, f"CHEVAL {n}", "NON_PARTANT" if n == 8 else "PARTANT", 1.5 + n))
+    return cid
+
+
+def test_places_payees_comptent_les_non_partants(base):
+    service.invalidate_state()
+    cid = _course_avec_non_partant()
+    v = service.course_view(cid)
+    act = [r for r in v["partants"] if not r["non_partant"]]
+    assert len(act) == 7 and v["course"]["places_payees"] == 3
+    assert abs(sum(r["p_place"] for r in act) - 3) < 0.01
+    # même chiffre sur la fiche, dans les sélections et sur le ticket
+    n1 = act[0]
+    assert abs(service.ticket_proba(cid, "SIMPLE_PLACE", [n1["num"]])["proba"] - n1["p_place"]) < 1e-4
+    sel = next(s for s in service.selections_view(cid)["selections"] if s["titre"] == "Simple placé (base)")
+    assert abs(sel["proba"] - n1["p_place"]) < 1e-4 and sel["detail"][0]["gain"] == "Dans les 3 premiers"
+
+
+def _modele(prouve: bool) -> dict:
+    from pmutracker.features import FEATURES
+    n = len(FEATURES)
+    return {"version": "t", "features": FEATURES, "modeles": {"TROT": {"mu": [0.0] * n, "sd": [1.0] * n, "coef": [-0.5] + [0.0] * (n - 1)}},
+            "groupes": {"TROT": {"statut": "adopte", "sous_cotes": {"prouve": prouve}}},
+            "places": {"TROT": {"coef": [-0.02, 0.77, -0.095]}}}
+
+
+def test_badge_sous_cote_masque_tant_que_non_prouve(base, monkeypatch):
+    service.invalidate_state()
+    cid = _course_avec_non_partant()
+    monkeypatch.setattr(service.model, "load", lambda: _modele(False))
+    v = service.course_view(cid)
+    assert any((r["esperance"] or 0) >= 1.15 for r in v["partants"]) and not any(r["sous_cote"] for r in v["partants"])
+    monkeypatch.setattr(service.model, "load", lambda: _modele(True))
+    assert any(r["sous_cote"] for r in service.course_view(cid)["partants"])
+    assert service.sous_cote_prouve({"groupes": {"TROT": {"statut": "adopte"}}}, "TROT") is False   # ancien modèle
+    assert service.sous_cote_prouve(None, "TROT") is False and service.calibration_places(None, "TROT") is None

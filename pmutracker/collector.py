@@ -233,6 +233,12 @@ def retrain() -> None:
             db.log_sante(con, "ERREUR", "suivi", f"{type(e).__name__}: {e}")
 
 
+def modele_incomplet() -> bool:
+    """Modèle calculé avant la 2.0.45 : sans la correction des chances de placé."""
+    m = model.load()
+    return m is not None and "places" not in m
+
+
 def migrer_rapports_si_besoin() -> None:
     """Bases créées avant la v2.0.7 : la table `rapports_detail` est vide alors que l'archive contient les rapports.
     On recharge l'archive brute (source de vérité) en arrière-plan, puis on reconstitue le suivi."""
@@ -399,6 +405,10 @@ def run_forever() -> None:
                 if not os.path.exists(os.path.join(os.path.dirname(DB_PATH), "models", "modele_actif.json")) and _meta_get(con, "retrain") is None \
                         and _meta_get(con, "amorcage") == "termine":
                     _meta_set(con, "retrain", "initial")
+                    con.commit()
+                    retrain()
+                elif modele_incomplet() and _meta_get(con, "amorcage") == "termine" and _meta_get(con, "recalcul_places") is None:
+                    _meta_set(con, "recalcul_places", today.isoformat())     # une seule fois, sans attendre lundi
                     con.commit()
                     retrain()
                 _meta_set(con, "heartbeat", int(time.time()))

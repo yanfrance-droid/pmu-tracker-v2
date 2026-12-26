@@ -30,8 +30,9 @@ def conseil_course(voyant: Optional[str]) -> Optional[dict]:
 
 # Simple placé sur le favori des parieurs, sur l'historique (déc. 2025 → déc. 2026, cotes du départ, vrais rapports) :
 # (discipline, places payées) → (% de fois dans les places, rendement moyen en %). C'est le pari qui perd le moins.
-PLACE_FAVORI = {("TROT", 3): (61, -1), ("TROT", 2): (70, -4), ("PLAT", 3): (60, -8), ("PLAT", 2): (67, -9),
-                ("OBSTACLE", 3): (61, -5), ("OBSTACLE", 2): (68, 0)}
+# Places payées d'après les chevaux déclarés, non-partants compris (outils/etude_place_favori.py, refait le 27/12/2026).
+PLACE_FAVORI = {("TROT", 3): (61, -2), ("TROT", 2): (68, -3), ("PLAT", 3): (60, -9), ("PLAT", 2): (64, -10),
+                ("OBSTACLE", 3): (61, -6), ("OBSTACLE", 2): (66, -1)}
 
 
 def pari_moins_perdant(runners: list[dict], groupe: Optional[str], places: int, proposes: list[str]) -> Optional[dict]:

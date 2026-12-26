@@ -198,3 +198,26 @@ def test_examen_donne_les_rangs_appli_favoris_historique():
     test = _echantillons()[:50]
     ev = model.evaluate(test, [np.ones(len(s.nums)) / len(s.nums) for s in test])
     assert ev["rangs_modele"]["courses"] == 50 and len(ev["rangs_favori"]["rangs"]) == 4
+
+
+def _course_sous_cotee(k: int, gagne: bool):
+    """Le cheval 1 est annoncé à 40 % à la cote de 5 (chance × cote = 2) ; dividende 5 s'il gagne."""
+    return model.Sample(f"v{k}", "2026-01-01", "TROT", None, [1, 2, 3], np.zeros((3, 1)), np.array([5.0, 2.0, 2.5]),
+                        0 if gagne else 1, {1: 5.0} if gagne else {2: 2.0}, {}, (1, 2, 3))
+
+
+def test_sous_cote_prouve_seulement_si_rendement_sur():
+    p = np.array([0.4, 0.35, 0.25])
+    def mesure(n, un_sur):
+        S = [_course_sous_cotee(k, k % un_sur == 0) for k in range(n)]
+        return model.sous_cotes(S, [p] * n)
+    bon = mesure(600, 3)                                         # gagne 1 fois sur 3 à 5 contre 1 : +67 %
+    assert bon["prouve"] and bon["chevaux"] == 600 and abs(bon["annonce"] - 0.4) < 1e-9 and bon["ic95"][0] > 0
+    assert not mesure(600, 5)["prouve"]                          # 1 fois sur 5 : à l'équilibre, rien de prouvé
+    assert not mesure(100, 3)["prouve"]                          # trop peu de chevaux
+    assert model.sous_cotes([], []) ["prouve"] is False
+
+
+def test_entrainement_calibre_les_places(monkeypatch):
+    r = _entrainer(monkeypatch, _courses_trot(False))
+    assert set(r["places"]["TROT"]) >= {"retenue", "coef", "coef_validation"} and "sous_cotes" in r["groupes"]["TROT"]

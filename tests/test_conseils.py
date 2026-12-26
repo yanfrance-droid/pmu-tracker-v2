@@ -79,6 +79,7 @@ def test_pari_moins_perdant_sur_le_favori():
     r = conseils.pari_moins_perdant(runners, "TROT", 3, ["SIMPLE_GAGNANT", "SIMPLE_PLACE"])
     assert r["num"] == 7 and r["pct_historique"] == 61
     assert "simple placé sur le n°7" in r["texte"] and "64 %" in r["texte"]
+    assert all(rdt < 0 for _, rdt in conseils.PLACE_FAVORI.values())       # aucun cas présenté comme équilibré
     assert conseils.pari_moins_perdant(runners, "TROT", 3, ["SIMPLE_GAGNANT"]) is None     # pas de simple placé
     assert conseils.pari_moins_perdant(runners, "TROT", 1, ["SIMPLE_PLACE"]) is None       # moins de 4 partants
 

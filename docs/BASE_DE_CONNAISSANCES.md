@@ -141,19 +141,35 @@ retenue en plat (+0,0033, IC [+0,0002 ; +0,0062]), écartée au trot et en obsta
 `sans_cotes: true`, aucune sélection, et classe les chevaux par la note historique.
 
 **Sous-coté / Surcoté** : espérance `p_modèle × cote ≥ 1,15` (et p ≥ 5 %) / `≤ 0,8`. N'existent que si le modèle
-est adopté (avec les probabilités du marché, p × cote < 1 par construction).
+est adopté (avec les probabilités du marché, p × cote < 1 par construction). Depuis la 2.0.45, le badge **Sous-coté** n'est
+affiché que s'il est prouvé (`model.sous_cotes` → `groupes.<g>.sous_cotes.prouve` : ≥ 300 chevaux avec rapport et IC 95 %
+du rendement > 0 sur les courses jamais vues ; `service.sous_cote_prouve`). Au 27/12/2026, trot : 306 chevaux, 22,0 %
+annoncés, 18,6 % réels, 15,9 % selon les cotes, rendement +22 % IC [−20 ; +71] → masqué. En direct (05→26/12) : 58
+chevaux, 18,8 % annoncés, 10,3 % réels. `choix_value` reste figé dans `predictions` pour continuer la mesure.
 
 **Arrivées (placé, combinaisons)** : « Harville escompté » (Lo & Bacon-Shone). La 2ᵉ place est tirée parmi les
 restants avec des poids `p^λ2`, la 3ᵉ avec `p^λ3`, etc. (λ < 1 corrige le biais de Harville qui surestime les favoris
 pour les places). λ2, λ3, λ4 calibrés par maximum de vraisemblance sur nos arrivées officielles, par groupe
-(défaut 1 ; 0,81 ; 0,65 ; 0,6). Les chances de ticket sont estimées par 20 000 arrivées simulées (graine fixe).
+(défaut 1 ; 0,81 ; 0,65 ; 0,6). Les chances de ticket sont estimées par 20 000 arrivées simulées (graine fixe), sauf le
+simple placé : formule exacte (`arrivees.places_exactes`) puis correction, le même chiffre que sur la fiche.
+
+**Correction des chances de placé** (`arrivees.calibrer_places`, 2.0.45) : λ seul laisse les favoris trop hauts (au trot,
+80 % et plus : 86 % annoncés, 77 % réels). `logit(corrigé) = a + b·logit(x) + c·logit(x)²`, toujours croissante (l'ordre des
+chevaux ne change pas), apprise par discipline sur les 70 % de courses anciennes à partir des chances **affichées** (modèle
+adopté, sinon cotes), jugée sur les 30 % récentes : retenue seulement si l'IC 95 % du gain est > 0, puis réapprise sur
+tout. Résultat dans `places.<g>` (`retenue`, `apport`, `ic95`, `coef`, `coef_validation` pour le suivi reconstitué, tranches
+`avant` / `apres`). Au 27/12/2026 : trot +0,0020 IC [+0,0012 ; +0,0029] et plat +0,0007 IC [+0,0004 ; +0,0010] retenues,
+obstacle écartée. En direct (05→26/12, avec la bonne règle de places) : trot +0,0038 IC [+0,0017 ; +0,0060], plat
++0,0045 IC [+0,0029 ; +0,0063] ; il reste un léger optimisme en plat au-delà de 65 % (cotes à 3 min, moins sûres que les
+finales). Un modèle sans `places` est recalculé une fois au démarrage (`collector.modele_incomplet`). Les
+chances des paris combinés ne sont pas corrigées.
 
 ## 8. Paris PMU [MÉTIER]
 
 | Pari | Chevaux | Gagnant si… |
 |---|---|---|
 | Simple gagnant | 1 | 1ᵉʳ |
-| Simple placé | 1 | dans les 3 premiers (8 partants et plus) ; les 2 premiers (4 à 7 partants) |
+| Simple placé | 1 | dans les 3 premiers (8 chevaux **déclarés** et plus) ; les 2 premiers (4 à 7 déclarés). Les non-partants comptent [OBS : 15 879 courses sur 15 929, contre 15 548 en comptant les partants réels] |
 | Couplé gagnant | 2+ | les 2 premiers, dans n'importe quel ordre |
 | Couplé ordre | 2+ | les 2 premiers dans l'ordre |
 | Couplé placé | 2+ | 2 chevaux parmi les 3 premiers |
@@ -222,7 +238,7 @@ baisses absolues (cote du moment − cote de référence du PMU < 0), comme l'or
 - **Reconstitué** : `suivi.reconstituer()` après chaque entraînement, sur la période de test (début = plus ancien
   `validation.debut_test` du modèle) : `FeatureBuilder` (jours antérieurs seulement), coefficients `validation`
   (appris sans ces courses) si la discipline est adoptée, sinon marché ; cotes de départ (`cote_finale`), placé par
-  2 000 simulations. Ne remplace jamais une sélection directe.
+  formule exacte et `coef_validation`. Ne remplace jamais une sélection directe.
 - **Gains** (`suivi.evaluer`) : sélection jouée en combiné, **1 € par combinaison**. Combinaisons : C(n,k) ; paris
   dans l'ordre (couplé ordre, trio ordre, Super 4) joués avec n = k chevaux → 1 combinaison ; Multi / Mini Multi en n
   → 1 ticket payé au rapport « en n ». Une combinaison reçoit le meilleur rapport dont les chevaux sont tous dedans
@@ -458,8 +474,8 @@ fourchette repasse sous 0 ; variante « ferrure » non retenue par le calcul. �
 repère 🔎 « Déferré pour le jour J » (≈ 2 chevaux par jour), un à deux ans pour conclure.
 
 **Simple placé sur le favori** (`etude_place_favori.py`, % placé / rendement, toute l'année) : trot 3 places 61 % /
-−1 % (A −1,6 %, B −1,1 %), 2 places 70 % / −4 % ; plat 60 % / −8 %, 67 % / −9 % ; obstacle 61 % / −5 %, 68 % / 0 %
-(366 courses seulement). → 🎯 « Pari qui perd le moins » (`conseils.PLACE_FAVORI`).
+−2 % (A −1,6 %, B −2,0 %), 2 places 68 % / −3 % ; plat 60 % / −9 %, 64 % / −10 % ; obstacle 61 % / −6 %, 66 % / −1 %
+(326 courses seulement). Refait le 27/12/2026 avec les places payées d'après les chevaux déclarés. → 🎯 « Pari qui perd le moins » (`conseils.PLACE_FAVORI`).
 
 **Joueur occasionnel** (`etude_joueur_occasionnel.py`, séries de N paris de 1 € tirées au hasard parmi les vrais
 paris) : chance de finir gagnant après 10 / 30 / 100 paris — simple placé favori trot 47 / 45 / 43 % ; simple placé

@@ -3,6 +3,21 @@
 Format inspiré de *Keep a Changelog*. La version (dernier chiffre) s'incrémente automatiquement à chaque commit
 (hook `.githooks/pre-commit`). Chaque commit ajoute ici une entrée.
 
+## [2.0.45] — 2026-12-27
+### Corrigé
+- **Places payées** : le PMU compte les chevaux déclarés, non-partants compris. Avec 8 déclarés et 1 non-partant, il paie
+  3 places ; l'appli en annonçait 2 et sous-estimait la chance de placé. Cas d'environ 1 course sur 5 parmi celles
+  annoncées à 2 places. Les chiffres du conseil 🎯 « Pari qui perd le moins » sont refaits avec la bonne règle.
+- **Chances de placé trop optimistes** pour les favoris, au trot et en plat : corrigées d'après les arrivées réelles.
+  Au trot, « 80 % et plus » se plaçait en vrai 77 % du temps (moyenne annoncée : 86 %). La correction n'est gardée que si
+  son gain est sûr sur des courses jamais vues : retenue au trot et en plat, écartée en obstacle. Gain confirmé sur les
+  1 044 vrais pronostics de trot et de plat du 5 au 26/12.
+### Modifié
+- **Badge « Sous-coté » masqué** tant qu'il n'est pas prouvé gagnant (au moins 300 chevaux et rendement sûrement positif).
+  Au trot, il annonçait 22 % de victoires pour 19 % constatées. Testé à chaque réentraînement (résultat dans Santé) ; le
+  Bilan continue de le mesurer. « Surcoté » ne change pas.
+- Après la mise à jour, le modèle est recalculé une seule fois tout de suite, sans attendre lundi (1 à 2 minutes).
+
 ## [2.0.44] — 2026-12-26
 ### Corrigé
 - **Quinté+** : la chance affichée oubliait une partie du bonus 4 sur 5. Le PMU paie dès que 4 chevaux joués sont parmi
